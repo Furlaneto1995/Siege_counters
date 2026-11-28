@@ -3247,7 +3247,28 @@ function closeSwexImport(){
   $('#swexModal').hidden = true;
 }
 
-$('#btnImportLog').addEventListener('click', () => $('#swexFile').click());
+/* nome do arquivo de replays, para colar na busca da janela que se abre */
+const SWEX_FILE_PREFIX = 'SWGTPersonalLogger-SWGT-getBattleReplayList-';
+
+function copyFilePrefix(){
+  const done = () => toast('📋 Nome do arquivo copiado: cole na busca da pasta');
+  // cópia imediata, antes que a janela de arquivos tire o foco da página
+  const area = document.createElement('textarea');
+  area.value = SWEX_FILE_PREFIX;
+  area.style.cssText = 'position:fixed; opacity:0;';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  area.remove();
+  if (ok) done();
+  else if (navigator.clipboard) navigator.clipboard.writeText(SWEX_FILE_PREFIX).then(done).catch(() => {});
+}
+
+$('#btnImportLog').addEventListener('click', () => {
+  copyFilePrefix();
+  $('#swexFile').click();
+});
 $('#swexFile').addEventListener('change', e => {
   const files = [...e.target.files];
   e.target.value = '';
