@@ -2796,6 +2796,7 @@ async function cloudLoad(silent = false){
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
+    if (roomPath() !== path) return; // trocou de sala enquanto baixava
     if (!data){
       if (!silent){
         syncMsg(`Código "${r}" ainda não possui counters salvos na nuvem.`, 'err');
@@ -2807,9 +2808,13 @@ async function cloudLoad(silent = false){
     const remoteUpdated = Number(data.updated) || 0;
     const localUpdated  = getLastUpdated(path);
 
-    // Se é sincronização automática em segundo plano e os dados locais são mais recentes ou iguais, não sobrescreve
-    if (silent && remoteUpdated && localUpdated && remoteUpdated <= localUpdated){
-      return;
+    if (silent && remoteUpdated && localUpdated){
+      if (remoteUpdated === localUpdated) return; // nada mudou
+      // alteração deste aparelho que não chegou à nuvem: envia em vez de descartar
+      if (localUpdated > remoteUpdated && localStorage.getItem(pendingKey(path))){
+        cloudAuto(true);
+        return;
+      }
     }
 
     entries = remotos;
@@ -3178,6 +3183,7 @@ async function switchRoom(newRoom, fetchCloud = true){
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
+      if (localStorage.getItem(ROOM_KEY) !== nextRoom) return; // já trocou de novo
 
       if (data && typeof data === 'object'){
         const remotos = extractEntries(data);
@@ -3205,6 +3211,7 @@ async function switchRoom(newRoom, fetchCloud = true){
       }
     } catch (err) {
       console.warn('Erro ao carregar da nuvem:', err);
+      if (localStorage.getItem(ROOM_KEY) !== nextRoom) return;
       const localData = loadForRoom(nextPath);
       if (localData && localData.length > 0){
         entries = localData;
@@ -3287,6 +3294,72 @@ var guildRegistration;
 function registerMembership(slug, name){
   guildRegistration = registerUserInGuild(userNick(), slug, userCode(), isGuildLeader(slug), name)
     .then(ok => { if (ok) localStorage.setItem(guildRegisteredKey(slug), '1'); });
+}
+
+/* ---------- mesmo perfil em todos os dispositivos ---------- */
+/* A guilda conectada e a tela aberta (pessoal ou guilda) ficam na nuvem, por nick.
+   Só ações do usuário gravam; abrir o app apenas lê. */
+var profileStateReady; // leitura em andamento (var: usada antes desta linha)
+let profileActions = 0;
+
+function profileStateKey(){
+  return encodeURIComponent(userNick().toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_'));
+}
+function profileStampKey(){
+  return `sw_siege_profile_stamp_${profileStateKey()}`;
+}
+
+async function saveProfileState(){
+  if (!userNick()) return;
+  profileActions++;
+  const guild = getActiveGuildSlug();
+  const state = { guild, view: guild && roomPath() === guild ? 'guild' : 'personal', updated: Date.now() };
+  const stampKey = profileStampKey();
+  try {
+    const res = await fetch(`${dbUrl()}/rooms/_profile_state/${profileStateKey()}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state),
+    });
+    if (res.ok) localStorage.setItem(stampKey, String(state.updated));
+  } catch (err){
+    console.warn('Erro ao salvar o perfil na nuvem:', err);
+  }
+}
+
+async function applyProfileState(){
+  try {
+    const nick = userNick();
+    if (!nick) return;
+    const actionsBefore = profileActions;
+    const stampKey = profileStampKey();
+    const res = await fetch(`${dbUrl()}/rooms/_profile_state/${profileStateKey()}.json`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const state = await res.json();
+    // compara por igualdade para não depender do relógio de cada aparelho
+    if (!state || String(state.updated) === localStorage.getItem(stampKey)) return;
+
+    const guilds = await fetchGuilds();
+    if (!guilds) return;
+    // não troca de tela no meio de um cadastro, nem desfaz o que acabou de ser clicado
+    if (!$('#regModal').hidden || picking || actionsBefore !== profileActions) return;
+
+    const guild = state.guild ? guilds[state.guild] : null;
+    if (state.guild && !guild) return; // guilda excluída: a sincronização de acesso resolve
+
+    if (guild){
+      if (getActiveGuildSlug() !== guild.slug) unlockGuild(guild.slug, '', guild.name);
+    } else if (getActiveGuildSlug()){
+      lockGuild();
+    }
+    const target = guild && state.view === 'guild' ? guild.slug : nick;
+    if (roomPath() !== roomPath(target)) await switchRoom(target, true);
+    updateSwitcherState();
+    updateGuildMenuUI();
+    localStorage.setItem(stampKey, String(state.updated));
+  } catch (err){
+    console.warn('Erro ao sincronizar o perfil:', err);
+  }
 }
 
 function unlockGuild(gSlug, code, gName){
@@ -3413,6 +3486,7 @@ function updateBrandRoomPill(){
 }
 
 // salva na nuvem em segundo plano após cada alteração (se configurado)
+const pendingKey = path => `sw_siege_pending_${path}`;
 let autoTimer;
 let unsavedPath = ''; // sala com alteração ainda não confirmada na nuvem
 let saveSeq = 0;
@@ -3422,6 +3496,7 @@ function cloudAuto(immediate = false){
   if (!cloudOn() || !r || !path) return;
   clearTimeout(autoTimer);
   unsavedPath = path;
+  localStorage.setItem(pendingKey(path), '1');
   const seq = ++saveSeq;
   const doSave = async () => {
     try {
@@ -3434,7 +3509,10 @@ function cloudAuto(immediate = false){
         body: JSON.stringify({ updated: ts, entries: validList, code }),
       });
       if (res.ok){
-        if (seq === saveSeq) unsavedPath = '';
+        if (seq === saveSeq){
+          unsavedPath = '';
+          localStorage.removeItem(pendingKey(path));
+        }
         updateCloudIndex(r, validList.length, ts, code);
         syncMsg(`✔ Salvo na nuvem: "${r}" (${validList.length} counters)`, 'ok');
       }
@@ -3609,6 +3687,7 @@ if (btnSwitchPersonal){
     const nick = userNick() || 'Pessoal';
     if ((roomName() || '').toLowerCase() === nick.toLowerCase()) return;
     await switchRoom(nick, true);
+    saveProfileState();
     updateSwitcherState();
     toast(`✔ Alternado para Perfil Pessoal ("${nick}")`);
   });
@@ -3626,6 +3705,7 @@ if (btnSwitchCD8){
     }
     if ((roomName() || '').toLowerCase() === gSlug) return;
     await switchRoom(gSlug, true);
+    saveProfileState();
     updateSwitcherState();
     toast(`✔ Alternado para ${gName} (Perfil Coletivo da Guilda)`);
   });
@@ -3742,6 +3822,7 @@ async function submitGuildCode(){
   }
 
   unlockGuild(guild.slug, guild.code, guild.name);
+  saveProfileState();
   if (inp) inp.value = '';
   toast(`✔ Guilda "${guild.name}" liberada com sucesso!`);
   updateSwitcherState();
@@ -3765,6 +3846,7 @@ if (btnRemoveGuild){
     const gName = getActiveGuildName() || 'da guilda';
     if (confirm(`Deseja desconectar e sair da guilda "${gName}" deste dispositivo?`)){
       lockGuild();
+      saveProfileState();
       toast(`Você saiu da guilda "${gName}".`);
     }
   });
@@ -3914,6 +3996,7 @@ async function handleCreateGuildSubmit(){
   alert(`🏰 GUILDA "${rawName.toUpperCase()}" CRIADA COM SUCESSO!\n\nCódigo de Acesso: ${rawCode}\n\n⚠️ GUARDE O CÓDIGO!\nPasse esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Inserir código da guilda" para ter acesso aos counters.`);
 
   await switchRoom(slug, true);
+  saveProfileState();
   closeSync();
 }
 
@@ -4458,6 +4541,7 @@ async function syncUserGuildAccess(force = false){
   const now = Date.now();
   if (!force && now - lastGuildSyncCheck < 4000) return;
   lastGuildSyncCheck = now;
+  await profileStateReady;
   await guildRegistration;
 
   const myNick = userNick();
@@ -4962,6 +5046,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
       gHeader.querySelector('.btn-admin-open-g').addEventListener('click', async () => {
         unlockGuild(gSlug, '', gInfo.name); // conecta a guilda, para o topo mostrar onde se está
         await switchRoom(gSlug, true);
+        saveProfileState();
         closeAdminModal();
         toast(`✔ Perfil da guilda "${gInfo.name}" aberto!`);
       });
@@ -5417,9 +5502,10 @@ async function handleFirstNickSubmit(){
   updateBrandNickPill();
   toast(`✔ Bem-vindo, ${nick}!`);
 
-  if (localStorage.getItem('siege_update_ticks_seen') !== '1'){
-    setTimeout(showUpdateNotesModal, 400);
-  }
+  // se este nick já foi usado em outro aparelho, traz a mesma guilda
+  profileStateReady = applyProfileState();
+  await profileStateReady;
+  syncUserGuildAccess(true);
 }
 
 if (btnConfirmFirstNick){
@@ -5510,20 +5596,18 @@ if (!userNick()){
   if (curGuild && isGuildUnlocked(curGuild) && !localStorage.getItem(guildRegisteredKey(curGuild))){
     registerMembership(curGuild, getActiveGuildName());
   }
-  if (roomName()){
-    registerUserInRoom(userNick(), roomName());
-    cloudLoad(true);
-  }
+  if (roomName()) registerUserInRoom(userNick(), roomName());
+  // primeiro a guilda escolhida no último aparelho usado, depois os counters dela
+  profileStateReady = applyProfileState();
+  profileStateReady.then(() => cloudLoad(true));
   syncUserGuildAccess();
-  if (localStorage.getItem('siege_update_ticks_seen') !== '1'){
-    setTimeout(showUpdateNotesModal, 450);
-  }
 }
 
 // Sincroniza automaticamente ao retornar para o app
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && roomName()) {
-    cloudLoad(true);
+    profileStateReady = applyProfileState();
+    profileStateReady.then(() => cloudLoad(true));
     syncUserGuildAccess();
     updateAdminUIState();
   }
