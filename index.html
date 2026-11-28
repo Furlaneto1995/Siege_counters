@@ -1209,14 +1209,14 @@ img {
         <!-- Estado quando a guilda NÃO está conectada -->
         <div id="guildLockedBox">
           <label class="field" style="margin:0;">
-            <span style="font-size:11.5px; color:#c8a878;">Inserir código da guilda (4 números):</span>
+            <span style="font-size:11.5px; color:#c8a878;">Nome ou código da guilda:</span>
             <div class="room-input-group">
-              <input type="text" id="inpGuildCode" placeholder="Digite o código da guilda" maxlength="4" autocomplete="off" spellcheck="false" inputmode="numeric">
+              <input type="text" id="inpGuildCode" placeholder="Nome ou código da guilda" maxlength="40" autocomplete="off" spellcheck="false">
               <button class="btn btn-gold btn-sm" id="btnApplyGuildCode" type="button" title="Acessar perfil desta guilda">Acessar</button>
             </div>
           </label>
           <span style="font-size:11px; color:#a89070; display:block; margin-top:4px;">
-            Insira o código fornecido pela liderança da sua guilda para liberar a opção ao lado do seu nome para ver e inserir ataques da guilda.
+            Digite o nome da guilda ou o código fornecido pela liderança para liberar a opção ao lado do seu nome para ver e inserir ataques da guilda.
           </span>
         </div>
 
@@ -3631,62 +3631,119 @@ if (btnSwitchCD8){
   });
 }
 
+/* ---------- lista de guildas ---------- */
+/* Só é guilda o que foi cadastrado como guilda (_guilds, ou marcado isGuild) e a CD8.
+   Perfis de jogadores nunca entram. Devolve null se a nuvem não responder. */
+async function fetchGuilds(){
+  try {
+    const [saved, index, codes] = await Promise.all(['_guilds', '_index', '_codes'].map(async name => {
+      const res = await fetch(`${dbUrl()}/rooms/${name}.json`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return (await res.json()) || {};
+    }));
+    const map = {};
+    const add = (slug, name, code) => {
+      if (!slug) return;
+      const key = String(slug).toLowerCase();
+      const g = map[key] || (map[key] = { slug: key, name: '', code: '' });
+      g.name = g.name || name || '';
+      g.code = g.code || String(code || '');
+    };
+    Object.entries(saved).forEach(([slug, g]) => g && add(g.slug || slug, g.name, g.code));
+    Object.values(codes).forEach(c => c && c.isGuild && add(c.path || roomPath(c.name), c.name, c.code));
+    // o índice guarda um código gerado pelo app, que pode não ser o da guilda
+    Object.values(index).forEach(i => i && i.isGuild && add(i.path, i.name));
+    add('cd8', 'CD8', atob('MjQyNA=='));
+    Object.values(map).forEach(g => { g.name = g.name || g.slug.toUpperCase(); });
+    return map;
+  } catch (err){
+    console.warn('Erro ao buscar guildas:', err);
+    return null;
+  }
+}
+
+/* procura pelo código de 4 números ou pelo nome (sem diferenciar acentos e maiúsculas) */
+function findGuild(guilds, text){
+  const list = Object.values(guilds);
+  const wanted = norm(text);
+  return (/^\d{4}$/.test(text) && list.find(g => g.code === text))
+    || list.find(g => norm(g.name) === wanted || g.slug === roomPath(text))
+    || null;
+}
+
+/* apaga a guilda e tudo que aponta para ela */
+async function deleteGuild(slug){
+  // um nome vazio ou interno apagaria muito mais que uma guilda
+  if (!slug || slug === 'cd8' || slug.startsWith('_') || /[.#$\[\]\/\s]/.test(slug)){
+    throw new Error('guilda inválida: ' + slug);
+  }
+  const url = path => `${dbUrl()}/rooms/${path}.json`;
+  const read = async path => {
+    const res = await fetch(url(path));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  };
+  const remove = async path => {
+    const res = await fetch(url(path), { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  };
+  const userKey = s => encodeURIComponent(String(s).toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_'));
+
+  // se existir um jogador com o mesmo nome, os counters são do perfil dele e ficam
+  const person = await read(`_user_${userKey(slug)}`);
+  const [codes, byCode, byNick] = await Promise.all(
+    ['_codes', '_user_guilds', '_user_guilds_by_nick'].map(read));
+
+  // o cadastro sai primeiro: sem ele a sala deixa de ser guilda
+  await remove(`_guilds/${slug}`);
+  for (const [code, c] of Object.entries(codes || {})){
+    if (c && (c.path || roomPath(c.name)) === slug && (c.isGuild || !person)) await remove(`_codes/${code}`);
+  }
+  for (const [root, data] of [['_user_guilds', byCode], ['_user_guilds_by_nick', byNick]]){
+    for (const [key, list] of Object.entries(data || {})){
+      if (list && list[slug]) await remove(`${root}/${encodeURIComponent(key)}/${slug}`);
+    }
+  }
+  await remove(`_guild_members/${slug}`);
+  await remove(`_presence/${slug}`);
+
+  // limpa este aparelho
+  if (unsavedPath === slug){ clearTimeout(autoTimer); unsavedPath = ''; }
+  if (getActiveGuildSlug() === slug) lockGuild();
+  else if (roomPath() === slug) await switchRoom(userNick(), true);
+
+  if (!person){
+    await remove(`_index/${slug}`);
+    await remove(slug);
+    getKnownRooms().filter(r => roomPath(r) === slug).forEach(removeKnownRoom);
+    [roomStoreKey(slug), roomBackupKey(slug), roomUpdatedKey(slug)].forEach(k => localStorage.removeItem(k));
+  }
+}
+
 /* ---------- controle do código da guilda no menu ---------- */
 async function submitGuildCode(){
   const inp = $('#inpGuildCode');
   const val = (inp ? inp.value : '').trim();
   if (!val){
-    toast('Digite o código fornecido pela liderança da guilda');
+    toast('Digite o nome ou o código da guilda');
     return;
   }
 
-  let matchedGuild = null;
-  const defaultGuildCode = atob('MjQyNA==');
-
-  // 1. Guilda padrão CD8
-  if (val === defaultGuildCode){
-    matchedGuild = { name: 'CD8', slug: 'cd8' };
-  } else {
-    // 2. Busca na nuvem em _codes
-    try {
-      const res = await fetch(`${dbUrl()}/rooms/_codes/${val}.json`);
-      if (res.ok){
-        const data = await res.json();
-        if (data && (data.isGuild || data.path === 'cd8' || data.name)){
-          const slug = data.path || roomPath(data.name);
-          const name = data.name || slug.toUpperCase();
-          matchedGuild = { name, slug };
-        }
-      }
-    } catch {}
-
-    // 3. Fallback: busca em _guilds se não encontrado em _codes
-    if (!matchedGuild){
-      try {
-        const gRes = await fetch(`${dbUrl()}/rooms/_guilds.json`);
-        if (gRes.ok){
-          const gData = await gRes.json();
-          if (gData && typeof gData === 'object'){
-            for (const item of Object.values(gData)){
-              if (item && String(item.code) === val){
-                matchedGuild = { name: item.name, slug: item.slug || roomPath(item.name) };
-                break;
-              }
-            }
-          }
-        }
-      } catch {}
-    }
-  }
-
-  if (!matchedGuild){
-    toast('✕ Código de guilda incorreto ou não encontrado!');
+  const guilds = await fetchGuilds();
+  if (!guilds){
+    toast('✕ Sem conexão com a nuvem. Tente de novo.');
     return;
   }
 
-  unlockGuild(matchedGuild.slug, val, matchedGuild.name);
+  const guild = findGuild(guilds, val);
+  if (!guild){
+    toast('✕ Nenhuma guilda com esse nome ou código!');
+    return;
+  }
+
+  unlockGuild(guild.slug, guild.code, guild.name);
   if (inp) inp.value = '';
-  toast(`✔ Guilda "${matchedGuild.name}" liberada com sucesso!`);
+  toast(`✔ Guilda "${guild.name}" liberada com sucesso!`);
   updateSwitcherState();
   updateBrandRoomPill();
 }
@@ -3781,6 +3838,27 @@ async function handleCreateGuildSubmit(){
     toast('Nome de guilda inválido');
     return;
   }
+
+  const guilds = await fetchGuilds();
+  if (!guilds){
+    toast('✕ Sem conexão com a nuvem. Tente de novo.');
+    return;
+  }
+  if (guilds[slug]){
+    toast(`✕ Já existe uma guilda chamada "${guilds[slug].name}"`);
+    return;
+  }
+  if (Object.values(guilds).some(g => g.code === rawCode)){
+    toast(`✕ O código #${rawCode} já é de outra guilda. Escolha outro número.`);
+    return;
+  }
+  try {
+    const profileRes = await fetch(`${dbUrl()}/rooms/${slug}.json`);
+    if (profileRes.ok && await profileRes.json()){
+      toast(`✕ "${rawName}" já é o nome de um perfil de jogador. Escolha outro.`);
+      return;
+    }
+  } catch {}
 
   // Verifica colisão de código
   try {
@@ -4275,14 +4353,27 @@ async function setRoomCode(rName, newCode){
     localStorage.setItem(roomCodeKey(p), clean);
   } catch {}
 
+  const guilds = await fetchGuilds();
+  const guild = guilds && guilds[p];
+
   try {
+    if (guild){
+      if (guild.code && guild.code !== clean){
+        await fetch(`${dbUrl()}/rooms/_codes/${guild.code}.json`, { method: 'DELETE' }).catch(() => {});
+      }
+      await fetch(`${dbUrl()}/rooms/_guilds/${p}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: guild.name, slug: p, code: clean, isGuild: true })
+      });
+    }
     if (oldCode && oldCode !== clean){
       await fetch(`${dbUrl()}/rooms/_codes/${oldCode}.json`, { method: 'DELETE' }).catch(() => {});
     }
     await fetch(`${dbUrl()}/rooms/_codes/${clean}.json`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: rName, path: p, code: clean })
+      body: JSON.stringify({ name: rName, path: p, code: clean, isGuild: Boolean(guild) })
     });
     updateCloudIndex(rName, getRoomCountersCount(rName), Date.now(), clean);
   } catch (err){
@@ -4425,6 +4516,16 @@ async function syncUserGuildAccess(force = false){
       } catch {}
     }
 
+    // vínculos que apontam para perfil de jogador ou guilda excluída não valem
+    const guilds = await fetchGuilds();
+    if (!guilds) return;
+    foundGuilds = foundGuilds.filter(x => guilds[x.slug]);
+
+    if (getActiveGuildSlug() && !guilds[getActiveGuildSlug()]){
+      lockGuild();
+      toast('A guilda conectada não existe mais.');
+    }
+
     const curActiveSlug = getActiveGuildSlug();
 
     // Se o usuário possui guilda vinculada:
@@ -4465,8 +4566,9 @@ async function updateAdminTotalMembersBadge(){
       const data = await res.json();
       if (data && typeof data === 'object'){
         let total = 0;
-        Object.values(data).forEach(g => {
-          if (g && typeof g === 'object') total += Object.keys(g).length;
+        const guilds = await fetchGuilds();
+        Object.entries(data).forEach(([slug, g]) => {
+          if ((!guilds || guilds[slug]) && g && typeof g === 'object') total += Object.keys(g).length;
         });
         badge.textContent = total;
         return;
@@ -4483,19 +4585,12 @@ async function loadAdminProfilesList(){
 
   try {
     let profilesMap = {};
-    let guildsMap = {};
+    const guildsMap = (await fetchGuilds()) || {};
     try {
-      const [idxRes, gRes] = await Promise.all([
-        fetch(`${dbUrl()}/rooms/_index.json`),
-        fetch(`${dbUrl()}/rooms/_guilds.json`)
-      ]);
+      const idxRes = await fetch(`${dbUrl()}/rooms/_index.json`);
       if (idxRes.ok){
         const data = await idxRes.json();
         if (data && typeof data === 'object') profilesMap = data;
-      }
-      if (gRes.ok){
-        const gData = await gRes.json();
-        if (gData && typeof gData === 'object') guildsMap = gData;
       }
     } catch {}
 
@@ -4543,10 +4638,10 @@ async function loadAdminProfilesList(){
       const card = document.createElement('div');
       const isCur = p.name.toLowerCase() === current;
       const slug = (p.path || roomPath(p.name)).toLowerCase();
-      const isGuildProf = Boolean(p.isGuild) || slug === 'cd8' || (getActiveGuildSlug() && slug === getActiveGuildSlug()) || Boolean(guildsMap[slug]);
+      const isGuildProf = Boolean(guildsMap[slug]);
       const count = p.count !== undefined ? p.count : 0;
       const dateStr = p.updated ? new Date(p.updated).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) : 'Recentemente';
-      const pCode = isGuildProf ? '••••' : (p.code || getOrGenerateRoomCode(p.name));
+      const pCode = isGuildProf ? esc(guildsMap[slug].code || '----') : (p.code || getOrGenerateRoomCode(p.name));
       const iconHtml = isGuildProf
         ? '<span>🏰</span>'
         : '<span style="color:#5bb2ff; filter:drop-shadow(0 0 1px #3b82f6); font-size:15px;">👤</span>';
@@ -4604,7 +4699,7 @@ async function loadAdminProfilesList(){
           toast('✕ Apenas o administrador pode alterar códigos.');
           return;
         }
-        const curCode = isGuildProf ? '' : (p.code || getOrGenerateRoomCode(p.name));
+        const curCode = isGuildProf ? guildsMap[slug].code : (p.code || getOrGenerateRoomCode(p.name));
         const newCode = prompt(`Novo código de 4 números para "${p.name}":`, curCode);
         if (!newCode || newCode.trim() === curCode) return;
         const cleanCode = newCode.trim();
@@ -4637,6 +4732,14 @@ async function loadAdminProfilesList(){
           toast('✕ Apenas o administrador pode excluir perfis.');
           return;
         }
+        if (isGuildProf){
+          if (slug === 'cd8'){
+            toast('A CD8 é a guilda fixa do app e não pode ser excluída.');
+            return;
+          }
+          if (await confirmDeleteGuild(guildsMap[slug], count)) loadAdminProfilesList();
+          return;
+        }
         if (!confirm(`⚠️ ATENÇÃO ADMIN:\nDeseja realmente excluir permanentemente o perfil "${p.name}" (${count} counters) da nuvem?\nEsta ação não poderá ser desfeita.`)){
           return;
         }
@@ -4663,27 +4766,38 @@ async function loadAdminProfilesList(){
   }
 }
 
+const collapsedGuilds = new Set(); // guildas minimizadas no painel
+
+async function confirmDeleteGuild(guild, count){
+  if (!isAdminAuthorized()){
+    toast('✕ Apenas o administrador pode excluir guildas.');
+    return false;
+  }
+  if (!confirm(`⚠️ EXCLUIR A GUILDA "${guild.name}"?\n\nOs ${count} counter(s) e a lista de membros serão apagados da nuvem.\nEsta ação não pode ser desfeita.`)){
+    return false;
+  }
+  try {
+    await deleteGuild(guild.slug);
+    toast(`✔ Guilda "${guild.name}" excluída!`);
+    return true;
+  } catch (err){
+    console.warn('Erro ao excluir guilda:', err);
+    toast('✕ Erro ao excluir a guilda');
+    return false;
+  }
+}
+
 async function loadAdminGuildMembersList(filterGuildSlug = ''){
   const container = $('#adminGuildMembersList');
   if (!container) return;
   container.innerHTML = '<div style="padding:15px;text-align:center;color:#c8a878;">Carregando membros das guildas...</div>';
 
   try {
-    const [guildsRes, membersRes, indexRes] = await Promise.all([
-      fetch(`${dbUrl()}/rooms/_guilds.json`),
-      fetch(`${dbUrl()}/rooms/_guild_members.json`),
-      fetch(`${dbUrl()}/rooms/_index.json`)
+    const [guildsMap, membersRes] = await Promise.all([
+      fetchGuilds(),
+      fetch(`${dbUrl()}/rooms/_guild_members.json`)
     ]);
-
-    let guildsMap = {};
-    if (guildsRes.ok){
-      const gData = await guildsRes.json();
-      if (gData && typeof gData === 'object') guildsMap = gData;
-    }
-    // Sempre garante CD8
-    if (!guildsMap['cd8']){
-      guildsMap['cd8'] = { name: 'CD8', slug: 'cd8', isGuild: true };
-    }
+    if (!guildsMap) throw new Error('guildas indisponíveis');
 
     let membersMap = {};
     if (membersRes.ok){
@@ -4691,27 +4805,9 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
       if (mData && typeof mData === 'object') membersMap = mData;
     }
 
-    let indexMap = {};
-    if (indexRes.ok){
-      const iData = await indexRes.json();
-      if (iData && typeof iData === 'object') indexMap = iData;
-    }
-
-    Object.values(indexMap).forEach(item => {
-      if (item && item.isGuild && item.path && !guildsMap[item.path]){
-        guildsMap[item.path] = { name: item.name || item.path.toUpperCase(), slug: item.path, isGuild: true };
-      }
-    });
-
-    Object.keys(membersMap).forEach(mSlug => {
-      if (mSlug && !guildsMap[mSlug]){
-        guildsMap[mSlug] = { name: mSlug.toUpperCase(), slug: mSlug, isGuild: true };
-      }
-    });
-
     let totalMembers = 0;
-    Object.values(membersMap).forEach(g => {
-      if (g && typeof g === 'object') totalMembers += Object.keys(g).length;
+    Object.entries(membersMap).forEach(([slug, g]) => {
+      if (guildsMap[slug] && g && typeof g === 'object') totalMembers += Object.keys(g).length;
     });
 
     const searchInput = $('#inpAdminMemberSearch');
@@ -4752,6 +4848,9 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
       const gHeader = document.createElement('div');
       gHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(140,105,50,.3); padding-bottom:8px; margin-bottom:10px;';
+      gHeader.style.flexWrap = 'wrap';
+      gHeader.style.gap = '8px';
+      const collapsed = collapsedGuilds.has(gSlug);
       gHeader.innerHTML = `
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size:18px;">🏰</span>
@@ -4759,6 +4858,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-weight:800; font-size:14px; color:var(--gold);">${esc(gInfo.name || gSlug.toUpperCase())}</span>
               <span class="user-code-badge" style="font-size:10px;">${membersList.length} participante${membersList.length !== 1 ? 's' : ''}</span>
+              <span class="user-code-badge btn-copy-gcode" style="font-size:10px; cursor:pointer;" title="Código da guilda (clique para copiar)">Código #${esc(gInfo.code || '----')}</span>
               <button class="btn btn-gold btn-sm btn-admin-add-member" type="button" title="Adicionar membro nesta guilda por código de 4 números" style="padding:2px 7px; font-size:11px; font-weight:800; display:inline-flex; align-items:center; gap:3px;">
                 <span>＋</span><span>Adicionar por código</span>
               </button>
@@ -4767,7 +4867,9 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         </div>
         <div style="display:flex; gap:6px;">
           ${filterGuildSlug ? '<button class="btn btn-ghost btn-sm btn-admin-clear-filter" type="button" style="font-size:11px;">Ver Todas</button>' : ''}
+          <button class="btn btn-ghost btn-sm btn-admin-toggle-g" type="button" style="font-size:11px;" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
           <button class="btn btn-ghost btn-sm btn-admin-open-g" type="button" style="font-size:11px;">Abrir Guilda</button>
+          ${gSlug === 'cd8' ? '' : '<button class="btn btn-ghost btn-sm btn-danger btn-admin-del-g" type="button" title="Excluir esta guilda" style="font-size:11px;">🗑 Excluir</button>'}
         </div>
       `;
 
@@ -4930,6 +5032,42 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         });
 
         gSection.appendChild(membersListEl);
+      }
+
+      // minimizar esconde só a lista de membros desta guilda
+      const body = gSection.lastElementChild;
+      body.hidden = collapsed;
+      if (collapsed) body.style.display = 'none';
+      const bodyDisplay = body === gHeader ? '' : (membersList.length ? 'flex' : 'block');
+      gHeader.querySelector('.btn-admin-toggle-g').addEventListener('click', ev => {
+        const hide = !collapsedGuilds.has(gSlug);
+        if (hide) collapsedGuilds.add(gSlug); else collapsedGuilds.delete(gSlug);
+        body.hidden = hide;
+        body.style.display = hide ? 'none' : bodyDisplay;
+        ev.currentTarget.textContent = hide ? '▸ Mostrar' : '▾ Minimizar';
+        ev.currentTarget.setAttribute('aria-expanded', String(!hide));
+      });
+
+      gHeader.querySelector('.btn-copy-gcode').addEventListener('click', () => {
+        if (!gInfo.code) return;
+        navigator.clipboard.writeText(gInfo.code).catch(() => {});
+        toast(`✔ Código #${gInfo.code} da guilda "${gInfo.name}" copiado!`);
+      });
+
+      const btnDelG = gHeader.querySelector('.btn-admin-del-g');
+      if (btnDelG){
+        btnDelG.addEventListener('click', async () => {
+          let count = 0;
+          try {
+            const res = await fetch(`${dbUrl()}/rooms/${gSlug}.json`);
+            if (res.ok) count = extractEntries((await res.json()) || {}).length;
+          } catch {}
+          if (await confirmDeleteGuild(gInfo, count)){
+            targetedAdminGuildSlug = '';
+            loadAdminGuildMembersList();
+            updateAdminTotalMembersBadge();
+          }
+        });
       }
 
       container.appendChild(gSection);
