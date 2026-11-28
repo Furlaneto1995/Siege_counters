@@ -249,8 +249,8 @@ h1,h2,h3{margin:0}
   font-size:11.5px;font-weight:900;letter-spacing:.6px;
 }
 .list-head[hidden]{display:none !important}
-.list-head .lh-def{grid-column:1;color:#8dc2f0}
-.list-head .lh-atk{grid-column:3;color:#f39a72}
+.list-head .lh-atk{grid-column:1;color:#f39a72}
+.list-head .lh-def{grid-column:3;color:#8dc2f0}
 .list{display:flex;flex-direction:column;gap:11px}
 .card{
   display:grid;grid-template-columns:1fr auto 1fr auto;gap:14px;align-items:center;
@@ -343,6 +343,30 @@ h1,h2,h3{margin:0}
 .rate-80 {color:#ffdf9d;border-color:#8a6a25;background:rgba(140,105,35,.25)}
 .rate-60 {color:#ffc48a;border-color:#a06a30;background:rgba(150,95,40,.25)}
 .rate-50 {color:#f0a5a5;border-color:#9c4040;background:rgba(140,50,45,.25)}
+.score{font-size:13px;font-weight:900;padding:3px 10px;border-radius:11px;border:1px solid;white-space:nowrap}
+.score-w{color:#8cc8ff;border-color:#2f6ea8;background:rgba(40,110,190,.28)}
+.score-l{color:#ff9a94;border-color:#a33c36;background:rgba(170,45,40,.28)}
+.battle-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.battle-btn{font-size:11px;font-weight:800;padding:5px 9px;border-radius:5px;border:1px solid rgba(140,105,50,.5);color:#dec08a;background:rgba(0,0,0,.35);white-space:nowrap}
+.swex-summary{font-size:12.5px;color:#e0cca8;line-height:1.5}
+.swex-all[hidden]{display:none}
+.swex-all{display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:800;color:var(--gold);margin-bottom:6px;cursor:pointer}
+.swex-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;background:rgba(10,6,3,.65);border:1px solid rgba(140,105,50,.25);font-size:12px}
+.swex-row>input{flex:none}
+.swex-teams{flex:1;min-width:0}
+.swex-teams i{font-style:normal;color:#8dc2f0}
+.swex-teams b{font-weight:800;color:#f39a72}
+.swex-score{display:flex;gap:5px;flex:none}
+.dup-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:11px;padding:9px 13px;border-radius:7px;font-size:12.5px;color:#ffdf9d;border:1px solid #8a6a25;background:rgba(140,105,35,.18)}
+.dup-bar[hidden]{display:none}
+.battle-list{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.battle-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto 32px;gap:10px;align-items:center;padding:7px 10px;border-radius:6px;font-size:12.5px;background:rgba(10,6,3,.65);border:1px solid rgba(140,105,50,.25)}
+.battle-row b.w{color:#8cc8ff}
+.battle-row b.l{color:#ff9a94}
+.battle-row span{overflow-wrap:anywhere}
+.battle-row small{display:block;font-size:10.5px;color:#a89070}
+.battle-row time{color:#a89070;font-size:11.5px}
+
 .card-note{
   grid-column:1/-1;font-size:12.5px;color:#bda17a;font-style:italic;
   padding-top:9px;margin-top:2px;border-top:1px dashed rgba(120,88,50,.35);
@@ -1001,6 +1025,10 @@ img {
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
         <span>👑</span><span class="top-adm-label">Membros ADM</span>
       </button>
+      <button class="btn-top-admin" id="btnImportLog" type="button" title="Importar o histórico de ataques ou a lista de replays salva pelo SWEX" style="display:none;">
+        <span>📥</span><span class="top-adm-label">Importar log</span>
+      </button>
+      <input type="file" id="swexFile" accept=".json,application/json" multiple hidden>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
@@ -1034,8 +1062,8 @@ img {
   <!-- CABEÇALHO DEFESA | ATAQUE FIXO (SEM FRESTAS) -->
   <div class="header-list-head-wrap" id="headerListHead">
     <div class="list-head" id="listHead">
-      <span class="lh-def">🛡️ DEFESA</span>
       <span class="lh-atk">⚔️ ATAQUE</span>
+      <span class="lh-def">🛡️ DEFESA</span>
     </div>
   </div>
 </header>
@@ -1049,6 +1077,7 @@ img {
 
   <!-- ============ LISTA DE COUNTERS ============ -->
   <section id="savedSection">
+    <div id="dupBar" class="dup-bar" hidden><span id="dupText"></span><button class="btn btn-gold btn-sm" id="btnMergeDup" type="button">Juntar repetidos</button></div>
     <div id="list" class="list"></div>
     <div id="empty" class="empty">
       <span class="empty-icon">📜</span>
@@ -1068,20 +1097,9 @@ img {
     </div>
 
     <div class="modal-body">
-      <p class="reg-hint">Monte a defesa inimiga e o time que vence. Clique nos slots para escolher.</p>
+      <p class="reg-hint">Monte o time que vence e a defesa inimiga. Clique nos slots para escolher.</p>
 
       <div class="matchup">
-        <div class="side side-def">
-          <div class="side-head">
-            <span class="side-tag tag-def">🛡️ Defesa inimiga</span>
-            <span class="side-count" id="defCount">0/3</span>
-          </div>
-          <div class="slots" id="defSlots"></div>
-          <div id="defSpeedBar"></div>
-        </div>
-
-        <div class="vs">VS</div>
-
         <div class="side side-atk">
           <div class="side-head">
             <span class="side-tag tag-atk">⚔️ Time de ataque</span>
@@ -1090,18 +1108,21 @@ img {
           <div class="slots" id="atkSlots"></div>
           <div id="atkSpeedBar"></div>
         </div>
+
+        <div class="vs">VS</div>
+
+        <div class="side side-def">
+          <div class="side-head">
+            <span class="side-tag tag-def">🛡️ Defesa inimiga</span>
+            <span class="side-count" id="defCount">0/3</span>
+          </div>
+          <div class="slots" id="defSlots"></div>
+          <div id="defSpeedBar"></div>
+        </div>
       </div>
 
       <div class="builder-meta">
-        <label class="field">
-          <span>Taxa de vitória</span>
-          <select id="inpRate">
-            <option value="100">100% — garantido</option>
-            <option value="80" selected>~80% — muito bom</option>
-            <option value="60">~60% — favorável</option>
-            <option value="50">~50% — moeda ao alto</option>
-          </select>
-        </label>
+        <input type="hidden" id="inpRate" value="80">
         <label class="field field-grow">
           <span>Observações (ordem de turno, runas, etc.)</span>
           <input type="text" id="inpNote" placeholder="Ex.: Lushen precisa de 190+ SPD para agir antes do Chloe">
@@ -1166,6 +1187,10 @@ img {
         <span>Seu Nick</span>
         <input type="text" id="inpFirstNick" placeholder="Ex: Shadow, Player1..." autocomplete="off" spellcheck="false">
       </label>
+      <label class="field" style="margin:0;">
+        <span>Seu nick no jogo (se for diferente)</span>
+        <input type="text" id="inpFirstGameNick" placeholder="Igual ao do app, deixe em branco" maxlength="40" autocomplete="off" spellcheck="false">
+      </label>
       <button class="btn btn-gold" id="btnConfirmFirstNick" type="button" style="width:100%; justify-content:center; padding:11px; font-size:14px;">
         Entrar no app
       </button>
@@ -1191,6 +1216,14 @@ img {
             <span class="user-code-badge" id="displayActiveCode" title="Seu código único de 4 números para compartilhar counters. Clique para copiar">#----</span>
           </div>
           <span class="nick-lock-tag" id="displayActiveRoomCount">0 counters</span>
+        </div>
+      </label>
+
+      <label class="field">
+        <span>Seu nick no jogo</span>
+        <div class="room-input-group">
+          <input type="text" id="inpGameNick" placeholder="Como aparece no Summoners War" maxlength="40" autocomplete="off" spellcheck="false">
+          <button class="btn btn-gold btn-sm" id="btnSaveGameNick" type="button">Salvar</button>
         </div>
       </label>
 
@@ -1294,6 +1327,39 @@ img {
 </div>
 
 <!-- ============ MODAL: CRIAR GUILDA ============ -->
+<div class="modal-backdrop" id="battleModal" hidden>
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3>Histórico de partidas</h3>
+      <button class="modal-close" id="battleClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body" style="gap:10px; overflow:auto;">
+      <div id="battleSummary" style="display:flex; gap:8px;"></div>
+      <div class="battle-list" id="battleList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="swexModal" hidden>
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <h3>Importar log do SWEX</h3>
+      <button class="modal-close" id="swexClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body" style="gap:10px; overflow:auto;">
+      <div id="swexSummary" class="swex-summary"></div>
+      <div id="swexMatched" class="battle-list" style="overflow:visible;"></div>
+      <div id="swexNewBox" hidden>
+        <div class="swex-all" id="swexNewTitle"></div>
+        <div id="swexNew" class="battle-list" style="overflow:visible;"></div>
+      </div>
+      <div id="swexMembers" class="swex-summary" hidden></div>
+      <label class="swex-all" id="swexOtherBox" hidden><input type="checkbox" id="swexOther"> <span id="swexOtherText"></span></label>
+      <button class="btn btn-gold" id="swexConfirm" type="button" style="justify-content:center;">Importar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="createGuildModal" hidden>
   <div class="modal modal-sync" style="max-width:440px;">
     <div class="modal-head">
@@ -2103,6 +2169,14 @@ function save(){
     toast('Escolha ao menos 1 monstro de cada lado');
     return;
   }
+  // o mesmo ataque contra a mesma defesa é um counter só, em qualquer ordem
+  const same = entries.find(x => x.id !== editing && matchupKey(x.atk || [], x.def || []) === matchupKey(atk, def));
+  const current = editing !== null && entries.find(x => x.id === editing);
+  // repetidos antigos ainda podem ter a observação editada
+  if (same && !(current && matchupKey(current.atk || [], current.def || []) === matchupKey(atk, def))){
+    toast('Esse counter já existe: mesmos monstros no ataque e na defesa');
+    return;
+  }
   const nick = userNick();
   const data = {
     def, atk,
@@ -2111,6 +2185,14 @@ function save(){
   };
 
   if (editing !== null){
+    const old = entries.find(x => x.id === editing);
+    const team = t => [...(t || [])].sort().join(',');
+    // mudar só a ordem ou a observação mantém o histórico
+    if (old && (team(old.def) !== team(def) || team(old.atk) !== team(atk))){
+      const played = battleList(editing).length;
+      if (played && !confirm(`Você mudou os monstros. As ${played} partida(s) registradas eram do time anterior e serão apagadas. Continuar?`)) return;
+      removeBattles(roomPath(), editing);
+    }
     const i = entries.findIndex(x => x.id === editing);
     if (i !== -1) entries[i] = { ...entries[i], ...data, author: entries[i].author || nick || undefined };
   } else {
@@ -2488,13 +2570,12 @@ function openCopyToTargetModal(entry){
   if (prevEl){
     prevEl.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span class="rate rate-${entry.rate}" style="font-size:11px; padding:2px 7px;">${entry.rate}% win</span>
         ${entry.author ? `<span style="font-size:11px; color:#c8a878;">👤 ${esc(entry.author)}</span>` : ''}
       </div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-        <div style="display:flex; gap:3px;">${(entry.def||[]).map(miniHTML).join('')}</div>
-        <span style="color:#d49b43; font-weight:800; font-size:13px;">VS</span>
         <div style="display:flex; gap:3px;">${(entry.atk||[]).map(miniHTML).join('')}</div>
+        <span style="color:#d49b43; font-weight:800; font-size:13px;">VS</span>
+        <div style="display:flex; gap:3px;">${(entry.def||[]).map(miniHTML).join('')}</div>
       </div>
       ${entry.note ? `<div style="font-size:11.5px; color:#c8a878; font-style:italic; margin-top:6px;">💬 ${esc(entry.note)}</div>` : ''}
     `;
@@ -2590,6 +2671,678 @@ if (inpTarget){
   });
 }
 
+/* ---------- vitórias e derrotas ---------- */
+/* Cada partida é um registro próprio em _battles/<sala>/<counter>/<id>: dois membros
+   registrando ao mesmo tempo não se sobrescrevem. W e L são contados a partir deles. */
+var battles = {};
+var battlesRoom = '';
+var openHistoryId = null;
+
+const battleKey = id => String(id).replace(/[.#$\[\]\/]/g, '_');
+const battleUrl = (path, rest = '') => `${dbUrl()}/rooms/_battles/${path}${rest}.json`;
+
+/* troca de sala: esquece o placar anterior e busca o da nova */
+function ensureBattles(){
+  const path = roomPath();
+  if (path === battlesRoom) return;
+  battlesRoom = path;
+  battles = {};
+  if (path) loadBattles();
+}
+
+function battleList(id){
+  ensureBattles();
+  return Object.entries(battles[battleKey(id)] || {})
+    .map(([key, b]) => ({ key, ...b }))
+    .filter(b => b.result === 'W' || b.result === 'L')
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function battleScore(id){
+  const list = battleList(id);
+  const w = list.filter(b => b.result === 'W').length;
+  return { w, l: list.length - w, total: list.length };
+}
+/* ordem da busca: aproveitamento; sem partidas vale 50%; empate pelo número de partidas */
+function compareCounters(a, b){
+  const x = battleScore(a.id), y = battleScore(b.id);
+  const ratio = s => s.total ? s.w / s.total : 0.5;
+  return ratio(y) - ratio(x) || y.total - x.total;
+}
+
+function refreshBattleViews(){
+  renderList();
+  renderQuery();
+  if (openHistoryId !== null) renderBattleHistory();
+}
+
+async function loadBattles(){
+  const path = roomPath();
+  if (!path) return;
+  try {
+    const res = await fetch(battleUrl(path), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = (await res.json()) || {};
+    if (roomPath() !== path || JSON.stringify(data) === JSON.stringify(battles)) return;
+    battles = data;
+    refreshBattleViews();
+  } catch (err){
+    console.warn('Erro ao carregar partidas:', err);
+  }
+}
+
+async function deleteBattle(path, key, battleId){
+  try {
+    const res = await fetch(battleUrl(path, `/${key}/${battleId}`), { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (roomPath() === path && battles[key]) delete battles[key][battleId];
+    refreshBattleViews();
+    toast('Registro apagado');
+  } catch (err){
+    console.warn('Erro ao apagar partida:', err);
+    toast('✕ Não foi possível apagar o registro');
+  }
+}
+
+/* apaga o histórico de um counter, ou da sala inteira quando não há counterId */
+function removeBattles(path, counterId){
+  if (!path) return Promise.resolve();
+  const rest = counterId === undefined ? '' : '/' + battleKey(counterId);
+  if (path === battlesRoom){
+    if (counterId === undefined) battles = {};
+    else delete battles[battleKey(counterId)];
+  }
+  return fetch(battleUrl(path, rest), { method: 'DELETE' }).catch(err => console.warn('Erro ao apagar histórico:', err));
+}
+
+/* o histórico vem do arquivo importado; só o administrador apaga registros */
+function renderBattleHistory(){
+  const id = openHistoryId;
+  const list = battleList(id);
+  const s = battleScore(id);
+  $('#battleSummary').innerHTML = `<span class="score score-w">W ${s.w}</span><span class="score score-l">L ${s.l}</span>`;
+  const host = $('#battleList');
+  host.innerHTML = list.length ? '' : '<div style="font-size:12.5px; color:#a89070; font-style:italic;">Nenhuma partida importada ainda.</div>';
+  list.forEach(b => {
+    const when = new Date(b.at);
+    const row = document.createElement('div');
+    row.className = 'battle-row';
+    row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
+      <span>${esc(appNickOf(b.nick || 'Jogador'))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}${b.base ? ' · base ' + esc(b.base) : ''}</small>` : ''}</span>
+      <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
+      ${isAdminAuthorized() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
+    const del = row.querySelector('.del');
+    if (del){
+      del.addEventListener('click', () => {
+        if (confirm(`Apagar a ${b.result === 'W' ? 'vitória' : 'derrota'} registrada por ${b.nick}?`)){
+          deleteBattle(roomPath(), battleKey(id), b.key);
+        }
+      });
+    }
+    host.appendChild(row);
+  });
+}
+
+function openBattleHistory(id){
+  openHistoryId = id;
+  renderBattleHistory();
+  $('#battleModal').hidden = false;
+  loadBattles();
+  loadGameLinks().then(() => { if (openHistoryId !== null) renderBattleHistory(); });
+}
+function closeBattleHistory(){
+  openHistoryId = null;
+  $('#battleModal').hidden = true;
+}
+$('#battleClose').addEventListener('click', closeBattleHistory);
+$('#battleModal').addEventListener('click', e => { if (e.target.id === 'battleModal') closeBattleHistory(); });
+
+// durante a siege, busca o que os outros registraram enquanto o app está na tela
+setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadBattles(); });
+
+/* ---------- nick do jogo e nick do app ---------- */
+/* _game_nicks/<nick do jogo> = { game, app }. Cada jogador do app tem um nick do jogo. */
+var gameLinks = [];
+
+async function loadGameLinks(){
+  try {
+    const data = await readCloud('_game_nicks');
+    gameLinks = Object.values(data || {}).filter(l => l && l.game && l.app);
+    return true;
+  } catch (err){
+    console.warn('Erro ao carregar os nicks do jogo:', err);
+    return false;
+  }
+}
+/* sem vínculo, o nick do jogo vale como nick do app */
+const appNickOf = game => gameLinks.find(l => norm(l.game) === norm(game))?.app || game;
+const gameNickOf = app => gameLinks.find(l => norm(l.app) === norm(app))?.game || '';
+
+/* grava (ou apaga, com gameNick vazio) o vínculo de um jogador. Só o administrador
+   pode passar para outro jogador um nick do jogo que já tem dono. */
+async function saveGameNick(appNick, gameNick, asAdmin = false){
+  const app = String(appNick || '').trim(), game = String(gameNick || '').trim();
+  if (!app) return { ok: false, message: 'Informe seu nick do app primeiro' };
+  if (!(await loadGameLinks())) return { ok: false, message: '✕ Sem conexão com a nuvem. Tente de novo.' };
+  const owner = game && gameLinks.find(l => norm(l.game) === norm(game) && norm(l.app) !== norm(app));
+  if (owner && !asAdmin) return { ok: false, message: `✕ "${game}" já está vinculado a ${owner.app}. Peça ao administrador.` };
+  const url = nick => `${dbUrl()}/rooms/_game_nicks/${memberKey(nick)}.json`;
+  try {
+    // nick igual ao do app não precisa de vínculo
+    if (game && norm(game) !== norm(app)){
+      const res = await fetch(url(game), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game, app }) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    }
+    for (const l of gameLinks){
+      const sameGame = game && memberKey(l.game) === memberKey(game);
+      const replaced = norm(l.app) === norm(app) && !sameGame;
+      if (replaced || (sameGame && norm(game) === norm(app))){
+        const res = await fetch(url(l.game), { method: 'DELETE' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      }
+    }
+    await loadGameLinks();
+    return { ok: true, message: game && norm(game) !== norm(app) ? `✔ ${game} (jogo) vinculado a ${app}` : `✔ ${app} usa o mesmo nick no jogo` };
+  } catch (err){
+    console.warn('Erro ao salvar o nick do jogo:', err);
+    return { ok: false, message: '✕ Não foi possível salvar o nick do jogo' };
+  }
+}
+
+async function refreshMyGameNick(){
+  const input = $('#inpGameNick');
+  if (!input || !userNick()) return;
+  await loadGameLinks();
+  if (document.activeElement !== input) input.value = gameNickOf(userNick());
+}
+async function saveMyGameNick(){
+  const result = await saveGameNick(userNick(), $('#inpGameNick').value);
+  toast(result.message);
+  if (result.ok) refreshBattleViews();
+}
+$('#btnSaveGameNick').addEventListener('click', saveMyGameNick);
+$('#inpGameNick').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); saveMyGameNick(); }
+});
+
+/* painel: o administrador liga um membro ao nick que aparece no jogo */
+async function adminLinkGameNick(member, guild){
+  if (!isAdminAuthorized()){
+    toast('✕ Apenas o administrador pode vincular nicks.');
+    return false;
+  }
+  await loadGameLinks();
+  const typed = prompt(`Nick de "${member.nick}" no jogo (Summoners War):\nDeixe em branco para remover o vínculo.`, gameNickOf(member.nick));
+  if (typed === null) return false;
+  const game = typed.trim();
+  const owner = game && gameLinks.find(l => norm(l.game) === norm(game) && norm(l.app) !== norm(member.nick));
+  if (owner && !confirm(`"${game}" está vinculado a ${owner.app}. Passar para ${member.nick}?`)) return false;
+  const result = await saveGameNick(member.nick, game, true);
+  toast(result.message);
+  if (!result.ok) return false;
+  // a importação pode ter criado um membro com o nick do jogo antes do vínculo
+  if (game && norm(game) !== norm(member.nick)){
+    const list = Object.values((await readCloud(`_guild_members/${guild.slug}`).catch(() => null)) || {});
+    const double = list.find(m => m && norm(m.nick || '') === norm(game));
+    if (double && confirm(`Existe também o membro "${double.nick}" na guilda "${guild.name}", que é a mesma pessoa. Remover essa cópia?`)){
+      await removeUserFromGuild(double.nick, guild.slug, double.code);
+    }
+  }
+  refreshBattleViews();
+  return true;
+}
+
+/* ---------- importação do histórico de ataques (SWEX) ---------- */
+/* O arquivo é lido no aparelho; só vão para a nuvem os dados de cada batalha. */
+let swexPlan = null;
+
+/* 2º despertar (dezena 3) é o mesmo monstro do despertar (dezena 1) */
+const baseMonId = id => Math.floor(Number(id) / 10) % 10 === 3 ? Number(id) - 20 : Number(id);
+const appMonId = id => BY_ID.has(String(id)) ? String(id) : (BY_ID.has(String(baseMonId(id))) ? String(baseMonId(id)) : null);
+const matchupKey = (atk, def) => [atk, def].map(t => t.map(baseMonId).sort((a, b) => a - b).join('.')).join('x');
+
+/* A mesma luta pode vir em arquivos diferentes (outro dia, outro formato). É repetida
+   quando tem o mesmo número de replay, ou quando o mesmo jogador usou o mesmo time contra
+   a mesma defesa e o mesmo adversário com até 2 minutos de diferença. */
+function createBattleIndex(){
+  const rids = new Set(), prints = new Map();
+  const print = (matchup, r) => [matchup, norm(r.nick || ''), norm(r.opp || '')].join('|');
+  return {
+    has(matchup, r){
+      if (r.rid && rids.has(r.rid)) return true;
+      return (prints.get(print(matchup, r)) || []).some(old =>
+        // dois números de replay diferentes são sempre duas lutas
+        !(r.rid && old.rid && r.rid !== old.rid) && Math.abs(old.at - r.at) <= 120000);
+    },
+    add(matchup, r){
+      if (r.rid) rids.add(r.rid);
+      const key = print(matchup, r);
+      if (!prints.has(key)) prints.set(key, []);
+      prints.get(key).push({ at: r.at, rid: r.rid });
+    },
+  };
+}
+
+/* transforma os dois formatos do SWEX em uma lista única de lutas */
+function swexBattles(data){
+  const command = String(data?.command || '');
+  if (command.startsWith('GetGuildSiegeBattleLog') && Array.isArray(data.log_list)){
+    return data.log_list.flatMap(g => (g && g.battle_log_list) || []).map(b => {
+      const deck = b.view_battle_deck_info;
+      // o histórico de defesa traz um time só: não serve para o placar de um ataque
+      if (!Array.isArray(deck) || deck.length !== 2) return { skip: 'defense' };
+      return {
+        atk: deck[0], def: deck[1], result: b.win_lose, time: b.log_timestamp,
+        id: b.match_id && b.log_id ? `${b.match_id}_${b.log_id}` : '', rid: b.replay_rid_ref,
+        nick: b.wizard_name, guild: b.guild_name, opp: b.opp_wizard_name, oppGuild: b.opp_guild_name, base: b.base_number,
+      };
+    });
+  }
+  if (command === 'getBattleReplayList' && Array.isArray(data.replay_list)){
+    return data.replay_list.map(x => {
+      const b = (x && x.battle_info) || {};
+      // só lutas de um time contra um time, no modo da siege (14)
+      if (b.battle_mode !== 14 || b.test_battle || b.unit_list?.length !== 1 || b.opp_unit_list?.length !== 1) return { skip: 'other' };
+      return {
+        atk: b.unit_list[0], def: b.opp_unit_list[0], result: b.result_list?.[0], time: b.end_time,
+        id: x.rid ? `r${x.rid}` : (b.wizard_id && b.end_time ? `t${b.wizard_id}_${b.end_time}` : ''), rid: x.rid,
+        nick: b.wizard_name, guild: b.guild_name, opp: b.opp_wizard_name, oppGuild: b.opp_guild_name, base: 0,
+      };
+    });
+  }
+  return null;
+}
+
+/* lê os arquivos e separa as lutas de ataque, sem repetir entre eles */
+async function readSwexFiles(files){
+  const found = [], index = createBattleIndex();
+  const info = { files: files.length, invalid: [], empty: 0, defense: 0, other: 0, unknown: 0, repeated: 0, guilds: new Set(), players: new Set() };
+  const parsed = [];
+  for (const f of files){
+    let data;
+    try { data = JSON.parse(await f.text()); } catch { data = null; }
+    const list = data && swexBattles(data);
+    if (!list){ info.invalid.push(f.name); continue; }
+    if (!list.length) info.empty++;
+    parsed.push(...list);
+  }
+  // as lutas com número da base primeiro, para ser a versão que fica
+  parsed.sort((a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0));
+  for (const b of parsed){
+    if (b.skip){ info[b.skip]++; continue; }
+    if (![b.atk, b.def].every(t => Array.isArray(t) && t.some(Boolean))){ info.other++; continue; }
+    if ((b.result !== 1 && b.result !== 2) || !b.id || !b.time){ info.other++; continue; }
+    const atk = b.atk.filter(Boolean).map(appMonId);
+    const def = b.def.filter(Boolean).map(appMonId);
+    if (atk.includes(null) || def.includes(null)){ info.unknown++; continue; }
+    const record = {
+      result: b.result === 1 ? 'W' : 'L',
+      nick: String(b.nick || 'Jogador'),
+      at: b.time * 1000,
+      opp: String(b.opp || ''),
+      oppGuild: String(b.oppGuild || ''),
+      base: Number(b.base) || 0,
+      rid: Number(b.rid) || 0,
+    };
+    const matchup = matchupKey(atk, def);
+    if (index.has(matchup, record)){ info.repeated++; continue; }
+    index.add(matchup, record);
+    if (b.guild) info.guilds.add(String(b.guild));
+    info.players.add(record.nick);
+    // o número do replay é igual nos dois formatos
+    found.push({ key: battleKey(record.rid ? `r${record.rid}` : b.id), atk, def, record, guild: String(b.guild || '') });
+  }
+  return { battles: found, info };
+}
+
+/* dados atuais da sala, direto da nuvem, para não gravar por cima de ninguém */
+async function fetchRoomFresh(path){
+  const [roomRes, histRes] = await Promise.all([
+    fetch(`${dbUrl()}/rooms/${path}.json`, { cache: 'no-store' }),
+    fetch(battleUrl(path), { cache: 'no-store' }),
+  ]);
+  if (!roomRes.ok || !histRes.ok) throw new Error('sem acesso à nuvem');
+  const data = await roomRes.json();
+  return { list: data ? extractEntries(data) : [], history: (await histRes.json()) || {} };
+}
+
+/* separa o que bate com counters existentes do que é time novo */
+function planImport(found, list, history){
+  const keys = new Set(), index = createBattleIndex();
+  for (const [counter, records] of Object.entries(history)){
+    const entry = list.find(e => battleKey(e.id) === counter);
+    for (const [key, r] of Object.entries(records || {})){
+      keys.add(key);
+      if (entry) index.add(matchupKey(entry.atk || [], entry.def || []), r);
+    }
+  }
+  const matched = new Map(), unmatched = new Map();
+  let already = 0;
+  for (const b of found){
+    const key = matchupKey(b.atk, b.def);
+    if (keys.has(b.key) || index.has(key, b.record)){ already++; continue; }
+    const options = list.filter(e => matchupKey(e.atk || [], e.def || []) === key);
+    if (options.length){
+      // havendo counters repetidos, prefere o de mesmos líderes
+      const entry = options.find(e => baseMonId(e.atk[0]) === baseMonId(b.atk[0]) && baseMonId(e.def[0]) === baseMonId(b.def[0])) || options[0];
+      if (!matched.has(entry.id)) matched.set(entry.id, { entry, items: [] });
+      matched.get(entry.id).items.push(b);
+    } else {
+      if (!unmatched.has(key)) unmatched.set(key, { key, atk: b.atk, def: b.def, items: [] });
+      unmatched.get(key).items.push(b);
+    }
+  }
+  return { matched: [...matched.values()], unmatched: [...unmatched.values()].sort((a, b) => b.items.length - a.items.length), already };
+}
+
+function swexRowHTML(atk, def, items){
+  const names = t => t.map(id => esc(BY_ID.get(String(id))?.name || id)).join(', ');
+  const w = items.filter(b => b.record.result === 'W').length;
+  return `<span class="swex-teams"><b>${names(atk)}</b><br>contra <i>${names(def)}</i></span>
+    <span class="swex-score"><span class="score score-w">W ${w}</span><span class="score score-l">L ${items.length - w}</span></span>`;
+}
+
+const memberKey = nick => encodeURIComponent(String(nick).trim().toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_'));
+
+async function readCloud(path){
+  const res = await fetch(`${dbUrl()}/rooms/${path}.json`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+/* quem atacou e ainda não é membro da guilda aberta. Quem está no arquivo com outro nome de
+   guilda fica separado, para não entrar por engano. */
+async function planMembers(slug, items){
+  const guilds = await fetchGuilds();
+  if (!guilds) throw new Error('sem acesso à nuvem');
+  const guild = guilds[slug];
+  if (!guild) return { guild: null, auto: [], other: [] };
+  const members = Object.values((await readCloud(`_guild_members/${slug}`)) || {});
+  const known = new Set(members.filter(Boolean).map(m => norm(m.nick || '')));
+  const sameGuild = new Map();
+  for (const b of items){
+    if (b.record.nick === 'Jogador') continue;
+    const nick = appNickOf(b.record.nick.trim()).trim();
+    if (!nick || known.has(norm(nick))) continue;
+    sameGuild.set(nick, sameGuild.get(nick) || norm(b.guild) === norm(guild.name));
+  }
+  const list = [...sameGuild];
+  return { guild, auto: list.filter(x => x[1]).map(x => x[0]), other: list.filter(x => !x[1]).map(x => x[0]) };
+}
+
+/* cria o perfil (sem tocar no que já existe) e coloca o jogador na guilda */
+async function registerImportedMembers(guild, nicks){
+  const [codes, index, allMembers] = await Promise.all(['_codes', '_index', '_guild_members'].map(async p => (await readCloud(p)) || {}));
+  const guilds = (await fetchGuilds()) || {};
+  const used = new Set([...Object.keys(codes), ...Object.values(index).map(i => i && String(i.code)), ...Object.values(guilds).map(g => g.code)]);
+  const people = Object.values(allMembers).flatMap(g => Object.values(g || {})).filter(Boolean);
+  const put = async (path, body) => {
+    const res = await fetch(`${dbUrl()}/rooms/${path}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  };
+  let failed = 0;
+  for (const nick of nicks){
+    try {
+      const path = roomPath(nick);
+      const profile = Object.values(index).find(i => i && !guilds[i.path] && norm(i.name || '') === norm(nick));
+      let code = people.find(m => norm(m.nick || '') === norm(nick))?.code || profile?.code;
+      if (!/^\d{4}$/.test(code || '')){
+        // mesmo cálculo do app; se o número estiver em uso, vai para o próximo livre
+        let hash = 0;
+        for (const ch of nick.toLowerCase()) hash = ((hash << 5) - hash + ch.charCodeAt(0)) | 0;
+        let n = 1000 + (Math.abs(hash) % 9000);
+        for (let i = 0; i < 9000 && used.has(String(n)); i++) n = n === 9999 ? 1000 : n + 1;
+        code = String(n);
+      }
+      used.add(code);
+      if (!(await readCloud(`_user_${memberKey(nick)}`))) await put(`_user_${memberKey(nick)}`, { nick, lastActive: Date.now() });
+      // nomes iguais ao de uma guilda ou reservados não viram perfil
+      if (!profile && path && !path.startsWith('_') && !guilds[path] && !index[path]){
+        await put(`_index/${path}`, { name: nick, path, code, count: 0, updated: Date.now() });
+        if (!codes[code]) await put(`_codes/${code}`, { name: nick, path, code });
+      }
+      if (!(await registerUserInGuild(nick, guild.slug, code, false, guild.name))) throw new Error('não entrou na guilda');
+    } catch (err){
+      console.warn('Erro ao registrar membro:', nick, err);
+      failed++;
+    }
+  }
+  return failed;
+}
+
+function updateSwexButton(){
+  if (!swexPlan) return;
+  const n = [...swexPlan.matched, ...swexPlan.unmatched].reduce((s, g) => s + g.items.length, 0);
+  $('#swexConfirm').textContent = n ? `Importar ${n} batalha(s)` : 'Nada novo para importar';
+}
+
+async function openSwexImport(files){
+  if (!isAdminAuthorized()){
+    toast('✕ Apenas o administrador pode importar o log.');
+    return;
+  }
+  const path = roomPath(), room = roomName();
+  if (!path || !files.length) return;
+  toast('Lendo o arquivo...');
+  const { battles: found, info } = await readSwexFiles(files);
+  let fresh;
+  try { fresh = await fetchRoomFresh(path); }
+  catch { toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
+  if (!(await loadGameLinks())){ toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
+  swexPlan = { path, room, ...planImport(found, fresh.list, fresh.history) };
+  let members;
+  try { members = await planMembers(path, [...swexPlan.matched, ...swexPlan.unmatched].flatMap(g => g.items)); }
+  catch { swexPlan = null; toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
+  swexPlan.members = members;
+
+  const lines = [
+    `Os resultados serão gravados em <b>${esc(room)}</b>.`,
+    info.guilds.size ? `Guilda no arquivo: ${[...info.guilds].map(esc).join(', ')}.` : '',
+    `${found.length} batalha(s) de ataque encontrada(s)${swexPlan.already ? `, ${swexPlan.already} já importada(s) antes` : ''}.`,
+    info.players.size ? `Jogadores no arquivo: ${[...info.players].map(p => esc(norm(appNickOf(p)) === norm(p) ? p : `${appNickOf(p)} (no jogo: ${p})`)).join(', ')}.` : '',
+    info.repeated ? `${info.repeated} repetida(s) entre os arquivos, contada(s) uma vez.` : '',
+    info.other ? `${info.other} registro(s) de outro modo ou incompleto(s), ignorado(s).` : '',
+    info.defense ? `${info.defense} registro(s) de defesa ignorado(s): não informam o time que atacou.` : '',
+    info.empty ? `${info.empty} arquivo(s) sem nenhuma batalha.` : '',
+    info.unknown ? `${info.unknown} batalha(s) com monstro que o app não conhece.` : '',
+    info.invalid.length ? `Não é um log de batalhas nem lista de replays: ${info.invalid.map(esc).join(', ')}.` : '',
+  ];
+  $('#swexSummary').innerHTML = lines.filter(Boolean).join('<br>');
+  $('#swexMatched').innerHTML = swexPlan.matched.length
+    ? '<div class="swex-all">Counters que já existem</div>' + swexPlan.matched.map(g => `<div class="swex-row">${swexRowHTML(g.entry.atk, g.entry.def, g.items)}</div>`).join('')
+    : '';
+  $('#swexNewBox').hidden = !swexPlan.unmatched.length;
+  $('#swexNewTitle').textContent = `Times novos que serão cadastrados (${swexPlan.unmatched.length})`;
+  $('#swexNew').innerHTML = swexPlan.unmatched.map((g, i) => `<div class="swex-row">${swexRowHTML(g.atk, g.def, g.items)}</div>`).join('');
+  $('#swexMembers').hidden = !members.auto.length;
+  $('#swexMembers').innerHTML = members.auto.length ? `Membros novos que entram em <b>${esc(members.guild.name)}</b>: ${members.auto.map(esc).join(', ')}.` : '';
+  $('#swexOtherBox').hidden = !members.other.length;
+  $('#swexOther').checked = false;
+  $('#swexOtherText').textContent = members.other.length ? `Atenção: no arquivo, a guilda destes jogadores não se chama "${members.guild.name}". Adicionar mesmo assim: ${members.other.join(', ')}` : '';
+  $('#swexConfirm').disabled = false;
+  updateSwexButton();
+  $('#swexModal').hidden = false;
+}
+
+async function confirmSwexImport(){
+  const plan = swexPlan;
+  if (!plan || !isAdminAuthorized()) return;
+  if (roomPath() !== plan.path){
+    toast('A tela mudou. Selecione o arquivo de novo.');
+    closeSwexImport();
+    return;
+  }
+  if (!plan.matched.length && !plan.unmatched.length){
+    toast('Nada novo para importar');
+    return;
+  }
+  const newMembers = [...plan.members.auto, ...($('#swexOther').checked ? plan.members.other : [])];
+  const btn = $('#swexConfirm');
+  btn.disabled = true;
+  btn.textContent = 'Importando...';
+  try {
+    // relê tudo: alguém pode ter mudado a lista enquanto a janela estava aberta
+    const fresh = await fetchRoomFresh(plan.path);
+    const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
+    let again = planImport(all, fresh.list, fresh.history);
+
+    if (again.unmatched.length){
+      const ts = Date.now();
+      // o autor do counter novo é quem fez o ataque
+      const created = again.unmatched.map((g, i) => ({ id: ts + i, def: g.def, atk: g.atk, rate: 80, note: '', author: appNickOf(g.items[0].record.nick) }));
+      const list = [...created, ...fresh.list];
+      const res = await fetch(`${dbUrl()}/rooms/${plan.path}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ updated: ts, entries: list, code: getOrGenerateRoomCode(plan.room) }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      updateCloudIndex(plan.room, list.length, ts);
+      fresh.list = list;
+      if (roomPath() === plan.path){
+        entries = list;
+        persist(false);
+        setLastUpdated(ts, plan.path);
+      }
+      again = planImport(all, fresh.list, fresh.history);
+    } else if (roomPath() === plan.path){
+      entries = fresh.list;
+      persist(false);
+    }
+
+    // a chave é o identificador da batalha: importar de novo não duplica
+    const writes = again.matched.flatMap(g => g.items.map(b => ({ counter: battleKey(g.entry.id), b })));
+    let failed = 0;
+    for (let i = 0; i < writes.length; i += 8){
+      await Promise.all(writes.slice(i, i + 8).map(async ({ counter, b }) => {
+        try {
+          const res = await fetch(battleUrl(plan.path, `/${counter}/${b.key}`), {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b.record),
+          });
+          if (!res.ok) failed++;
+        } catch { failed++; }
+      }));
+    }
+    let missed = [];
+    if (newMembers.length){
+      if (await registerImportedMembers(plan.members.guild, newMembers)) missed = newMembers;
+    }
+    closeSwexImport();
+    await loadBattles();
+    refreshBattleViews();
+    const people = newMembers.length && !missed.length ? ` e ${newMembers.length} membro(s) novo(s)` : '';
+    toast(failed ? `⚠️ ${writes.length - failed} importada(s), ${failed} falharam. Importe de novo.`
+      : missed.length ? '⚠️ Batalhas importadas, mas houve falha ao registrar membros. Adicione pelo painel.'
+      : `✔ ${writes.length} batalha(s) importada(s)${people}`);
+  } catch (err){
+    console.warn('Erro ao importar:', err);
+    btn.disabled = false;
+    updateSwexButton();
+    toast('✕ Não foi possível importar. Confira a conexão.');
+  }
+}
+
+function closeSwexImport(){
+  swexPlan = null;
+  $('#swexModal').hidden = true;
+}
+
+$('#btnImportLog').addEventListener('click', () => $('#swexFile').click());
+$('#swexFile').addEventListener('change', e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  openSwexImport(files);
+});
+$('#swexClose').addEventListener('click', closeSwexImport);
+$('#swexModal').addEventListener('click', e => { if (e.target.id === 'swexModal') closeSwexImport(); });
+$('#swexConfirm').addEventListener('click', confirmSwexImport);
+
+/* ---------- counters repetidos ---------- */
+function duplicateGroups(list){
+  const groups = new Map();
+  for (const e of list){
+    const key = matchupKey(e.atk || [], e.def || []);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  }
+  return [...groups.values()].filter(g => g.length > 1);
+}
+
+/* só o administrador vê, porque juntar apaga registros da lista */
+function updateDuplicateBar(){
+  const bar = $('#dupBar');
+  if (!bar) return;
+  const extra = isAdminAuthorized() ? duplicateGroups(entries).reduce((n, g) => n + g.length - 1, 0) : 0;
+  bar.hidden = !extra;
+  if (extra) $('#dupText').textContent = `${extra} counter(s) repetido(s): mesmos monstros, às vezes em outra ordem.`;
+}
+
+/* mantém um counter por time, levando para ele o histórico e as observações dos outros */
+async function mergeDuplicates(){
+  if (!isAdminAuthorized()) return;
+  const path = roomPath(), room = roomName();
+  if (!path) return;
+  const btn = $('#btnMergeDup');
+  btn.disabled = true;
+  try {
+    const { list, history } = await fetchRoomFresh(path);
+    const groups = duplicateGroups(list);
+    if (!groups.length){ toast('Não há counters repetidos'); return; }
+    const names = t => (t || []).map(id => BY_ID.get(String(id))?.name || id).join(', ');
+    const preview = groups.slice(0, 6).map(g => `• ${g.length}x ${names(g[0].atk)} contra ${names(g[0].def)}`).join('\n');
+    if (!confirm(`Juntar os counters repetidos de "${room}"?\n\n${preview}${groups.length > 6 ? '\n…' : ''}\n\nFica um de cada, com todo o histórico e as observações.`)) return;
+
+    const removed = new Set(), replaced = new Map(), moved = [];
+    for (const group of groups){
+      const played = e => Object.keys(history[battleKey(e.id)] || {}).length;
+      // fica o que tem mais partidas; no empate, o mais antigo (último da lista)
+      const keep = [...group].reverse().sort((a, b) => played(b) - played(a))[0];
+      const notes = [...new Set([keep, ...group].map(e => (e.note || '').trim()).filter(Boolean))];
+      replaced.set(keep.id, { ...keep, note: notes.join(' | ') });
+      for (const other of group){
+        if (other === keep) continue;
+        removed.add(other.id);
+        moved.push({ from: battleKey(other.id), to: battleKey(keep.id) });
+      }
+    }
+
+    // primeiro copia o histórico; só apaga alguma coisa se tudo foi copiado
+    for (const { from, to } of moved){
+      for (const [id, record] of Object.entries(history[from] || {})){
+        const res = await fetch(battleUrl(path, `/${to}/${id}`), {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      }
+    }
+    const ts = Date.now();
+    const result = list.filter(e => !removed.has(e.id)).map(e => replaced.get(e.id) || e);
+    const res = await fetch(`${dbUrl()}/rooms/${path}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updated: ts, entries: result, code: getOrGenerateRoomCode(room) }),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    updateCloudIndex(room, result.length, ts);
+    if (roomPath() === path){
+      entries = result;
+      persist(false);
+      setLastUpdated(ts, path);
+    }
+    for (const { from } of moved) await removeBattles(path, from);
+    await loadBattles();
+    refreshBattleViews();
+    updateBrandRoomPill();
+    toast(`✔ ${removed.size} counter(s) repetido(s) juntado(s)`);
+  } catch (err){
+    console.warn('Erro ao juntar repetidos:', err);
+    toast('✕ Não foi possível juntar. Confira a conexão.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('#btnMergeDup').addEventListener('click', mergeDuplicates);
+
 function cardEl(e, opts){
   if (!isValidEntry(e)){
     const emptyCard = document.createElement('div');
@@ -2604,7 +3357,6 @@ function cardEl(e, opts){
   const isLeader = canManageGuild(currentGuildSlug);
   const canDelete = !isGuildRoom || isLeader;
   const canEdit = !isGuildRoom || isLeader;
-  const winRate = Number.isFinite(Number(e.rate)) ? Number(e.rate) : 80;
 
   let copyBtnHtml = '';
   if (isGuildRoom){
@@ -2617,19 +3369,23 @@ function cardEl(e, opts){
   card.className = 'card';
   card.innerHTML = `
     <div class="card-side">
-      <div class="card-team">${(e.def||[]).map(miniHTML).join('')}</div>
-      ${renderTeamSpeedBar(e.def)}
+      <div class="card-team">${(e.atk||[]).map(miniHTML).join('')}</div>
+      ${renderTeamSpeedBar(e.atk)}
     </div>
     <div class="card-vs" aria-hidden="true"></div>
     <div class="card-side">
-      <div class="card-team right">${(e.atk||[]).map(miniHTML).join('')}</div>
-      ${renderTeamSpeedBar(e.atk)}
+      <div class="card-team right">${(e.def||[]).map(miniHTML).join('')}</div>
+      ${renderTeamSpeedBar(e.def)}
     </div>
     <div class="card-meta">
       <div class="card-tags">
         ${opts.tag || ''}
         ${e.author ? `<span class="card-author" title="Criado por ${esc(e.author)}">👤 ${esc(e.author)}</span>` : ''}
-        <span class="rate rate-${winRate}">${winRate}% win</span>
+        <span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
+        <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
+      </div>
+      <div class="battle-btns">
+        <button class="battle-btn history" type="button" title="Ver quem registrou cada partida">🕘 Histórico</button>
       </div>
       <div class="card-btns">
         ${copyBtnHtml}
@@ -2638,6 +3394,8 @@ function cardEl(e, opts){
       </div>
     </div>
     ${e.note ? `<div class="card-note">💬 ${esc(e.note)}</div>` : ''}`;
+  card.querySelector('.battle-btn.history').addEventListener('click', () => openBattleHistory(e.id));
+
   const ed = card.querySelector('.edit');
   if (ed) ed.addEventListener('click', () => openEdit(e.id));
 
@@ -2667,6 +3425,9 @@ function cardEl(e, opts){
         toast(`⚠️ Apenas o líder pode remover counters da guilda ${currentGuildName}`);
         return;
       }
+      const played = battleList(e.id).length;
+      if (played && !confirm(`Excluir este counter? As ${played} partida(s) do histórico também serão apagadas.`)) return;
+      removeBattles(roomPath(), e.id);
       entries = entries.filter(x => x.id !== e.id);
       persist(true);
       if (roomName() && cloudOn()) cloudAuto(true);
@@ -2680,6 +3441,7 @@ function cardEl(e, opts){
 
 function renderList(){
   entries = (entries || []).filter(isValidEntry);
+  updateDuplicateBar();
   const filterInput = $('#inpFilter');
   const q = norm(filterInput ? filterInput.value.trim() : '');
   const shown = entries.filter(e => {
@@ -3051,16 +3813,15 @@ function renderCopyItemsList(){
       <div class="copy-item-content">
         <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
           <div class="copy-item-matchup">
-            <div class="copy-team-mini">${(item.def||[]).map(miniHTML).join('')}</div>
-            <span class="copy-vs-badge">VS</span>
             <div class="copy-team-mini">${(item.atk||[]).map(miniHTML).join('')}</div>
+            <span class="copy-vs-badge">VS</span>
+            <div class="copy-team-mini">${(item.def||[]).map(miniHTML).join('')}</div>
           </div>
           ${item.note ? `<div class="copy-note-text" title="${esc(item.note)}">💬 ${esc(item.note)}</div>` : ''}
         </div>
         <div class="copy-item-meta">
           ${already ? '<span class="copy-already-tag">✔ Já possui</span>' : ''}
           ${item.author ? `<span class="card-author" style="font-size:10.5px;">👤 ${esc(item.author)}</span>` : ''}
-          <span class="rate rate-${item.rate}" style="font-size:10.5px; padding:2px 6px;">${item.rate}% win</span>
         </div>
       </div>
     `;
@@ -3573,6 +4334,14 @@ async function renameProfile(oldName, newName){
     });
     updateCloudIndex(newR, entriesToSave.length, ts);
 
+    // leva o histórico de partidas para o novo nome
+    const histRes = await fetch(battleUrl(oldP));
+    const history = histRes.ok ? await histRes.json() : null;
+    if (history){
+      const moved = await fetch(battleUrl(newP), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(history) });
+      if (moved.ok) await removeBattles(oldP);
+    }
+
     // Exclui o caminho antigo da nuvem (renomeação limpa, sem criar perfil duplicado)
     await fetch(`${dbUrl()}/rooms/${oldP}.json`, { method: 'DELETE' });
     await fetch(`${dbUrl()}/rooms/_index/${oldP}.json`, { method: 'DELETE' });
@@ -3611,6 +4380,12 @@ async function renameProfile(oldName, newName){
       updateBrandNickPill();
     }
 
+    // o nick do jogo acompanha o novo nome
+    await loadGameLinks();
+    const linked = gameNickOf(oldR);
+    if (linked){
+      await fetch(`${dbUrl()}/rooms/_game_nicks/${memberKey(linked)}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: linked, app: newR }) }).catch(() => {});
+    }
     toast(`✔ Perfil renomeado para "${newR}"!`);
     return true;
   } catch (err){
@@ -3631,6 +4406,7 @@ function openSync(){
   syncRefresh();
   updateBrandNickPill();
   updateBrandRoomPill();
+  refreshMyGameNick();
   $('#syncModal').hidden = false;
 }
 function closeSync(){ $('#syncModal').hidden = true; }
@@ -3685,7 +4461,10 @@ const btnSwitchPersonal = $('#btnSwitchPersonal');
 if (btnSwitchPersonal){
   btnSwitchPersonal.addEventListener('click', async () => {
     const nick = userNick() || 'Pessoal';
-    if ((roomName() || '').toLowerCase() === nick.toLowerCase()) return;
+    if ((roomName() || '').toLowerCase() === nick.toLowerCase()){
+      saveProfileState(); // já está na tela: grava a escolha para os outros aparelhos
+      return;
+    }
     await switchRoom(nick, true);
     saveProfileState();
     updateSwitcherState();
@@ -3703,7 +4482,10 @@ if (btnSwitchCD8){
       openSync();
       return;
     }
-    if ((roomName() || '').toLowerCase() === gSlug) return;
+    if ((roomName() || '').toLowerCase() === gSlug){
+      saveProfileState(); // já está na tela: grava a escolha para os outros aparelhos
+      return;
+    }
     await switchRoom(gSlug, true);
     saveProfileState();
     updateSwitcherState();
@@ -3786,6 +4568,7 @@ async function deleteGuild(slug){
   }
   await remove(`_guild_members/${slug}`);
   await remove(`_presence/${slug}`);
+  if (!person) await remove(`_battles/${slug}`);
 
   // limpa este aparelho
   if (unsavedPath === slug){ clearTimeout(autoTimer); unsavedPath = ''; }
@@ -4228,6 +5011,8 @@ function updateAdminUIState(){
   if (topAdmBtn){
     topAdmBtn.style.display = isAdm ? 'inline-flex' : 'none';
   }
+  const importBtn = $('#btnImportLog');
+  if (importBtn) importBtn.style.display = isAdm ? 'inline-flex' : 'none';
   const adminBox = $('#adminMenuSection');
   if (adminBox){
     adminBox.style.display = isAdm ? 'block' : 'none';
@@ -4830,6 +5615,7 @@ async function loadAdminProfilesList(){
         try {
           await fetch(`${dbUrl()}/rooms/${p.path}.json`, { method: 'DELETE' });
           await fetch(`${dbUrl()}/rooms/_index/${p.path}.json`, { method: 'DELETE' });
+          await removeBattles(p.path);
           removeKnownRoom(p.name);
           toast(`✔ Perfil "${p.name}" excluído da nuvem!`);
           if (roomName().toLowerCase() === p.name.toLowerCase()){
@@ -4877,6 +5663,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
   container.innerHTML = '<div style="padding:15px;text-align:center;color:#c8a878;">Carregando membros das guildas...</div>';
 
   try {
+    await loadGameLinks();
     const [guildsMap, membersRes] = await Promise.all([
       fetchGuilds(),
       fetch(`${dbUrl()}/rooms/_guild_members.json`)
@@ -4921,7 +5708,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         membersList = membersList.filter(m => {
           const mNick = norm(m.nick || '');
           const mCode = norm(m.code || '');
-          return mNick.includes(q) || mCode.includes(q);
+          return mNick.includes(q) || mCode.includes(q) || norm(gameNickOf(m.nick || '')).includes(q);
         });
         if (!membersList.length && !norm(gInfo.name).includes(q)) return;
       }
@@ -5080,13 +5867,24 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
                   ${mCodeBadge}
                   ${m.isLeader ? '<span style="font-size:9px; color:var(--gold); border:1px solid var(--gold); border-radius:4px; padding:0 4px; font-weight:700;">LÍDER</span>' : ''}
                 </div>
+                <span style="font-size:10.5px; color:#8cc8ff;">🎮 No jogo: ${esc(gameNickOf(m.nick || '') || 'mesmo nick')}</span>
                 <span style="font-size:10px; color:#a89070;">Conectado: ${joinedDate}</span>
               </div>
             </div>
+            <div style="display:flex; gap:6px; flex:none;">
+            <button class="btn btn-ghost btn-sm btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War" style="font-size:10.5px; padding:2px 7px;">🎮 Vincular</button>
             <button class="btn btn-ghost btn-sm btn-danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda" style="font-size:10.5px; padding:2px 7px;">
               Remover
             </button>
+            </div>
           `;
+
+          mCard.querySelector('.btn-admin-link-nick').addEventListener('click', async () => {
+            if (await adminLinkGameNick(m, gInfo)){
+              loadAdminGuildMembersList(filterGuildSlug);
+              updateAdminTotalMembersBadge();
+            }
+          });
 
           const codeEl = mCard.querySelector('.btn-copy-mcode');
           if (codeEl){
@@ -5276,7 +6074,7 @@ function renderQueryResults(picked){
     const all = picked.every(id => def.includes(id));
     return { e, all, exact: all && picked.length === def.length };
   }).filter(x => x.all)
-    .sort((a, b) => b.e.rate - a.e.rate);
+    .sort((a, b) => compareCounters(a.e, b.e));
 
   if (!hits.length){
     host.innerHTML = `<div class="q-empty">
@@ -5364,7 +6162,9 @@ if (btnPD) btnPD.addEventListener('click', closePicker);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closePicker(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (picking) closePicker();
+  if (swexPlan) closeSwexImport();
+  else if (openHistoryId !== null) closeBattleHistory();
+  else if (picking) closePicker();
   else if ($('#copyToTargetModal') && !$('#copyToTargetModal').hidden) closeCopyToTargetModal();
   else if ($('#createGuildModal') && !$('#createGuildModal').hidden) closeCreateGuildModal();
   else if ($('#updateNotesModal') && !$('#updateNotesModal').hidden) closeUpdateNotesModal();
@@ -5448,6 +6248,7 @@ if (btnClearAll){
     }
     if (!entries.length) return toast(`A lista de "${rName}" já está vazia`);
     if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.`)){
+      removeBattles(roomPath());
       entries = [];
       persist(true);
       if (cloudOn() && roomName()){
@@ -5506,6 +6307,11 @@ async function handleFirstNickSubmit(){
   profileStateReady = applyProfileState();
   await profileStateReady;
   syncUserGuildAccess(true);
+  const gameNick = ($('#inpFirstGameNick')?.value || '').trim();
+  if (gameNick){
+    const result = await saveGameNick(nick, gameNick);
+    toast(result.message);
+  }
 }
 
 if (btnConfirmFirstNick){
@@ -5597,6 +6403,7 @@ if (!userNick()){
     registerMembership(curGuild, getActiveGuildName());
   }
   if (roomName()) registerUserInRoom(userNick(), roomName());
+  loadGameLinks();
   // primeiro a guilda escolhida no último aparelho usado, depois os counters dela
   profileStateReady = applyProfileState();
   profileStateReady.then(() => cloudLoad(true));
