@@ -5047,14 +5047,13 @@ function renderQueryResults(picked){
     return;
   }
 
-  const want = new Set(picked);
-  // pontua: quantos dos monstros buscados aparecem na defesa registrada
+  // só entra quem tem na defesa TODOS os monstros buscados
   const hits = entries.map(e => {
     const def = e.def || [];
-    const found = picked.filter(id => def.includes(id)).length;
-    return { e, found, exact: found === def.length && found === picked.length };
-  }).filter(x => x.found > 0)
-    .sort((a, b) => b.found - a.found || b.e.rate - a.e.rate);
+    const all = picked.every(id => def.includes(id));
+    return { e, all, exact: all && picked.length === def.length };
+  }).filter(x => x.all)
+    .sort((a, b) => b.e.rate - a.e.rate);
 
   if (!hits.length){
     host.innerHTML = `<div class="q-empty">
@@ -5068,10 +5067,10 @@ function renderQueryResults(picked){
   h.textContent = `${hits.length} counter${hits.length > 1 ? 's' : ''} encontrado${hits.length > 1 ? 's' : ''}`;
   host.appendChild(h);
 
-  for (const { e, found, exact } of hits){
+  for (const { e, exact } of hits){
     host.appendChild(cardEl(e, {
       tag: exact ? '<span class="match match-full">✓ exato</span>'
-                 : `<span class="match match-part">${found}/${picked.length} monstros</span>`
+                 : `<span class="match match-part">${picked.length}/${e.def.length} monstros</span>`
     }));
   }
 }
