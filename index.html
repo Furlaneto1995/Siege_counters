@@ -2926,6 +2926,7 @@ function createBattleIndex(){
 /* transforma os dois formatos do SWEX em uma lista única de lutas */
 function swexBattles(data){
   const command = String(data?.command || '');
+  if (command === 'SiegeCountersInbox') return data.battles || [];
   if (command.startsWith('GetGuildSiegeBattleLog') && Array.isArray(data.log_list)){
     return data.log_list.flatMap(g => (g && g.battle_log_list) || []).map(b => {
       const deck = b.view_battle_deck_info;
@@ -3164,26 +3165,10 @@ async function openSwexImport(files){
   $('#swexModal').hidden = false;
 }
 
-async function confirmSwexImport(){
-  const plan = swexPlan;
-  if (!plan || !isAdminAuthorized()) return;
-  if (roomPath() !== plan.path){
-    toast('A tela mudou. Selecione o arquivo de novo.');
-    closeSwexImport();
-    return;
-  }
-  if (!plan.matched.length && !plan.unmatched.length){
-    toast('Nada novo para importar');
-    return;
-  }
-  const newMembers = [...plan.members.auto, ...($('#swexOther').checked ? plan.members.other : [])];
-  const btn = $('#swexConfirm');
-  btn.disabled = true;
-  btn.textContent = 'Importando...';
-  try {
+/* grava counters novos, partidas e membros; usa sempre os dados atuais da nuvem */
+async function applyImport(plan, all, newMembers){
     // relê tudo: alguém pode ter mudado a lista enquanto a janela estava aberta
     const fresh = await fetchRoomFresh(plan.path);
-    const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
     let again = planImport(all, fresh.list, fresh.history);
 
     if (again.unmatched.length){
@@ -3227,13 +3212,82 @@ async function confirmSwexImport(){
     if (newMembers.length){
       if (await registerImportedMembers(plan.members.guild, newMembers)) missed = newMembers;
     }
+  return { count: writes.length, failed, missed };
+}
+
+/* ---------- recebimento direto do plugin do SWEX ---------- */
+let inboxBusy = false;
+
+/* só o administrador importa; roda sozinho para a guilda que está aberta */
+async function processInbox(){
+  if (inboxBusy || !isAdminAuthorized() || swexPlan || !$('#regModal').hidden) return;
+  const path = roomPath(), room = roomName();
+  if (!path) return;
+  inboxBusy = true;
+  try {
+    const guilds = await fetchGuilds();
+    if (!guilds || !guilds[path]) return;
+    const inbox = await readCloud(`_inbox/${path}`);
+    const items = Object.entries(inbox || {}).filter(x => x[1]);
+    if (!items.length) return;
+    // lutas com monstro que o app ainda não conhece ficam esperando a atualização
+    const known = items.filter(([, x]) => [...(x.atk || []), ...(x.def || [])].filter(Boolean).every(appMonId));
+    if (!known.length) return;
+    const data = { command: 'SiegeCountersInbox', battles: known.map(x => x[1]) };
+    const { battles: found } = await readSwexFiles([new File([JSON.stringify(data)], 'envio.json')]);
+    if (!(await loadGameLinks())) return;
+    const fresh = await fetchRoomFresh(path);
+    const plan = { path, room, ...planImport(found, fresh.list, fresh.history) };
+    const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
+    if (all.length){
+      plan.members = await planMembers(path, all);
+      if (roomPath() !== path) return;
+      const { count, failed, missed } = await applyImport(plan, all, plan.members.auto);
+      if (failed) return; // tenta de novo na próxima vez
+      await loadBattles();
+      refreshBattleViews();
+      const people = plan.members.auto.length && !missed.length ? ` e ${plan.members.auto.length} membro(s) novo(s)` : '';
+      toast(`📥 ${count} luta(s) recebida(s) do SWEX${people}`);
+    }
+    for (const [key] of known){
+      await fetch(`${dbUrl()}/rooms/_inbox/${path}/${key}.json`, { method: 'DELETE' });
+    }
+  } catch (err){
+    console.warn('Erro ao receber lutas do SWEX:', err);
+  } finally {
+    inboxBusy = false;
+  }
+}
+setTimeout(processInbox, 4000);
+setInterval(() => { if (document.visibilityState === 'visible') processInbox(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') processInbox(); });
+
+async function confirmSwexImport(){
+  const plan = swexPlan;
+  if (!plan || !isAdminAuthorized()) return;
+  if (roomPath() !== plan.path){
+    toast('A tela mudou. Selecione o arquivo de novo.');
+    closeSwexImport();
+    return;
+  }
+  if (!plan.matched.length && !plan.unmatched.length){
+    toast('Nada novo para importar');
+    return;
+  }
+  const newMembers = [...plan.members.auto, ...($('#swexOther').checked ? plan.members.other : [])];
+  const btn = $('#swexConfirm');
+  btn.disabled = true;
+  btn.textContent = 'Importando...';
+  try {
+    const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
+    const { count, failed, missed } = await applyImport(plan, all, newMembers);
     closeSwexImport();
     await loadBattles();
     refreshBattleViews();
     const people = newMembers.length && !missed.length ? ` e ${newMembers.length} membro(s) novo(s)` : '';
-    toast(failed ? `⚠️ ${writes.length - failed} importada(s), ${failed} falharam. Importe de novo.`
+    toast(failed ? `⚠️ ${count - failed} importada(s), ${failed} falharam. Importe de novo.`
       : missed.length ? '⚠️ Batalhas importadas, mas houve falha ao registrar membros. Adicione pelo painel.'
-      : `✔ ${writes.length} batalha(s) importada(s)${people}`);
+      : `✔ ${count} batalha(s) importada(s)${people}`);
   } catch (err){
     console.warn('Erro ao importar:', err);
     btn.disabled = false;
@@ -4589,6 +4643,7 @@ async function deleteGuild(slug){
   }
   await remove(`_guild_members/${slug}`);
   await remove(`_presence/${slug}`);
+  await remove(`_inbox/${slug}`);
   if (!person) await remove(`_battles/${slug}`);
 
   // limpa este aparelho
