@@ -3202,26 +3202,29 @@ const baseMonId = id => Math.floor(Number(id) / 10) % 10 === 3 ? Number(id) - 20
 const appMonId = id => BY_ID.has(String(id)) ? String(id) : (BY_ID.has(String(baseMonId(id))) ? String(baseMonId(id)) : null);
 const matchupKey = (atk, def) => [atk, def].map(t => t.map(baseMonId).sort((a, b) => a - b).join('.')).join('x');
 
-/* A mesma luta pode vir em arquivos diferentes (outro dia, outro formato). É repetida
-   quando tem o mesmo número de replay, ou quando o mesmo jogador usou o mesmo time contra
-   a mesma defesa e o mesmo adversário, com o mesmo resultado e até 10 segundos de
-   diferença (entre o histórico e o replay do jogo são no máximo 2). Uma nova tentativa
-   logo depois de uma derrota é outra luta. */
+/* número da luta no histórico da siege (partida_registro); o replay usa outros formatos */
+const logId = id => /^\d+_\d+$/.test(String(id || '')) ? String(id) : '';
+
+/* A mesma luta pode chegar do histórico e da lista de replays. É repetida quando tem o
+   mesmo número de replay ou de histórico; números diferentes são lutas diferentes. Sem
+   número em comum, vale o mesmo jogador, times, adversário e resultado, com até 10 segundos
+   de diferença (entre o histórico e o replay do jogo são no máximo 2). */
 function createBattleIndex(){
-  const rids = new Set(), prints = new Map();
+  const rids = new Set(), logs = new Set(), prints = new Map();
+  const differ = (a, b) => Boolean(a && b && a !== b);
   const print = (matchup, r) => [matchup, norm(r.nick || ''), norm(r.opp || '')].join('|');
   return {
     has(matchup, r){
-      if (r.rid && rids.has(r.rid)) return true;
+      if ((r.rid && rids.has(r.rid)) || (r.log && logs.has(r.log))) return true;
       return (prints.get(print(matchup, r)) || []).some(old =>
-        // dois números de replay diferentes são sempre duas lutas
-        !(r.rid && old.rid && r.rid !== old.rid) && old.result === r.result && Math.abs(old.at - r.at) <= 10000);
+        !differ(r.rid, old.rid) && !differ(r.log, old.log) && old.result === r.result && Math.abs(old.at - r.at) <= 10000);
     },
     add(matchup, r){
       if (r.rid) rids.add(r.rid);
+      if (r.log) logs.add(r.log);
       const key = print(matchup, r);
       if (!prints.has(key)) prints.set(key, []);
-      prints.get(key).push({ at: r.at, rid: r.rid, result: r.result });
+      prints.get(key).push({ at: r.at, rid: r.rid, log: r.log, result: r.result });
     },
   };
 }
@@ -3287,6 +3290,7 @@ async function readSwexFiles(files){
       oppGuild: String(b.oppGuild || ''),
       base: Number(b.base) || 0,
       rid: Number(b.rid) || 0,
+      ...(logId(b.id) && { log: logId(b.id) }),
     };
     const matchup = matchupKey(atk, def);
     if (index.has(matchup, record)){ info.repeated++; continue; }
@@ -3317,7 +3321,8 @@ function planImport(found, list, history){
     const entry = list.find(e => battleKey(e.id) === counter);
     for (const [key, r] of Object.entries(records || {})){
       keys.add(key);
-      if (entry) index.add(matchupKey(entry.atk || [], entry.def || []), r);
+      // registros antigos sem replay têm o número do histórico como chave
+      if (entry) index.add(matchupKey(entry.atk || [], entry.def || []), { ...r, log: r.log || logId(key) });
     }
   }
   const matched = new Map(), unmatched = new Map();
