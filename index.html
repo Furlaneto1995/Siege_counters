@@ -6780,17 +6780,15 @@ function siegeScope(){
   const keep = f => chosen.has(f) && !gone.has(norm(f.player));
   return { attacks: siegeView.attacks.filter(keep), defenses: siegeView.defenses.filter(keep) };
 }
-/* quem saiu da guilda não entra na temporada atual, como no jogo; cada siege continua completa.
+/* quem saiu da guilda some dos resultados, como no jogo (as lutas continuam gravadas).
    Quem lutou depois da última lista de membros fica: pode ter acabado de entrar. */
 function leftGuild(){
-  const current = siegeView.seasons[0]?.number || 0, roster = siegeView.roster;
-  if (!roster || siegeView.scope !== `season:${current}`) return new Set();
+  const roster = siegeView.roster;
+  if (!roster) return new Set();
   const seen = new Map(); // jogador → última vez em que aparece
   const see = (nick, at) => { const key = norm(nick); seen.set(key, Math.max(seen.get(key) || 0, at)); };
-  for (const siege of chosenSieges()){
-    siege.forEach(f => see(f.player, f.at));
-    (matchOf(siege)?.players || []).forEach(m => see(String(m.nick || 'Jogador'), matchOf(siege).start * 1000));
-  }
+  [...siegeView.attacks, ...siegeView.defenses].forEach(f => see(f.player, f.at));
+  siegeView.matches.forEach(match => (match.players || []).forEach(m => see(String(m.nick || 'Jogador'), match.start * 1000)));
   return new Set([...seen].filter(([key, at]) => !roster.names.has(key) && at < roster.updated).map(([key]) => key));
 }
 const chosenSieges = () => isSeasonScope()
