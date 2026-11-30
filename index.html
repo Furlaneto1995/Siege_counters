@@ -3101,6 +3101,9 @@ async function loadGameLinks(){
 const appNickOf = game => gameLinks.find(l => norm(l.game) === norm(game))?.app || game;
 const gameNickOf = app => gameLinks.find(l => norm(l.app) === norm(app))?.game || '';
 
+/* nome mostrado nas listas de membros: o do jogo */
+const memberName = app => gameNickOf(app) || app;
+
 /* grava (ou apaga, com gameNick vazio) o vínculo de um jogador. Só o administrador
    pode passar para outro jogador um nick do jogo que já tem dono. */
 async function saveGameNick(appNick, gameNick, asAdmin = false){
@@ -5473,7 +5476,7 @@ async function openGuildMembers(slug){
     if (ticket !== membersTicket || slug !== getActiveGuildSlug()) return;
     const guild = guilds?.[slug];
     const all = Object.values(members || {}).filter(m => m && m.nick)
-      .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || a.nick.localeCompare(b.nick, 'pt-BR'));
+      .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || memberName(a.nick).localeCompare(memberName(b.nick), 'pt-BR'));
     if (guild) $('#membersTitle').innerHTML = `🏰 <span class="sg-nick">${esc(guild.name)}</span>`;
     const code = value => value ? `<button class="user-code-badge members-code" type="button" data-code="${esc(value)}" title="Clique para copiar este código de 4 números">#${esc(value)}</button>` : '';
     $('#membersCount').innerHTML = `<span>${all.length} participante${all.length === 1 ? '' : 's'}</span>${guild?.code ? `<span class="members-guild">Código da guilda ${code(guild.code)}</span>` : ''}`;
@@ -5481,8 +5484,7 @@ async function openGuildMembers(slug){
       const date = m.joinedAt || m.lastActive;
       const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
       return `<div class="members-row"><div class="members-name">
-          <span class="members-head"><span class="sg-nick">${esc(m.nick)}</span>${code(m.code)}${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</span>
-          <small>🎮 No jogo: ${esc(gameNickOf(m.nick) || 'mesmo nick')}</small>
+          <span class="members-head"><span class="sg-nick">${esc(memberName(m.nick))}</span>${code(m.code)}${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</span>
           <em>Conectado: ${when}</em>
         </div></div>`;
     }).join('') : '<div class="members-empty">Nenhum membro conectado nesta guilda ainda.</div>';
@@ -6186,11 +6188,10 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
               <span style="color:#5bb2ff; font-size:14px;">👤</span>
               <div style="display:flex; flex-direction:column;">
                 <div style="display:flex; align-items:center; gap:6px;">
-                  <strong style="color:#fff; font-size:12.5px;">${esc(m.nick || 'Jogador')}</strong>
+                  <strong class="sg-nick" style="color:#fff; font-size:12.5px;">${esc(memberName(m.nick || 'Jogador'))}</strong>
                   ${mCodeBadge}
                   ${m.isLeader ? '<span style="font-size:9px; color:var(--gold); border:1px solid var(--gold); border-radius:4px; padding:0 4px; font-weight:700;">LÍDER</span>' : ''}
                 </div>
-                <span style="font-size:10.5px; color:#8cc8ff;">🎮 No jogo: ${esc(gameNickOf(m.nick || '') || 'mesmo nick')}</span>
                 <span style="font-size:10px; color:#a89070;">Conectado: ${joinedDate}</span>
               </div>
             </div>
@@ -6216,7 +6217,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
               const c = codeEl.dataset.code;
               if (c){
                 navigator.clipboard.writeText(c).catch(() => {});
-                toast(`✔ Código #${c} de "${m.nick}" copiado!`);
+                toast(`✔ Código #${c} de "${memberName(m.nick)}" copiado!`);
               }
             });
           }
@@ -6226,9 +6227,10 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
               toast('✕ Apenas o administrador pode remover membros.');
               return;
             }
-            if (confirm(`Remover o membro "${m.nick}" da guilda "${gInfo.name}"?`)){
+            const shown = memberName(m.nick);
+            if (confirm(`Remover o membro "${shown}" da guilda "${gInfo.name}"?`)){
               await removeUserFromGuild(m.nick, gSlug, m.code);
-              toast(`✔ Membro "${m.nick}" removido da guilda.`);
+              toast(`✔ Membro "${shown}" removido da guilda.`);
               loadAdminGuildMembersList(filterGuildSlug);
               updateAdminTotalMembersBadge();
             }
