@@ -1082,16 +1082,18 @@ button, select, input, .slot, .mon {
 .sg-head h4{margin:0;font-size:15px;color:var(--gold)}
 .sg-head select{padding:6px;border-radius:6px;background:#150e09;border:1px solid var(--line);color:var(--gold)}
 .sg-row{background:linear-gradient(#e2bd76,#c89c55);border:1px solid #7a5424;border-radius:9px;padding:7px}
-.sg-player{width:100%;text-align:left;display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:5px 7px;align-items:center;color:#2a1808}
-.sg-avatar{grid-row:1/span 2;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:#3a2718;border:1px solid #7a5424;color:#f2c969;font-weight:900;font-size:16px}
-.sg-player .sg-name{grid-column:2/-1;font-size:14px}
+.sg-player{width:100%;text-align:left;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;align-items:center;color:#2a1808}
+.sg-line{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.sg-player .sg-line{grid-column:1/-1}
+.sg-line .sg-name{font-size:18px}
+.sg-points{font-size:12px;font-weight:900;white-space:nowrap}
 .sg-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sg-stat{display:flex;flex-direction:column;gap:2px;text-align:center;font-size:12px;font-weight:800;min-width:0}
 .sg-bar{position:relative;display:block;height:16px;border-radius:5px;background:#8a6a3c;overflow:hidden}
 .sg-bar i{position:absolute;left:0;top:0;bottom:0;background:#5d4426}
 .sg-bar em{position:relative;display:block;font-style:normal;font-size:11px;line-height:16px;color:#fff}
 .sg-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;background:#241509;border:1px solid #8a6636;border-radius:9px;padding:8px 7px;color:#fff1cf}
-.sg-total > .sg-nick{grid-column:1/-1;font-weight:900;color:var(--gold)}
+.sg-total > .sg-name{grid-column:1/-1;font-size:18px;font-weight:900;color:var(--gold)}
 .sg-total .sg-bar{background:#4a2a18}
 .sg-total .sg-bar i{background:#9a5a30}
 .sg-detail{margin-top:8px;border-top:1px dashed #4a3620;padding-top:8px}
@@ -6589,6 +6591,8 @@ $('#btnQClear').addEventListener('click', () => {
 /* ---------- painel do administrador: desempenho da siege ---------- */
 const siegeView = { guild:'', scope:'all', view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], name:'', load:0 };
 const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
+// contribuição do jogo: pontos por ataque vencido e por defesa vencida (conferido com os históricos)
+const SG_ATK_POINTS = 15, SG_DEF_POINTS = 5;
 
 const sgDay = t => new Date(t).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
 const sgHour = t => new Date(t).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
@@ -6662,7 +6666,8 @@ function siegePlayers(){
       row.unitsMax += SG_UNITS;
     }
   }
-  return [...map.values()].map(p => ({ ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses), unitsMax: p.unitsMax || SG_UNITS }));
+  return [...map.values()].map(p => ({ ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses),
+    points: SG_ATK_POINTS * sgWins(p.attacks) + SG_DEF_POINTS * sgWins(p.defenses), unitsMax: p.unitsMax || SG_UNITS }));
 }
 /* totais da guilda, como no rodapé do jogo */
 function siegeTotals(){
@@ -6671,10 +6676,12 @@ function siegeTotals(){
   return sgStats({ atkW: sgWins(attacks), attacks, defW: sgWins(defenses), defenses,
     units: units.reduce((n, u) => n + u.used, 0), unitsMax: units.reduce((n, u) => n + u.max, 0) });
 }
+const siegePoints = () => siegePlayers().reduce((n, p) => n + p.points, 0);
 function siegeRanking(){
   const value = { attack: p => [p.atkW, p.attacks.length ? p.atkW / p.attacks.length : 0],
     defense: p => [p.defW, p.defenses.length ? p.defW / p.defenses.length : 0],
-    units: p => [p.units, p.units / p.unitsMax] }[siegeView.sort];
+    units: p => [p.units, p.units / p.unitsMax],
+    points: p => [p.points, p.atkW] }[siegeView.sort];
   return siegePlayers().sort((a, b) => value(b)[0] - value(a)[0] || value(b)[1] - value(a)[1] || a.name.localeCompare(b.name));
 }
 /* defesas de um jogador agrupadas pelo time */
@@ -6757,18 +6764,18 @@ function renderSiegeAdmin(){
   const noDefense = defenses.length ? '' : '<p class="sg-note">Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.</p>';
   if (siegeView.view === 'season'){
     const ranking = siegeRanking();
-    const totals = siegeTotals();
+    const totals = siegeTotals(), allPoints = siegePoints();
     const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
-    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados']]
+    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']]
         .map(([v, t]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${noDefense}`
+      + `<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`
       + ranking.map(p => {
         const open = siegeView.open === p.key;
         return `<div class="sg-row"><button class="sg-player" type="button" data-p="${esc(p.key)}" aria-expanded="${open}">
-            <span class="sg-avatar sg-nick">${esc(p.name.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}</span><span class="sg-name sg-nick">${esc(p.name)}</span>
+            <span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>
             ${sgStats(p).map(stat).join('')}
           </button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
-      }).join('')
-      + `<div class="sg-total"><span class="sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`;
+      }).join('');
     $('#sgSort').addEventListener('change', e => { siegeView.sort = e.target.value; renderSiegeAdmin(); });
     view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
       siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
@@ -6859,20 +6866,21 @@ async function siegeCanvas(){
     text(sgPct(s.n, s.total), x + 90, top + 58, 17, '#ffffff', 'center');
   };
   if (siegeView.view === 'season'){
+    const totals = siegeTotals();
+    box(PAD, y, W - PAD * 2, 90, 12, '#241509', '#8a6636');
+    text('🏆', PAD + 40, y + 46, 32, '#f2c969', 'center');
+    text(siegeView.name, PAD + 76, y + 46, 30, '#f1e3c4', 'left', 280);
+    totals.forEach((s, k) => stat(s, 390 + k * 196, y + 6, true));
+    y += 106;
+    const allPoints = siegePoints();
     ranking.forEach((p, i) => {
       box(PAD, y, W - PAD * 2, 82, 12, gradient(y, 82, '#e2bd76', '#c89c55'), '#7a5424');
       text(i + 1, PAD + 28, y + 42, 22, '#3a2410', 'center');
-      box(PAD + 52, y + 13, 56, 56, 10, '#3a2718', '#7a5424');
-      text(p.name.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?', PAD + 80, y + 43, 28, '#f2c969', 'center');
-      text(p.name, PAD + 124, y + 42, 25, '#2a1808', 'left', 220);
+      text(p.name, PAD + 58, y + 28, 30, '#2a1808', 'left', 300);
+      text(`🚩 ${p.points} · ${sgPct(p.points, allPoints)}`, PAD + 58, y + 62, 20, '#4a2e10', 'left', 300);
       sgStats(p).forEach((s, k) => stat(s, 390 + k * 196, y + 4, false));
       y += 92;
     });
-    const totals = siegeTotals();
-    box(PAD, y + 6, W - PAD * 2, 90, 12, '#241509', '#8a6636');
-    text('🏆', PAD + 40, y + 52, 32, '#f2c969', 'center');
-    text(siegeView.name, PAD + 80, y + 52, 26, '#f1e3c4', 'left', 260);
-    totals.forEach((s, k) => stat(s, 390 + k * 196, y + 12, true));
   } else {
     for (const f of fights){
       box(PAD, y, W - PAD * 2, 60, 8, '#1a110b', '#4a3620');
@@ -7499,7 +7507,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Desempenho da temporada','Season record'], ['Desempenho','Performance'], ['Desempenho da siege','Siege record'],
     ['Temporada (todas as sieges)','Season (all sieges)'],
     ['Ordenar por','Sort by'],
-    ['Ataques vencidos','Successful attacks'], ['Defesas vencidas','Successful defenses'], ['Monstros usados','Monsters used'],
+    ['Contribuição','Contribution'], ['Ataques vencidos','Successful attacks'], ['Defesas vencidas','Successful defenses'], ['Monstros usados','Monsters used'],
     ['Carregando partidas...','Loading battles...'],
     ['Não foi possível carregar as partidas.','Could not load the battles.'],
     ['Nenhuma partida registrada nesta guilda.','No battles recorded for this guild.'],
