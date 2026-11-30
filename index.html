@@ -1017,75 +1017,85 @@ button, select, input, .slot, .mon {
   font-weight: 900;
 }
 
+/* botão de idioma, no canto superior do modo completo */
+.btn-lang{display:inline-flex;align-items:center;gap:6px;flex:none;height:34px;padding:0 9px;border-radius:7px;
+  border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:12px;font-weight:800}
+.btn-lang svg{width:22px;height:15px;border-radius:2px;display:block}
+@media (max-width:540px){ .topbar{position:relative} .btn-lang{position:absolute;right:10px;top:12px} }
+
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
-.cbtn{display:none}
+.cbtn,#btnCompactOn,.lh-count{display:none}
+html.small-screen:not(.compact) #btnCompactOn{display:inline-flex}
+
+/* topo em uma faixa; o restante fica no modo completo */
+html.compact .app-header-fixed .topbar,
+html.compact .app-header-fixed .search-brand,
+html.compact .app-header-fixed .search-filter-wrap,
+html.compact .app-header-fixed .search-actions,
+html.compact .app-header-fixed #qSpeedBar{display:none}
+html.compact .app-header-fixed .header-search-wrap{padding:6px 7px}
+html.compact .app-header-fixed .panel-search{padding:0;border:0;background:none}
+html.compact .app-header-fixed .search-row{flex-wrap:nowrap;justify-content:flex-start;gap:7px}
+html.compact .app-header-fixed .slots-search{grid-template-columns:repeat(3,46px);gap:6px}
+html.compact .app-header-fixed .slots-search .slot{width:46px;height:46px}
+html.compact .app-header-fixed .slots-search .slot .slot-x{opacity:1}
+html.compact .app-header-fixed .slots-search .slot.picking{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+html.compact .cbtn{
+  display:grid;place-items:center;flex:none;height:38px;min-width:38px;border-radius:7px;
+  border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
+}
+html.compact #btnCompactClear{margin-left:auto}
+html.compact #btnCompactExit{flex:0 1 auto;min-width:0;padding:0 8px;font-size:11.5px;font-weight:800;line-height:1.15;color:var(--gold)}
+
+/* faixa que diz qual lado é o ataque e qual é a defesa */
+html.compact .app-header-fixed .header-list-head-wrap{padding:0 7px 5px}
+html.compact .app-header-fixed .list-head{grid-template-columns:1fr auto 1fr;gap:8px;padding:3px 7px;font-size:11px}
+html.compact .list-head .lh-atk{grid-column:1;text-align:left}
+html.compact .list-head .lh-def{grid-column:3;text-align:right}
+html.compact .list-head .lh-count{display:block;grid-column:2;align-self:center;color:#a98d63;font-size:10.5px;font-weight:700}
+
+/* cartão baixo: times, autor, placar e histórico; um toque abre o restante */
+html.compact .wrap{padding:7px 7px}
+html.compact .list,html.compact .q-results{gap:7px}
+html.compact .q-head{margin:0;padding-bottom:5px}
+html.compact .card{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:5px 4px;padding:6px;
+  contain-intrinsic-size:auto 82px;cursor:pointer}
+html.compact .card .card-vs{width:14px;font-size:11px}
+html.compact .card .card-team{flex-wrap:nowrap;gap:3px}
+html.compact .card .card-team.right{justify-content:flex-end}
+html.compact .card .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:52px}
+html.compact .card .mini{width:100%;height:auto;aspect-ratio:1}
+html.compact .card .card-meta{flex-wrap:wrap;gap:5px;padding-top:0;border-top:0;justify-content:flex-end}
+html.compact .card .card-tags{flex:1;min-width:0;flex-wrap:nowrap;gap:5px}
+html.compact .card .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.compact .card .card-tags .score{order:2;font-size:12px;padding:1px 8px}
+html.compact .card .battle-btn{padding:2px 9px}
+html.compact .card .battle-btn .lbl{display:none}
+html.compact .card.has-note .battle-btns::before{content:"💬";font-size:12px}
+html.compact .card:not(.open) .ticks-badges-v,
+html.compact .card:not(.open) .team-speed-bar,
+html.compact .card:not(.open) .card-btns,
+html.compact .card:not(.open) .card-note{display:none}
+html.compact .card .card-btns{width:100%;justify-content:space-between;padding-top:6px;border-top:1px dashed rgba(120,88,50,.35)}
+html.compact .card .card-note{padding-top:6px}
+
+/* busca da defesa: nome e resultados no alto, acima do teclado, com os espaços visíveis */
+html.compact .modal-picker.from-query{top:var(--picker-top,60px);padding:0;place-items:stretch;backdrop-filter:none;background:#0d0906}
+html.compact .modal-picker.from-query .modal{
+  width:100%;height:100%;max-height:100%;border:0;border-radius:0;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+}
+html.compact .modal-picker.from-query .modal-tools{grid-column:1;grid-row:1;padding:6px 4px 6px 7px;border:0;background:none;min-width:0}
+html.compact .modal-picker.from-query .modal-head{grid-column:2;grid-row:1;padding:0 7px 0 0;border:0;background:none}
+html.compact .modal-picker.from-query #modalTitle,
+html.compact .modal-picker.from-query .elem-filters,
+html.compact .modal-picker.from-query .modal-foot{display:none}
+html.compact .modal-picker.from-query .modal-tools input{width:100%;font-size:16px;padding:8px 10px}
+html.compact .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:0 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+html.compact .modal-picker.from-query .grid-head{display:none}
+
+/* ajustes de tela pequena, valem nos dois modos */
 @media (max-width:540px){
-  /* topo em uma faixa; o resto aparece pelo botão ⋮ */
-  .app-header-fixed .topbar,
-  .app-header-fixed .search-brand,
-  .app-header-fixed .search-filter-wrap,
-  .app-header-fixed .search-actions,
-  .app-header-fixed #qSpeedBar,
-  .app-header-fixed .header-list-head-wrap{display:none}
-  .app-header-fixed .header-search-wrap{padding:6px 7px}
-  .app-header-fixed .panel-search{padding:0;border:0;background:none}
-  .app-header-fixed .search-row{flex-wrap:nowrap;justify-content:flex-start;gap:7px}
-  .app-header-fixed .slots-search{grid-template-columns:repeat(3,46px);gap:6px}
-  .app-header-fixed .slots-search .slot{width:46px;height:46px}
-  .app-header-fixed .slots-search .slot .slot-x{opacity:1}
-  .app-header-fixed .slots-search .slot.picking{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-  .cbtn{
-    display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:7px;
-    border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
-  }
-  #btnCompactClear{margin-left:auto}
-  .cbtn.on{border-color:var(--gold);color:var(--gold)}
-  .app-header-fixed.menu-open .topbar{display:flex}
-  .app-header-fixed.menu-open .search-row{flex-wrap:wrap}
-  .app-header-fixed.menu-open .search-filter-wrap{display:flex;order:5;width:100%;max-width:100%}
-  .app-header-fixed.menu-open .search-brand{display:flex;order:6}
-  .app-header-fixed.menu-open .search-brand h2{display:none}
-
-  /* cartão baixo: times, autor, placar e histórico; um toque abre o restante */
-  .wrap{padding:7px 7px}
-  .list,.q-results{gap:7px}
-  .q-head{margin:0;padding-bottom:5px}
-  .card{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:5px 4px;padding:6px;
-    contain-intrinsic-size:auto 82px;cursor:pointer}
-  .card .card-vs{width:14px;font-size:11px}
-  .card .card-team{flex-wrap:nowrap;gap:3px}
-  .card .card-team.right{justify-content:flex-end}
-  .card .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:52px}
-  .card .mini{width:100%;height:auto;aspect-ratio:1}
-  .card .card-meta{flex-wrap:wrap;gap:5px;padding-top:0;border-top:0;justify-content:flex-end}
-  .card .card-tags{flex:1;min-width:0;flex-wrap:nowrap;gap:5px}
-  .card .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .card .card-tags .score{order:2;font-size:12px;padding:1px 8px}
-  .card .battle-btn{padding:2px 9px}
-  .card .battle-btn .lbl{display:none}
-  .card.has-note .battle-btns::before{content:"💬";font-size:12px}
-  .card:not(.open) .ticks-badges-v,
-  .card:not(.open) .team-speed-bar,
-  .card:not(.open) .card-btns,
-  .card:not(.open) .card-note{display:none}
-  .card .card-btns{width:100%;justify-content:space-between;padding-top:6px;border-top:1px dashed rgba(120,88,50,.35)}
-  .card .card-note{padding-top:6px}
-
-  /* busca da defesa: nome e resultados no alto, acima do teclado, com os espaços visíveis */
-  .modal-picker.from-query{top:var(--picker-top,60px);padding:0;place-items:stretch;backdrop-filter:none;background:#0d0906}
-  .modal-picker.from-query .modal{
-    width:100%;height:100%;max-height:100%;border:0;border-radius:0;
-    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
-  }
-  .modal-picker.from-query .modal-tools{grid-column:1;grid-row:1;padding:6px 4px 6px 7px;border:0;background:none;min-width:0}
-  .modal-picker.from-query .modal-head{grid-column:2;grid-row:1;padding:0 7px 0 0;border:0;background:none}
-  .modal-picker.from-query #modalTitle,
-  .modal-picker.from-query .elem-filters,
-  .modal-picker.from-query .modal-foot{display:none}
-  .modal-picker.from-query .modal-tools input{width:100%;font-size:16px;padding:8px 10px}
-  .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:0 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-  .modal-picker.from-query .grid-head{display:none}
-
   /* escolha de monstro no cadastro: tela inteira, filtros em uma linha cada */
   .modal-picker:not(.from-query){padding:0;place-items:stretch}
   .modal-picker:not(.from-query) .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
@@ -1154,13 +1164,11 @@ button, select, input, .slot, .mon {
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
         <span>👑</span><span class="top-adm-label">Membros ADM</span>
       </button>
-      <button class="btn-top-admin" id="btnImportLog" type="button" title="Importar o histórico de ataques ou a lista de replays salva pelo SWEX" style="display:none;">
-        <span>📥</span><span class="top-adm-label">Importar log</span>
-      </button>
-      <input type="file" id="swexFile" accept=".json,application/json" multiple hidden>
+      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto">⤡ Modo compacto</button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
+      <button class="btn-lang" id="btnLang" type="button"></button>
     </div>
   </div>
 
@@ -1186,7 +1194,7 @@ button, select, input, .slot, .mon {
         </div>
 
         <button class="cbtn" id="btnCompactClear" type="button" title="Limpar busca" aria-label="Limpar busca">✕</button>
-        <button class="cbtn" id="btnCompactMenu" type="button" title="Menu: perfil, filtro e novo counter" aria-label="Menu" aria-expanded="false">⋮</button>
+        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções">⤢ Modo completo</button>
       </div>
     </section>
   </div>
@@ -1195,6 +1203,7 @@ button, select, input, .slot, .mon {
   <div class="header-list-head-wrap" id="headerListHead">
     <div class="list-head" id="listHead">
       <span class="lh-atk">⚔️ ATAQUE</span>
+      <span class="lh-count" id="listCountCompact" title="Total de counters salvos"></span>
       <span class="lh-def">🛡️ DEFESA</span>
     </div>
   </div>
@@ -1468,26 +1477,6 @@ button, select, input, .slot, .mon {
     <div class="modal-body" style="gap:10px; overflow:auto;">
       <div id="battleSummary" style="display:flex; gap:8px;"></div>
       <div class="battle-list" id="battleList"></div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="swexModal" hidden>
-  <div class="modal" style="max-width:640px;">
-    <div class="modal-head">
-      <h3>Importar log do SWEX</h3>
-      <button class="modal-close" id="swexClose" type="button" aria-label="Fechar">✕</button>
-    </div>
-    <div class="modal-body" style="gap:10px; overflow:auto;">
-      <div id="swexSummary" class="swex-summary"></div>
-      <div id="swexMatched" class="battle-list" style="overflow:visible;"></div>
-      <div id="swexNewBox" hidden>
-        <div class="swex-all" id="swexNewTitle"></div>
-        <div id="swexNew" class="battle-list" style="overflow:visible;"></div>
-      </div>
-      <div id="swexMembers" class="swex-summary" hidden></div>
-      <label class="swex-all" id="swexOtherBox" hidden><input type="checkbox" id="swexOther"> <span id="swexOtherText"></span></label>
-      <button class="btn btn-gold" id="swexConfirm" type="button" style="justify-content:center;">Importar</button>
     </div>
   </div>
 </div>
@@ -2146,7 +2135,6 @@ function openPicker(side, index){
   updatePickerDoneBtn();
   $('#modal').classList.toggle('from-query', side === 'query');
   if (side === 'query' && isCompact()){
-    setMenuOpen(false);
     $('#modal').style.setProperty('--picker-top', $('.app-header-fixed').offsetHeight + 'px');
   }
   markPickingSlot();
@@ -2166,13 +2154,30 @@ let gridRenderLimit = 90; // renderiza inicialmente os 90 primeiros para carrega
 var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
 
 /* ---------- modo compacto (mesma largura usada no CSS) ---------- */
-function isCompact(){ return window.matchMedia('(max-width:540px)').matches; }
+// ligado por padrão em tela pequena; a escolha do usuário fica guardada no aparelho
+const smallScreen = window.matchMedia('(max-width:540px)');
+function isCompact(){ return document.documentElement.classList.contains('compact'); }
+function applyCompact(){
+  let full = false;
+  try { full = localStorage.getItem('siege_modo') === 'completo'; } catch {}
+  const root = document.documentElement;
+  root.classList.toggle('small-screen', smallScreen.matches);
+  root.classList.toggle('compact', smallScreen.matches && !full);
+}
+function setCompactMode(on){
+  try { localStorage.setItem('siege_modo', on ? 'compacto' : 'completo'); } catch {}
+  if (picking) closePicker();
+  applyCompact();
+  // o filtro por texto não aparece no compacto: não pode continuar escondendo counters
+  if (isCompact()) $('#inpFilter').value = '';
+  renderList();
+  renderQuery();
+  window.scrollTo(0, 0);
+}
+applyCompact();
+smallScreen.addEventListener('change', applyCompact);
 function markPickingSlot(){
   $$('#qSlots .slot').forEach((el, i) => el.classList.toggle('picking', !!picking && picking.side === 'query' && picking.index === i));
-}
-function setMenuOpen(open){
-  $('.app-header-fixed').classList.toggle('menu-open', open);
-  $('#btnCompactMenu').setAttribute('aria-expanded', String(open));
 }
 /* quantas vezes cada monstro aparece nas defesas registradas que têm todos os já escolhidos */
 function defenseFrequency(picked){
@@ -3067,7 +3072,6 @@ async function adminLinkGameNick(member, guild){
 
 /* ---------- importação do histórico de ataques (SWEX) ---------- */
 /* O arquivo é lido no aparelho; só vão para a nuvem os dados de cada batalha. */
-let swexPlan = null;
 
 /* 2º despertar (dezena 3) é o mesmo monstro do despertar (dezena 1) */
 const baseMonId = id => Math.floor(Number(id) / 10) % 10 === 3 ? Number(id) - 20 : Number(id);
@@ -3284,60 +3288,6 @@ async function registerImportedMembers(guild, nicks){
   return failed;
 }
 
-function updateSwexButton(){
-  if (!swexPlan) return;
-  const n = [...swexPlan.matched, ...swexPlan.unmatched].reduce((s, g) => s + g.items.length, 0);
-  $('#swexConfirm').textContent = n ? `Importar ${n} batalha(s)` : 'Nada novo para importar';
-}
-
-async function openSwexImport(files){
-  if (!isAdminAuthorized()){
-    toast('✕ Apenas o administrador pode importar o log.');
-    return;
-  }
-  const path = roomPath(), room = roomName();
-  if (!path || !files.length) return;
-  toast('Lendo o arquivo...');
-  const { battles: found, info } = await readSwexFiles(files);
-  let fresh;
-  try { fresh = await fetchRoomFresh(path); }
-  catch { toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
-  if (!(await loadGameLinks())){ toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
-  swexPlan = { path, room, ...planImport(found, fresh.list, fresh.history) };
-  let members;
-  try { members = await planMembers(path, [...swexPlan.matched, ...swexPlan.unmatched].flatMap(g => g.items)); }
-  catch { swexPlan = null; toast('✕ Sem conexão com a nuvem. Tente de novo.'); return; }
-  swexPlan.members = members;
-
-  const lines = [
-    `Os resultados serão gravados em <b>${esc(room)}</b>.`,
-    info.guilds.size ? `Guilda no arquivo: ${[...info.guilds].map(esc).join(', ')}.` : '',
-    `${found.length} batalha(s) de ataque encontrada(s)${swexPlan.already ? `, ${swexPlan.already} já importada(s) antes` : ''}.`,
-    info.players.size ? `Jogadores no arquivo: ${[...info.players].map(p => esc(norm(appNickOf(p)) === norm(p) ? p : `${appNickOf(p)} (no jogo: ${p})`)).join(', ')}.` : '',
-    info.repeated ? `${info.repeated} repetida(s) entre os arquivos, contada(s) uma vez.` : '',
-    info.other ? `${info.other} registro(s) de outro modo ou incompleto(s), ignorado(s).` : '',
-    info.defense ? `${info.defense} registro(s) de defesa ignorado(s): não informam o time que atacou.` : '',
-    info.empty ? `${info.empty} arquivo(s) sem nenhuma batalha.` : '',
-    info.unknown ? `${info.unknown} batalha(s) com monstro que o app não conhece.` : '',
-    info.invalid.length ? `Não é um log de batalhas nem lista de replays: ${info.invalid.map(esc).join(', ')}.` : '',
-  ];
-  $('#swexSummary').innerHTML = lines.filter(Boolean).join('<br>');
-  $('#swexMatched').innerHTML = swexPlan.matched.length
-    ? '<div class="swex-all">Counters que já existem</div>' + swexPlan.matched.map(g => `<div class="swex-row">${swexRowHTML(g.entry.atk, g.entry.def, g.items)}</div>`).join('')
-    : '';
-  $('#swexNewBox').hidden = !swexPlan.unmatched.length;
-  $('#swexNewTitle').textContent = `Times novos que serão cadastrados (${swexPlan.unmatched.length})`;
-  $('#swexNew').innerHTML = swexPlan.unmatched.map((g, i) => `<div class="swex-row">${swexRowHTML(g.atk, g.def, g.items)}</div>`).join('');
-  $('#swexMembers').hidden = !members.auto.length;
-  $('#swexMembers').innerHTML = members.auto.length ? `Membros novos que entram em <b>${esc(members.guild.name)}</b>: ${members.auto.map(esc).join(', ')}.` : '';
-  $('#swexOtherBox').hidden = !members.other.length;
-  $('#swexOther').checked = false;
-  $('#swexOtherText').textContent = members.other.length ? `Atenção: no arquivo, a guilda destes jogadores não se chama "${members.guild.name}". Adicionar mesmo assim: ${members.other.join(', ')}` : '';
-  $('#swexConfirm').disabled = false;
-  updateSwexButton();
-  $('#swexModal').hidden = false;
-}
-
 /* grava counters novos, partidas e membros; usa sempre os dados atuais da nuvem */
 async function applyImport(plan, all, newMembers){
     // relê tudo: alguém pode ter mudado a lista enquanto a janela estava aberta
@@ -3393,7 +3343,7 @@ let inboxBusy = false;
 
 /* só o administrador importa; roda sozinho para a guilda que está aberta */
 async function processInbox(){
-  if (inboxBusy || !isAdminAuthorized() || swexPlan || !$('#regModal').hidden) return;
+  if (inboxBusy || !isAdminAuthorized() || !$('#regModal').hidden) return;
   const path = roomPath(), room = roomName();
   if (!path) return;
   inboxBusy = true;
@@ -3434,76 +3384,6 @@ async function processInbox(){
 setTimeout(processInbox, 4000);
 setInterval(() => { if (document.visibilityState === 'visible') processInbox(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') processInbox(); });
-
-async function confirmSwexImport(){
-  const plan = swexPlan;
-  if (!plan || !isAdminAuthorized()) return;
-  if (roomPath() !== plan.path){
-    toast('A tela mudou. Selecione o arquivo de novo.');
-    closeSwexImport();
-    return;
-  }
-  if (!plan.matched.length && !plan.unmatched.length){
-    toast('Nada novo para importar');
-    return;
-  }
-  const newMembers = [...plan.members.auto, ...($('#swexOther').checked ? plan.members.other : [])];
-  const btn = $('#swexConfirm');
-  btn.disabled = true;
-  btn.textContent = 'Importando...';
-  try {
-    const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
-    const { count, failed, missed } = await applyImport(plan, all, newMembers);
-    closeSwexImport();
-    await loadBattles();
-    refreshBattleViews();
-    const people = newMembers.length && !missed.length ? ` e ${newMembers.length} membro(s) novo(s)` : '';
-    toast(failed ? `⚠️ ${count - failed} importada(s), ${failed} falharam. Importe de novo.`
-      : missed.length ? '⚠️ Batalhas importadas, mas houve falha ao registrar membros. Adicione pelo painel.'
-      : `✔ ${count} batalha(s) importada(s)${people}`);
-  } catch (err){
-    console.warn('Erro ao importar:', err);
-    btn.disabled = false;
-    updateSwexButton();
-    toast('✕ Não foi possível importar. Confira a conexão.');
-  }
-}
-
-function closeSwexImport(){
-  swexPlan = null;
-  $('#swexModal').hidden = true;
-}
-
-/* começo do nome dos arquivos do plugin, para colar na busca da janela que se abre */
-const SWEX_FILE_PREFIX = 'SiegeCounters-';
-
-function copyFilePrefix(){
-  const done = () => toast('📋 Nome do arquivo copiado: cole na busca da pasta');
-  // cópia imediata, antes que a janela de arquivos tire o foco da página
-  const area = document.createElement('textarea');
-  area.value = SWEX_FILE_PREFIX;
-  area.style.cssText = 'position:fixed; opacity:0;';
-  document.body.appendChild(area);
-  area.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch {}
-  area.remove();
-  if (ok) done();
-  else if (navigator.clipboard) navigator.clipboard.writeText(SWEX_FILE_PREFIX).then(done).catch(() => {});
-}
-
-$('#btnImportLog').addEventListener('click', () => {
-  copyFilePrefix();
-  $('#swexFile').click();
-});
-$('#swexFile').addEventListener('change', e => {
-  const files = [...e.target.files];
-  e.target.value = '';
-  openSwexImport(files);
-});
-$('#swexClose').addEventListener('click', closeSwexImport);
-$('#swexModal').addEventListener('click', e => { if (e.target.id === 'swexModal') closeSwexImport(); });
-$('#swexConfirm').addEventListener('click', confirmSwexImport);
 
 /* ---------- counters repetidos ---------- */
 function duplicateGroups(list){
@@ -3713,6 +3593,7 @@ function renderList(){
 
   const countEl = $('#listCount');
   if (countEl) countEl.textContent = entries.length;
+  $('#listCountCompact').textContent = `${entries.length} counter${entries.length === 1 ? '' : 's'}`;
 
   const headEl = $('#listHead');
   if (headEl) headEl.hidden = !shown.length;
@@ -5268,8 +5149,6 @@ function updateAdminUIState(){
   if (topAdmBtn){
     topAdmBtn.style.display = isAdm ? 'inline-flex' : 'none';
   }
-  const importBtn = $('#btnImportLog');
-  if (importBtn) importBtn.style.display = isAdm ? 'inline-flex' : 'none';
   const adminBox = $('#adminMenuSection');
   if (adminBox){
     adminBox.style.display = isAdm ? 'block' : 'none';
@@ -6419,8 +6298,7 @@ if (btnPD) btnPD.addEventListener('click', closePicker);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closePicker(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (swexPlan) closeSwexImport();
-  else if (openHistoryId !== null) closeBattleHistory();
+  if (openHistoryId !== null) closeBattleHistory();
   else if (picking) closePicker();
   else if ($('#copyToTargetModal') && !$('#copyToTargetModal').hidden) closeCopyToTargetModal();
   else if ($('#createGuildModal') && !$('#createGuildModal').hidden) closeCreateGuildModal();
@@ -6461,21 +6339,13 @@ $('#starFilters').addEventListener('click', e => {
   renderGrid();
 });
 
-$('#inpFilter').addEventListener('input', () => {
-  $('#btnCompactMenu').classList.toggle('on', !!$('#inpFilter').value.trim());
-  renderList();
-});
-$('#btnCompactMenu').addEventListener('click', () => {
-  if (picking) closePicker();
-  setMenuOpen(!$('.app-header-fixed').classList.contains('menu-open'));
-});
+$('#inpFilter').addEventListener('input', renderList);
+$('#btnCompactExit').addEventListener('click', () => setCompactMode(false));
+$('#btnCompactOn').addEventListener('click', () => setCompactMode(true));
 $('#btnCompactClear').addEventListener('click', () => {
   if (picking) closePicker();
-  $('#btnQClear').click(); // limpa a defesa e o filtro por texto
-  $('#btnCompactMenu').classList.remove('on');
+  $('#btnQClear').click(); // limpa a defesa buscada
 });
-// escolheu uma ação no menu: ele fecha
-$('.app-header-fixed .topbar').addEventListener('click', e => { if (e.target.closest('button')) setMenuOpen(false); });
 $('#btnExport').addEventListener('click', exportJSON);
 $('#btnImport').addEventListener('click', () => $('#fileImport').click());
 const restoreBtn = $('#btnRestoreBkp');
@@ -6720,6 +6590,608 @@ if (new URLSearchParams(location.search).has('novo')) openReg();
 
 console.log(`Siege Counters · ${MONS.length} monstros carregados`);
 
+</script>
+<script id="i18n">
+/* ===== Siege Counters — idioma ===== */
+'use strict';
+/* O app é escrito em português. Em inglês, os textos prontos são trocados na tela pela
+   tabela abaixo. Nicks, observações e nomes de monstros não são traduzidos.
+   Na chave: {n} número, {s} plural, {x} texto livre, {t} texto que também se traduz,
+   {e} elemento. Na tradução, {0}, {1}... seguem a ordem em que aparecem na chave.
+   Texto novo no app precisa de uma linha aqui. */
+(() => {
+  const KEY = 'siege_lang';
+  let lang = 'pt';
+  try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'pt'; } catch {}
+
+  const FLAGS = {
+    // bandeira do idioma para o qual o botão troca
+    pt: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/><path d="M0 2.5h19M0 4.5h19M0 6.5h19M0 8.5h19M0 10.5h19" stroke="#fff"/><rect width="9" height="7" fill="#3c3b6e"/><path d="M1.5 1.5h6M1.5 3.5h6M1.5 5.5h6" stroke="#fff" stroke-dasharray="1 1.5"/></svg><span>EN</span>',
+    en: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#009c3b"/><path d="M9.5 1.4 17.4 6.5 9.5 11.6 1.6 6.5z" fill="#ffdf00"/><circle cx="9.5" cy="6.5" r="2.8" fill="#002776"/><path d="M6.9 5.8q2.8-.6 5.3 1.1" fill="none" stroke="#fff" stroke-width=".6"/></svg><span>PT</span>',
+  };
+  const button = document.getElementById('btnLang');
+  if (button){
+    button.innerHTML = FLAGS[lang];
+    button.title = lang === 'pt' ? 'Mudar para inglês (switch to English)' : 'Switch to Portuguese (mudar para português)';
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => {
+      try { localStorage.setItem(KEY, lang === 'pt' ? 'en' : 'pt'); } catch {}
+      location.reload();
+    });
+  }
+  if (lang !== 'en') return;
+
+  const TABLE = [
+    // topo e busca
+    ['Sincronização e menu','Sync and menu'],
+    ['Alternar entre perfil pessoal e perfil da guilda','Switch between personal and guild profile'],
+    ['Seu perfil pessoal de counters','Your personal counter profile'],
+    ['Pessoal','Personal'],
+    ['Perfil coletivo da guilda (todos adicionam)','Shared guild profile (everyone can add)'],
+    ['Perfil coletivo {x} (todos adicionam)','Shared profile {0} (everyone can add)'],
+    ['Guilda','Guild'],
+    ['Instalar como aplicativo','Install as app'],
+    ['⤓ Instalar','⤓ Install'],
+    ['Painel do Administrador: Ver membros das guildas e perfis','Admin panel: view guild members and profiles'],
+    ['Membros ADM','Admin members'],
+    ['Voltar ao modo compacto','Back to compact mode'],
+    ['⤡ Modo compacto','⤡ Compact mode'],
+    ['Registrar novo counter','Add a new counter'],
+    ['Novo counter','New counter'],
+    ['🔍 Buscar counter','🔍 Find counter'],
+    ['Total de counters salvos','Total saved counters'],
+    ['🔎 Filtrar por monstro...','🔎 Filter by monster...'],
+    ['Escolha até 3 monstros da defesa inimiga','Pick up to 3 monsters from the enemy defense'],
+    ['Limpar busca','Clear search'],
+    ['Sair do modo compacto: perfil, filtro, novo counter e demais opções','Leave compact mode: profile, filter, new counter and other options'],
+    ['⤢ Modo completo','⤢ Full mode'],
+    ['⚔️ ATAQUE','⚔️ OFFENSE'],
+    ['🛡️ DEFESA','🛡️ DEFENSE'],
+    ['Adicionar monstro','Add monster'],
+    ['{n} monstro{s} na defesa','{0} monster{1} in the defense'],
+    ['{n} counter{s} encontrado{s}','{0} counter{1} found'],
+    ['✓ exato','✓ exact'],
+    ['{n}/{n} monstros','{0}/{1} monsters'],
+    ['Nenhum counter registrado bate com essa defesa.','No saved counter matches this defense.'],
+    ['para adicionar o primeiro.','to add the first one.'],
+
+    // lista e cartões
+    ['Juntar repetidos','Merge duplicates'],
+    ['Nenhum counter registrado ainda.','No counters saved yet.'],
+    ['Nenhum counter bate com esse filtro.','No counter matches this filter.'],
+    ['Clique em','Tap'],
+    ['＋ Novo counter','＋ New counter'],
+    ['para montar a primeira defesa.','to set up the first defense.'],
+    ['＋ Registrar counter','＋ Add counter'],
+    ['Copiar este counter para o seu perfil pessoal','Copy this counter to your personal profile'],
+    ['👤 Copiar para Mim','👤 Copy to me'],
+    ['Copiar este counter para a guilda ou colega','Copy this counter to the guild or a teammate'],
+    ['📋 Copiar para...','📋 Copy to...'],
+    ['Criado por {x}','Created by {0}'],
+    ['Vitórias','Wins'],
+    ['Derrotas','Losses'],
+    ['Ver quem registrou cada partida','See who recorded each battle'],
+    ['Histórico','History'],
+    ['Editar este counter','Edit this counter'],
+    ['Excluir este counter','Delete this counter'],
+    ['⚠️ Apenas o líder pode remover counters da guilda {x}','⚠️ Only the leader can remove counters from guild {0}'],
+    ['Excluir este counter? As {n} partida(s) do histórico também serão apagadas.','Delete this counter? Its {0} recorded battle(s) will also be deleted.'],
+    ['Counter removido','Counter removed'],
+
+    // velocidades e monstros
+    ['Líder: sem bônus VEL','Leader: no SPD bonus'],
+    ['Geral','General'],
+    ['👑 Líder: +{n}% VEL ({t})','👑 Leader: +{0}% SPD ({1})'],
+    ['Torre de Velocidade máxima fixa (+15%)','Max speed tower, fixed (+15%)'],
+    ['+15% Torre','+15% Tower'],
+    ['Base: {n} | Torre: +15% | Líder: +{n}% (Vel. Combate: {x})','Base: {0} | Tower: +15% | Leader: +{1}% (Combat SPD: {2})'],
+    ['Tick 6 (239 total): falta +{n} de runas','Tick 6 (239 total): needs +{0} from runes'],
+    ['Tick 5 (286 total): falta +{n} de runas','Tick 5 (286 total): needs +{0} from runes'],
+    ['Líder do Time: +{n}% VEL','Team leader: +{0}% SPD'],
+    ['Tick 6 (239 total): mín. +{n} adicional','Tick 6 (239 total): min. +{0} extra'],
+    ['Tick 5 (286 total): mín. +{n} adicional','Tick 5 (286 total): min. +{0} extra'],
+    ['Água','Water'], ['Fogo','Fire'], ['Vento','Wind'], ['Luz','Light'], ['Escuridão','Dark'],
+    ['{x} · {e}','{0} · {1}'],
+    ['{x} · {e} · {n}★ natural','{0} · {1} · natural {2}★'],
+    ['{x} · {e} · {n}★ natural · 2ª Despertar','{0} · {1} · natural {2}★ · 2nd Awakening'],
+
+    // registrar counter e seleção de monstro
+    ['⚔️ Registrar counter','⚔️ Add counter'],
+    ['✏️ Editar counter','✏️ Edit counter'],
+    ['Monte o time que vence e a defesa inimiga. Clique nos slots para escolher.','Set up the winning team and the enemy defense. Tap the slots to choose.'],
+    ['⚔️ Time de ataque','⚔️ Offense team'],
+    ['🛡️ Defesa inimiga','🛡️ Enemy defense'],
+    ['⚔️ Time de ataque — slot {n}','⚔️ Offense team — slot {0}'],
+    ['🛡️ Defesa inimiga — slot {n}','🛡️ Enemy defense — slot {0}'],
+    ['🔍 Defesa que você enfrentou','🔍 Defense you faced'],
+    ['🔍 Defesa que você enfrentou — slot {n}','🔍 Defense you faced — slot {0}'],
+    ['Observações (ordem de turno, runas, etc.)','Notes (turn order, runes, etc.)'],
+    ['Ex.: Lushen precisa de 190+ SPD para agir antes do Chloe','E.g.: Lushen needs 190+ SPD to move before Chloe'],
+    ['Limpar campos','Clear fields'],
+    ['Descartar alterações','Discard changes'],
+    ['💾 Salvar counter','💾 Save counter'],
+    ['💾 Salvar alterações','💾 Save changes'],
+    ['Selecionar monstro','Select monster'],
+    ['Ver resultados','See results'],
+    ['Ver resultados ({n})','See results ({0})'],
+    ['Concluir','Done'],
+    ['🔎 Buscar por nome...','🔎 Search by name...'],
+    ['Todas ★','All ★'],
+    ['Todos','All'],
+    ['Nenhum monstro encontrado para “{x}”.','No monster found for “{0}”.'],
+    ['Mostrar mais ({n} restantes)','Show more ({0} left)'],
+    ['{n} monstro{s}','{0} monster{1}'],
+    ['{n} monstro{s} ({t})','{0} monster{1} ({2})'],
+    ['{n}★ · {e}','{0}★ · {1}'],
+    ['Escolha ao menos 1 monstro de cada lado','Pick at least 1 monster on each side'],
+    ['Esse counter já existe: mesmos monstros no ataque e na defesa','This counter already exists: same monsters on offense and defense'],
+    ['Você mudou os monstros. As {n} partida(s) registradas eram do time anterior e serão apagadas. Continuar?','You changed the monsters. The {0} recorded battle(s) belonged to the previous team and will be deleted. Continue?'],
+    ['✔ Alterações salvas na nuvem ({x})','✔ Changes saved to the cloud ({0})'],
+    ['✔ Time salvo na nuvem ({x})','✔ Team saved to the cloud ({0})'],
+    ['✔ Counter atualizado','✔ Counter updated'],
+    ['✔ Counter salvo','✔ Counter saved'],
+    ['⚠️ Apenas o líder da guilda {x} pode editar os decks da guilda','⚠️ Only the leader of guild {0} can edit the guild decks'],
+    ['Alterações descartadas','Changes discarded'],
+    ['Campos limpos','Fields cleared'],
+
+    // primeiro acesso, nicks
+    ['🛡️ Bem-vindo ao Siege Counters!','🛡️ Welcome to Siege Counters!'],
+    ['Para começar, informe seu','To get started, enter your'],
+    ['Nick / Nome de jogador','Nickname / Player name'],
+    ['Seu Nick','Your nickname'],
+    ['Ex: Shadow, Player1...','E.g.: Shadow, Player1...'],
+    ['Seu nick no jogo (se for diferente)','Your in-game name (if different)'],
+    ['Igual ao do app, deixe em branco','Same as in the app? Leave blank'],
+    ['Entrar no app','Enter the app'],
+    ['Por favor, informe seu Nick','Please enter your nickname'],
+    ['✔ Bem-vindo, {x}!','✔ Welcome, {0}!'],
+    ['Definir nick','Set nickname'],
+    ['Não definido','Not set'],
+    ['Informe seu nick do app primeiro','Enter your app nickname first'],
+    ['✕ Sem conexão com a nuvem. Tente de novo.','✕ No cloud connection. Try again.'],
+    ['✕ "{x}" já está vinculado a {x}. Peça ao administrador.','✕ "{0}" is already linked to {1}. Ask the admin.'],
+    ['✔ {x} usa o mesmo nick no jogo','✔ {0} uses the same name in game'],
+    ['✔ {x} no jogo: {x}','✔ {0} in game: {1}'],
+    ['✕ Não foi possível salvar o nick do jogo','✕ Could not save the in-game name'],
+    ['✕ Apenas o administrador pode vincular nicks.','✕ Only the admin can link nicknames.'],
+    ['Nick de "{x}" no jogo (Summoners War):','In-game (Summoners War) name of "{0}":'],
+    ['Deixe em branco para remover o vínculo.','Leave blank to remove the link.'],
+    ['"{x}" está vinculado a {x}. Passar para {x}?','"{0}" is linked to {1}. Move it to {2}?'],
+    ['Existe também o membro "{x}" na guilda "{x}", que é a mesma pessoa. Remover essa cópia?','Guild "{1}" also has the member "{0}", who is the same person. Remove that copy?'],
+
+    // perfis e sincronização
+    ['☁️ Perfis e Sincronização','☁️ Profiles and sync'],
+    ['Perfil ativo','Active profile'],
+    ['Sem perfil','No profile'],
+    ['Modo Local','Local mode'],
+    ['Seu código único de 4 números para compartilhar counters. Clique para copiar','Your unique 4-digit code for sharing counters. Tap to copy'],
+    ['Seu código é: #{n}','Your code is: #{0}'],
+    ['Seu nick no jogo','Your in-game name'],
+    ['Como aparece no Summoners War','As shown in Summoners War'],
+    ['Salvar','Save'],
+    ['Guilda (Acesso Coletivo)','Guild (shared access)'],
+    ['Criar um novo perfil de guilda com código de 4 números','Create a new guild profile with a 4-digit code'],
+    ['＋ Criar guilda','＋ Create guild'],
+    ['Nome ou código da guilda:','Guild name or code:'],
+    ['Nome ou código da guilda','Guild name or code'],
+    ['Acessar perfil desta guilda','Open this guild profile'],
+    ['Acessar','Join'],
+    ['Digite o nome da guilda ou o código fornecido pela liderança para liberar a opção ao lado do seu nome para ver e inserir ataques da guilda.','Enter the guild name, or the code from your leaders, to unlock the option next to your name for viewing and adding guild offenses.'],
+    ['Guilda Conectada','Guild connected'],
+    ['Guilda {x} Conectada','Guild {0} connected'],
+    ['✔ Acesso liberado no topo ao lado do seu nome','✔ Access unlocked at the top, next to your name'],
+    ['Ver quem está conectado nesta guilda','See who is connected to this guild'],
+    ['👥 Membros','👥 Members'],
+    ['Desconectar desta guilda','Disconnect from this guild'],
+    ['Sair','Leave'],
+    ['Área do Administrador','Admin area'],
+    ['Controle de membros e guildas','Manage members and guilds'],
+    ['PAINEL ADM','ADMIN PANEL'],
+    ['Consulte quais membros estão participando de cada guilda, veja os Nicks, códigos de 4 dígitos, datas de acesso e gerencie os participantes.','Check who belongs to each guild, see nicknames, 4-digit codes and access dates, and manage members.'],
+    ['🏰 Ver Membros das Guildas','🏰 View guild members'],
+    ['Ver todos os perfis salvos na nuvem','View all profiles saved in the cloud'],
+    ['📋 Perfis Nuvem','📋 Cloud profiles'],
+    ['Backup e restauração','Backup and restore'],
+    ['Copiar de (código de 4 números):','Copy from (4-digit code):'],
+    ['Ex: 7834','E.g.: 7834'],
+    ['Buscar e escolher counters deste código','Find and pick counters from this code'],
+    ['Copiar','Copy'],
+    ['⬇ Exportar JSON','⬇ Export JSON'],
+    ['⬆ Importar JSON','⬆ Import JSON'],
+    ['Restaura o último backup salvo neste navegador','Restores the last backup saved in this browser'],
+    ['↺ Restaurar backup local','↺ Restore local backup'],
+    ['Entrar com a senha mestra do Administrador','Sign in with the admin master password'],
+    ['🔒 Entrar como Administrador','🔒 Sign in as admin'],
+    ['O código deve conter exatamente 4 números (ex: {n})','The code must be exactly 4 digits (e.g.: {0})'],
+    ['✔ Código #{n} copiado! Compartilhe com quem quiser.','✔ Code #{0} copied! Share it with anyone you like.'],
+    ['✔ Alternado para Perfil Pessoal ("{x}")','✔ Switched to personal profile ("{0}")'],
+    ['✔ Alternado para {x} (Perfil Coletivo da Guilda)','✔ Switched to {0} (shared guild profile)'],
+    ['Digite o nome ou o código da guilda','Enter the guild name or code'],
+    ['✕ Nenhuma guilda com esse nome ou código!','✕ No guild with that name or code!'],
+    ['✔ Guilda "{x}" liberada com sucesso!','✔ Guild "{0}" unlocked!'],
+    ['Deseja desconectar e sair da guilda "{t}" deste dispositivo?','Disconnect and leave guild "{0}" on this device?'],
+    ['Você saiu da guilda "{t}".','You left guild "{0}".'],
+    ['da guilda','your guild'],
+    ['Siege Counters · {n} monstros carregados','Siege Counters · {0} monsters loaded'],
+    ['A guilda conectada não existe mais.','The connected guild no longer exists.'],
+    ['🏰 Seu acesso à guilda "{x}" foi liberado pelo Administrador!','🏰 The admin gave you access to guild "{0}"!'],
+    ['Você foi desconectado da guilda pela administração.','The admin disconnected you from the guild.'],
+    ['⚠️ Insira o código da guilda no menu para liberar o envio para a {x}','⚠️ Enter the guild code in the menu to send to {0}'],
+    ['⚠️ Digite o código da guilda no menu para liberar o acesso','⚠️ Enter the guild code in the menu to get access'],
+
+    // criar guilda
+    ['Criar Nova Guilda','Create new guild'],
+    ['Crie um perfil exclusivo na nuvem para a sua guilda com código de 4 números. Os membros da sua guilda poderão acessar esse perfil em específico digitando o código em','Create a cloud profile for your guild with a 4-digit code. Your guild members can open that profile by typing the code in'],
+    ['"Inserir código da guilda"','"Enter guild code"'],
+    ['Nome da Guilda:','Guild name:'],
+    ['Ex: CD8, Elite, Guardiões...','E.g.: CD8, Elite, Guardians...'],
+    ['Código de Acesso da Guilda (4 números):','Guild access code (4 digits):'],
+    ['Ex: 5566','E.g.: 5566'],
+    ['Gerar código aleatório de 4 números','Generate a random 4-digit code'],
+    ['🎲 Gerar','🎲 Generate'],
+    ['Cancelar','Cancel'],
+    ['🏰 Criar e Conectar Guilda','🏰 Create and connect guild'],
+    ['Código gerado: #{n}','Generated code: #{0}'],
+    ['Informe seu Nick primeiro antes de criar uma guilda','Enter your nickname before creating a guild'],
+    ['Informe o nome da guilda (mínimo 2 caracteres)','Enter the guild name (at least 2 characters)'],
+    ['O código da guilda deve conter exatamente 4 números (ex: {n})','The guild code must be exactly 4 digits (e.g.: {0})'],
+    ['Nome de guilda inválido','Invalid guild name'],
+    ['✕ Já existe uma guilda chamada "{x}"','✕ A guild called "{0}" already exists'],
+    ['✕ O código #{n} já é de outra guilda. Escolha outro número.','✕ Code #{0} belongs to another guild. Pick another number.'],
+    ['✕ "{x}" já é o nome de um perfil de jogador. Escolha outro.','✕ "{0}" is already a player profile name. Pick another.'],
+    ['✕ O código #{n} já está em uso por "{x}". Escolha outro número.','✕ Code #{0} is already used by "{1}". Pick another number.'],
+    ['✔ Guilda "{x}" criada com sucesso!','✔ Guild "{0}" created!'],
+    ['🏰 GUILDA "{x}" CRIADA COM SUCESSO!','🏰 GUILD "{0}" CREATED!'],
+    ['Código de Acesso: {x}','Access code: {0}'],
+    ['⚠️ GUARDE O CÓDIGO!','⚠️ KEEP THIS CODE!'],
+    ['Passe esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Inserir código da guilda" para ter acesso aos counters.','Share this code only with your guild members. They must type it in "Enter guild code" to access the counters.'],
+
+    // copiar counter
+    ['Copiar counter para...','Copy counter to...'],
+    ['Envie este time para a guilda ou para um colega','Send this team to the guild or a teammate'],
+    ['🏰 Enviar para a Guilda:','🏰 Send to the guild:'],
+    ['👤 Enviar para um Colega:','👤 Send to a teammate:'],
+    ['Código de 4 números do jogador:','Player\'s 4-digit code:'],
+    ['Enviar para colega','Send to teammate'],
+    ['✔ Conectado a:','✔ Connected to:'],
+    ['Enviar para {x}','Send to {0}'],
+    ['Nenhuma guilda conectada','No guild connected'],
+    ['Inserir código','Enter code'],
+    ['Digite o código de 4 números do jogador','Enter the player\'s 4-digit code'],
+    ['Digite um código de 4 números válido','Enter a valid 4-digit code'],
+    ['⚠️ Este é o seu próprio código!','⚠️ That is your own code!'],
+    ['Buscando jogador na nuvem...','Looking up the player...'],
+    ['✕ Jogador não encontrado! Verifique os 4 números com seu colega.','✕ Player not found! Check the 4 digits with your teammate.'],
+    ['⚠️ Este counter já existe na guilda {x}!','⚠️ This counter already exists in guild {0}!'],
+    ['✔ Time copiado com sucesso para a guilda {x}!','✔ Team copied to guild {0}!'],
+    ['⚠️ Este counter já existe no seu perfil pessoal!','⚠️ This counter is already in your personal profile!'],
+    ['✔ Time copiado para seu perfil pessoal ("{x}")!','✔ Team copied to your personal profile ("{0}")!'],
+    ['⚠️ Este counter já existe no perfil de "{x}"!','⚠️ This counter is already in "{0}"\'s profile!'],
+    ['✔ Time enviado com sucesso para "{x}" ({x})!','✔ Team sent to "{0}" ({1})!'],
+    ['✕ Falha ao enviar para o colega. Verifique a conexão.','✕ Could not send to your teammate. Check your connection.'],
+    ['Erro ao salvar na nuvem da guilda {x}: {x}','Error saving to guild {0}: {1}'],
+
+    // escolher counters para copiar
+    ['Escolher counters para copiar','Choose counters to copy'],
+    ['Selecione os counters desejados','Select the counters you want'],
+    ['✓ Selecionar todos','✓ Select all'],
+    ['✕ Desmarcar todos','✕ Clear selection'],
+    ['0 selecionados','0 selected'],
+    ['{n} selecionado{s} de {n}','{0} selected of {2}'],
+    ['🔍 Filtrar monstros nesta lista...','🔍 Filter monsters in this list...'],
+    ['Copiar selecionados (','Copy selected ('],
+    ['Escolher counters de "{x}"{x}','Choose counters from "{0}"{1}'],
+    ['{n} counter(s) disponíveis · Marque os que deseja copiar','{0} counter(s) available · Check the ones to copy'],
+    ['Nenhum counter encontrado com o filtro atual.','No counter matches the current filter.'],
+    ['✔ Já possui','✔ You have it'],
+    ['Selecione pelo menos 1 counter para copiar','Select at least 1 counter to copy'],
+    ['Todos os counters selecionados já existem no seu perfil!','All selected counters are already in your profile!'],
+    ['✔ {n} counter(s) copiado(s) de "{x}"!','✔ {0} counter(s) copied from "{1}"!'],
+    ['✔ {n} counter(s) de "{x}" adicionados ao seu perfil (total: {n}).','✔ {0} counter(s) from "{1}" added to your profile (total: {2}).'],
+    ['Digite o código de 4 números de onde deseja copiar','Enter the 4-digit code to copy from'],
+    ['Defina ou abra um perfil ativo antes de copiar','Set or open an active profile before copying'],
+    ['Buscando counters para o código #{n}...','Looking up counters for code #{0}...'],
+    ['✕ Nenhum perfil encontrado com o código #{n}.','✕ No profile found with code #{0}.'],
+    ['Nenhum perfil encontrado com o código #{n}','No profile found with code #{0}'],
+    ['Esse código pertence ao seu próprio perfil ativo','That code belongs to your active profile'],
+    ['✕ Nenhum counter encontrado no código #{n} ("{x}").','✕ No counters found for code #{0} ("{1}").'],
+    ['Nenhum counter encontrado no código #{n}','No counters found for code #{0}'],
+    ['Abrindo seleção de counters do código #{n}...','Opening counters from code #{0}...'],
+    ['✕ Falha ao buscar counters: {x}','✕ Could not fetch counters: {0}'],
+    ['✕ Erro ao buscar counters','✕ Error fetching counters'],
+    ['Erro ao buscar counters na nuvem: {x}','Error fetching counters from the cloud: {0}'],
+
+    // histórico e SWEX
+    ['Histórico de partidas','Battle history'],
+    ['Fechar','Close'],
+    ['Nenhuma partida importada ainda.','No battles recorded yet.'],
+    ['Vitória','Win'],
+    ['Derrota','Loss'],
+    ['Jogador','Player'],
+    ['no jogo: {x}','in game: {0}'],
+    ['contra {x}','vs {0}'],
+    ['{x} às {x}','{0} at {1}'],
+    ['Apagar este registro','Delete this record'],
+    ['Apagar a vitória registrada por {x}?','Delete the win recorded by {0}?'],
+    ['Apagar a derrota registrada por {x}?','Delete the loss recorded by {0}?'],
+    ['Registro apagado','Record deleted'],
+    ['✕ Não foi possível apagar o registro','✕ Could not delete the record'],
+    ['📥 {n} luta(s) recebida(s) do SWEX{t}','📥 {0} battle(s) received from SWEX{1}'],
+    ['e {n} membro(s) novo(s)',' and {0} new member(s)'],
+    ['{n} counter(s) repetido(s): mesmos monstros, às vezes em outra ordem.','{0} duplicate counter(s): same monsters, sometimes in a different order.'],
+    ['Não há counters repetidos','There are no duplicate counters'],
+    ['Juntar os counters repetidos de "{x}"?','Merge the duplicate counters in "{0}"?'],
+    ['Fica um de cada, com todo o histórico e as observações.','One of each is kept, with all history and notes.'],
+    ['✔ {n} counter(s) repetido(s) juntado(s)','✔ {0} duplicate counter(s) merged'],
+    ['✕ Não foi possível juntar. Confira a conexão.','✕ Could not merge. Check your connection.'],
+
+    // nuvem
+    ['{n} counter{s}','{0} counter{1}'],
+    ['Conectado ao banco de dados na nuvem.','Connected to the cloud database.'],
+    ['Digite ou selecione um código de guilda','Enter or select a guild code'],
+    ['Defina o código da guilda antes de salvar.','Set the guild code before saving.'],
+    ['Defina o código da guilda antes de carregar.','Set the guild code before loading.'],
+    ['Enviando {n} counter(s) de "{x}" para a nuvem...','Uploading {0} counter(s) of "{1}"...'],
+    ['Regras do Firebase bloqueando gravação (Permission denied).','Firebase rules are blocking writes (Permission denied).'],
+    ['Regras do Firebase bloqueando leitura (Permission denied).','Firebase rules are blocking reads (Permission denied).'],
+    ['✔ {n} counter(s) salvos na nuvem para "{x}".','✔ {0} counter(s) saved to the cloud for "{1}".'],
+    ['✔ Salvo na nuvem ({x})','✔ Saved to the cloud ({0})'],
+    ['✔ Salvo na nuvem: "{x}" ({n} counters)','✔ Saved to the cloud: "{0}" ({1} counters)'],
+    ['✕ Falha ao salvar: {x}','✕ Could not save: {0}'],
+    ['✕ Erro ao salvar','✕ Error saving'],
+    ['Baixando counters de "{x}" da nuvem...','Downloading counters of "{0}"...'],
+    ['Código "{x}" ainda não possui counters salvos na nuvem.','Code "{0}" has no counters saved in the cloud yet.'],
+    ['Nuvem vazia para "{x}"','Nothing in the cloud for "{0}"'],
+    ['✔ {n} counter(s) carregados da nuvem para "{x}".','✔ {0} counter(s) loaded from the cloud for "{1}".'],
+    ['✔ {n} counter(s) carregado(s) ({x})','✔ {0} counter(s) loaded ({1})'],
+    ['✕ Falha ao carregar: {x}','✕ Could not load: {0}'],
+    ['✕ Erro ao carregar','✕ Error loading'],
+    ['Informe o perfil','Enter the profile'],
+    ['Buscando counters de "{x}" na nuvem...','Looking up counters of "{0}"...'],
+    ['Permissão negada no Firebase.','Permission denied by Firebase.'],
+    ['✔ Perfil "{x}": {n} counter(s) carregados','✔ Profile "{0}": {1} counter(s) loaded'],
+    ['Perfil "{x}" ativo ({n} counters).','Profile "{0}" active ({1} counters).'],
+    ['✔ Perfil "{x}" ativo ({n} counters)','✔ Profile "{0}" active ({1} counters)'],
+    ['Erro ao carregar da nuvem: {x}','Error loading from the cloud: {0}'],
+    ['⚠️ Offline: usando {n} counters de "{x}".','⚠️ Offline: using {0} counters of "{1}".'],
+    ['⚠️ Offline: carregados {n} counter(s) de "{x}"','⚠️ Offline: loaded {0} counter(s) of "{1}"'],
+    ['👤 {x} ({n} counter{s})','👤 {0} ({1} counter{2})'],
+    ['Nenhum nome novo informado','No new name entered'],
+    ['✕ Já existe um perfil com o nome "{x}" na nuvem!','✕ A profile named "{0}" already exists!'],
+    ['✔ Perfil renomeado para "{x}"!','✔ Profile renamed to "{0}"!'],
+    ['✕ Erro ao renomear perfil','✕ Error renaming profile'],
+
+    // painel do administrador
+    ['Painel do Administrador','Admin panel'],
+    ['👑 Painel do Administrador','👑 Admin panel'],
+    ['Membros participantes das guildas e perfis na nuvem','Guild members and cloud profiles'],
+    ['Bloquear modo administrador neste navegador','Lock admin mode in this browser'],
+    ['🔒 Sair do ADM','🔒 Exit admin'],
+    ['🏰 Membros das Guildas','🏰 Guild members'],
+    ['📋 Perfis na Nuvem','📋 Cloud profiles'],
+    ['Importar / Abrir perfil','Import / Open profile'],
+    ['Nome do perfil ou código (ex: cd8)','Profile name or code (e.g.: cd8)'],
+    ['Importar e abrir este perfil no app','Import and open this profile'],
+    ['Abrir','Open'],
+    ['Copiar counters de outro código para o perfil ativo:','Copy counters from another code into the active profile:'],
+    ['Código de 4 números ou perfil (ex: 7834)','4-digit code or profile (e.g.: 7834)'],
+    ['Copiar counters deste código para o perfil atual','Copy counters from this code into the current profile'],
+    ['Perfis salvos na nuvem','Profiles saved in the cloud'],
+    ['Recarregar lista da nuvem','Reload list'],
+    ['↺ Atualizar','↺ Refresh'],
+    ['Carregando perfis da nuvem...','Loading profiles...'],
+    ['Participantes por Guilda','Members by guild'],
+    ['Jogadores que inseriram o código de cada guilda','Players who entered each guild code'],
+    ['Recarregar membros da nuvem','Reload members'],
+    ['🔍 Filtrar membro por nick ou código #...','🔍 Filter by nickname or code #...'],
+    ['Carregando membros das guildas...','Loading guild members...'],
+    ['Digite o código ou perfil de onde deseja copiar','Enter the code or profile to copy from'],
+    ['🔒 Acesso Restrito ao Administrador:','🔒 Admin only:'],
+    ['Digite a senha do Administrador para acessar:','Enter the admin password to continue:'],
+    ['✔ Acesso de Administrador autenticado com sucesso!','✔ Signed in as admin!'],
+    ['✕ Senha incorreta! Acesso restrito apenas ao administrador.','✕ Wrong password! Admin only.'],
+    ['🔒 Modo Administrador bloqueado neste dispositivo.','🔒 Admin mode locked on this device.'],
+    ['✕ Apenas o administrador.','✕ Admin only.'],
+    ['Digite o nome do perfil','Enter the profile name'],
+    ['✔ Perfil "{x}" aberto como ativo para edição!','✔ Profile "{0}" opened for editing!'],
+    ['✕ Apenas o administrador pode alterar códigos.','✕ Only the admin can change codes.'],
+    ['Nenhum perfil encontrado na nuvem.','No profiles found in the cloud.'],
+    ['Recentemente','Recently'],
+    ['Recente','Recent'],
+    ['Ativo','Active'],
+    ['{n} counter{s} · Atualizado: {x}','{0} counter{1} · Updated: {2}'],
+    ['· Atualizado: {x}','· Updated: {0}'],
+    ['Abrir e editar este perfil','Open and edit this profile'],
+    ['Ver membros que participam desta guilda','View this guild\'s members'],
+    ['Renomear este perfil (sem duplicar)','Rename this profile (no duplicate)'],
+    ['Alterar código de 4 números deste usuário','Change this user\'s 4-digit code'],
+    ['Excluir este perfil da nuvem','Delete this profile from the cloud'],
+    ['✕ Apenas o administrador pode renomear perfis.','✕ Only the admin can rename profiles.'],
+    ['Novo nome para o perfil "{x}":','New name for profile "{0}":'],
+    ['Novo código de 4 números para "{x}":','New 4-digit code for "{0}":'],
+    ['✕ O código #{n} já está em uso por "{x}"!','✕ Code #{0} is already used by "{1}"!'],
+    ['✔ Código de "{x}" alterado para #{n}!','✔ Code of "{0}" changed to #{1}!'],
+    ['✕ Apenas o administrador pode excluir perfis.','✕ Only the admin can delete profiles.'],
+    ['A CD8 é a guilda fixa do app e não pode ser excluída.','CD8 is the app\'s built-in guild and cannot be deleted.'],
+    ['⚠️ ATENÇÃO ADMIN:','⚠️ ADMIN WARNING:'],
+    ['Deseja realmente excluir permanentemente o perfil "{x}" ({n} counters) da nuvem?','Permanently delete profile "{0}" ({1} counters) from the cloud?'],
+    ['Esta ação não poderá ser desfeita.','This cannot be undone.'],
+    ['Esta ação não pode ser desfeita.','This cannot be undone.'],
+    ['✔ Perfil "{x}" excluído da nuvem!','✔ Profile "{0}" deleted!'],
+    ['✕ Erro ao excluir perfil da nuvem','✕ Error deleting profile'],
+    ['Erro ao listar perfis da nuvem.','Error listing cloud profiles.'],
+    ['✕ Apenas o administrador pode excluir guildas.','✕ Only the admin can delete guilds.'],
+    ['⚠️ EXCLUIR A GUILDA "{x}"?','⚠️ DELETE GUILD "{0}"?'],
+    ['Os {n} counter(s) e a lista de membros serão apagados da nuvem.','Its {0} counter(s) and member list will be deleted from the cloud.'],
+    ['✔ Guilda "{x}" excluída!','✔ Guild "{0}" deleted!'],
+    ['✕ Erro ao excluir a guilda','✕ Error deleting the guild'],
+    ['Nenhuma guilda cadastrada.','No guilds yet.'],
+    ['👥 Total de participantes:','👥 Total members:'],
+    ['👥 Total de participantes: {n}','👥 Total members: {0}'],
+    ['Toque no código # para copiar','Tap a # code to copy it'],
+    ['{n} participante{s}','{0} member{1}'],
+    ['Código da guilda (clique para copiar)','Guild code (tap to copy)'],
+    ['Código #{n}','Code #{0}'],
+    ['Adicionar membro nesta guilda por código de 4 números','Add a member to this guild by 4-digit code'],
+    ['+ Adicionar por código','+ Add by code'],
+    ['＋ Adicionar por código','＋ Add by code'],
+    ['Adicionar por código','Add by code'],
+    ['Ver Todas','View all'],
+    ['▸ Mostrar','▸ Show'],
+    ['▾ Minimizar','▾ Collapse'],
+    ['Abrir Guilda','Open guild'],
+    ['Excluir esta guilda','Delete this guild'],
+    ['🗑 Excluir','🗑 Delete'],
+    ['✕ Apenas o administrador pode adicionar membros.','✕ Only the admin can add members.'],
+    ['Adicionar membro na guilda "{x}":','Add a member to guild "{0}":'],
+    ['Digite o código de 4 números do jogador (ex: {n}):','Enter the player\'s 4-digit code (e.g.: {0}):'],
+    ['Buscando perfil do jogador...','Looking up the player profile...'],
+    ['O código #{n} ainda não possui perfil salvo na nuvem.','Code #{0} has no profile in the cloud yet.'],
+    ['Digite o Nick deste jogador:','Enter this player\'s nickname:'],
+    ['Operação cancelada: Nick não informado.','Cancelled: no nickname entered.'],
+    ['✔ Jogador "{x}" (#{n}) adicionado à guilda "{x}"!','✔ Player "{0}" (#{1}) added to guild "{2}"!'],
+    ['✔ Perfil da guilda "{x}" aberto!','✔ Guild profile "{0}" opened!'],
+    ['Nenhum membro encontrado com este termo.','No member matches this search.'],
+    ['Nenhum membro conectado nesta guilda ainda.','No members connected to this guild yet.'],
+    ['Clique para copiar este código de 4 números','Tap to copy this 4-digit code'],
+    ['LÍDER','LEADER'],
+    ['Líder','Leader'],
+    ['Membro','Member'],
+    ['Colega','Teammate'],
+    ['mesmo nick','same name'],
+    ['🎮 No jogo: {t}','🎮 In game: {0}'],
+    ['Conectado: {x}','Connected: {0}'],
+    ['Vincular o nick deste jogador no Summoners War','Link this player\'s Summoners War name'],
+    ['🎮 Vincular','🎮 Link'],
+    ['Desconectar este membro desta guilda','Disconnect this member from the guild'],
+    ['Remover','Remove'],
+    ['✔ Código #{n} de "{x}" copiado!','✔ Code #{0} of "{1}" copied!'],
+    ['✕ Apenas o administrador pode remover membros.','✕ Only the admin can remove members.'],
+    ['Remover o membro "{x}" da guilda "{x}"?','Remove member "{0}" from guild "{1}"?'],
+    ['✔ Membro "{x}" removido da guilda.','✔ Member "{0}" removed from the guild.'],
+    ['✔ Código #{n} da guilda "{x}" copiado!','✔ Code #{0} of guild "{1}" copied!'],
+    ['Erro ao listar membros das guildas.','Error listing guild members.'],
+
+    // backup, limpeza, instalação
+    ['Nada para exportar nesta sala','Nothing to export in this profile'],
+    ['✔ Arquivo exportado ({x})','✔ File exported ({0})'],
+    ['✔ {n} counter(s) importado(s)','✔ {0} counter(s) imported'],
+    ['✕ Arquivo inválido','✕ Invalid file'],
+    ['✔ {n} counter(s) restaurados!','✔ {0} counter(s) restored!'],
+    ['Nenhum backup local encontrado para este código','No local backup found for this code'],
+    ['✕ Erro ao restaurar backup','✕ Error restoring backup'],
+    ['⚠️ Apenas o líder pode limpar os counters da guilda {x}','⚠️ Only the leader can clear guild {0}\'s counters'],
+    ['A lista de "{x}" já está vazia','The list of "{0}" is already empty'],
+    ['Apagar todos os {n} counters do perfil "{x}"? Isso não afetará outros perfis.','Delete all {0} counters in profile "{1}"? Other profiles are not affected.'],
+    ['Counters de "{x}" foram apagados','Counters of "{0}" were deleted'],
+    ['Remover "{x}" da sua lista rápida de perfis? Os dados salvos na nuvem NÃO serão apagados.','Remove "{0}" from your quick profile list? Cloud data will NOT be deleted.'],
+    ['"{x}" removido da lista rápida','"{0}" removed from the quick list'],
+    ['✔ App instalado','✔ App installed'],
+
+    // novidades
+    ['Novidade: Ticks de Velocidade (5 e 6)','New: speed ticks (5 and 6)'],
+    ['Cálculo automático de velocidade mínima de runas','Automatic minimum rune speed'],
+    ['Velocidade Mínima de Runas (T6 e T5)','Minimum rune speed (T6 and T5)'],
+    ['Abaixo da foto de cada monstro agora aparece a velocidade adicional mínima de runas necessária para atingir','Below each monster you now see the minimum extra rune speed needed to reach'],
+    ['Tick 6 (239 de velocidade total)','Tick 6 (239 total speed)'],
+    ['Tick 5 (286 total)','Tick 5 (286 total)'],
+    ['e','and'],
+    ['Líder do Time e Torre Automáticas','Automatic team leader and tower'],
+    ['O cálculo considera a','The calculation includes the'],
+    ['Torre de Céu (+15% fixa)','Sky Tribe Totem (+15% fixed)'],
+    ['e a','and the'],
+    ['Líder de Velocidade ativa','active speed leader skill'],
+    ['da equipe (definida pelo monstro na 1ª vaga), identificando se é de Guilda, Geral ou Elementar (ex: Água). Se o time não tiver líder de VEL, calcula com 0%.','of the team (set by the monster in slot 1), identifying whether it is Guild, General or Element (e.g.: Water). Without an SPD leader, 0% is used.'],
+    ['Barra de Equipe & Detalhes no Toque','Team bar and tap details'],
+    ['Uma barra logo abaixo da equipe identifica a líder ativa e seu elemento em português. Passe o mouse ou toque no monstro para ver o cálculo completo passo a passo!','A bar under each team shows the active leader skill and its element. Hover or tap a monster to see the full step-by-step calculation!'],
+    ['Não mostrar novamente','Don\'t show again'],
+    ['Entendi','Got it'],
+  ];
+
+  const norm = s => s.replace(/\s+/g, ' ').trim();
+  const ELEMENT = '(Água|Fogo|Vento|Luz|Escuridão)';
+  const exact = new Map(), patterns = [];
+  for (const [pt, en] of TABLE){
+    const key = norm(pt);
+    if (!/\{[nsxte]\}/.test(key)){ exact.set(key, en); continue; }
+    const kinds = [];
+    const source = key.split(/(\{[nsxte]\})/).map(part => {
+      const kind = /^\{([nsxte])\}$/.exec(part)?.[1];
+      if (!kind) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      kinds.push(kind);
+      return kind === 'n' ? '(\\d+)' : kind === 's' ? '(s?)' : kind === 'e' ? ELEMENT : kind === 't' ? '(.*?)' : '(.+?)';
+    }).join('');
+    // quanto mais texto fixo, mais específico: testado primeiro
+    patterns.push({ re: new RegExp('^' + source + '$'), en, kinds, weight: key.replace(/\{.\}/g, '').length });
+  }
+  patterns.sort((a, b) => b.weight - a.weight);
+
+  /* traduz uma linha, mantendo os espaços das pontas */
+  function line(text){
+    const core = norm(text);
+    if (!/[A-Za-zÀ-ú]/.test(core)) return text; // números e ícones: nada a traduzir
+    let out = exact.get(core);
+    if (out === undefined){
+      for (const p of patterns){
+        const m = p.re.exec(core);
+        if (!m) continue;
+        out = p.en.replace(/\{(\d)\}/g, (_, i) => {
+          const value = m[+i + 1] ?? '';
+          return p.kinds[+i] === 't' || p.kinds[+i] === 'e' ? line(value) : value;
+        });
+        break;
+      }
+    }
+    if (out === undefined) return text;
+    const lead = /^\s*/.exec(text)[0] ? ' ' : '', tail = /\s*$/.exec(text)[0] ? ' ' : '';
+    return lead + out.replace(/^ /, lead ? '' : ' ') + tail;
+  }
+  const translate = text => String(text).split('\n').map(line).join('\n');
+
+  // texto escrito por usuários ou nomes de monstros: fica como está
+  const SKIP = 'script,style,textarea,.card-note,.mini-label,.mon-name,.slot-name,.mon-alt,#btnLang';
+  const ATTRS = ['title', 'placeholder', 'aria-label'];
+
+  function textNode(node){
+    if (!node.parentElement || node.parentElement.closest(SKIP)) return;
+    const out = line(node.nodeValue);
+    if (out !== node.nodeValue) node.nodeValue = out;
+  }
+  function attributes(el){
+    if (el.id === 'btnLang') return;
+    for (const name of ATTRS){
+      const value = el.getAttribute(name);
+      if (!value) continue;
+      const out = translate(value);
+      if (out !== value) el.setAttribute(name, out);
+    }
+  }
+  function walk(root){
+    if (root.nodeType === Node.TEXT_NODE) return textNode(root);
+    if (root.nodeType !== Node.ELEMENT_NODE) return;
+    attributes(root);
+    root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(attributes);
+    const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = texts.nextNode(); n; n = texts.nextNode()) textNode(n);
+  }
+
+  document.documentElement.lang = 'en';
+  walk(document.body);
+  // o que o app desenhar depois é traduzido antes de aparecer
+  new MutationObserver(changes => {
+    for (const c of changes){
+      if (c.type === 'childList') c.addedNodes.forEach(walk);
+      else if (c.type === 'characterData') textNode(c.target);
+      else attributes(c.target);
+    }
+  }).observe(document.body, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:ATTRS });
+
+  for (const name of ['alert', 'confirm', 'prompt']){
+    const original = window[name].bind(window);
+    window[name] = (message, ...rest) => original(translate(message), ...rest);
+  }
+  window.siegeTranslate = translate;
+})();
 </script>
 </body>
 </html>
