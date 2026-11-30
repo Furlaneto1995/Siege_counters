@@ -1016,6 +1016,76 @@ button, select, input, .slot, .mon {
   border-color: #ffeab5;
   font-weight: 900;
 }
+
+/* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
+.cbtn{display:none}
+@media (max-width:540px){
+  /* topo em uma faixa; o resto aparece pelo botão ⋮ */
+  .app-header-fixed .topbar,
+  .app-header-fixed .search-brand,
+  .app-header-fixed .search-filter-wrap,
+  .app-header-fixed .search-actions,
+  .app-header-fixed #qSpeedBar,
+  .app-header-fixed .header-list-head-wrap{display:none}
+  .app-header-fixed .header-search-wrap{padding:6px 7px}
+  .app-header-fixed .panel-search{padding:0;border:0;background:none}
+  .app-header-fixed .search-row{flex-wrap:nowrap;justify-content:flex-start;gap:7px}
+  .app-header-fixed .slots-search{grid-template-columns:repeat(3,46px);gap:6px}
+  .app-header-fixed .slots-search .slot{width:46px;height:46px}
+  .app-header-fixed .slots-search .slot .slot-x{opacity:1}
+  .app-header-fixed .slots-search .slot.picking{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .cbtn{
+    display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:7px;
+    border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
+  }
+  #btnCompactClear{margin-left:auto}
+  .cbtn.on{border-color:var(--gold);color:var(--gold)}
+  .app-header-fixed.menu-open .topbar{display:flex}
+  .app-header-fixed.menu-open .search-row{flex-wrap:wrap}
+  .app-header-fixed.menu-open .search-filter-wrap{display:flex;order:5;width:100%;max-width:100%}
+  .app-header-fixed.menu-open .search-brand{display:flex;order:6}
+  .app-header-fixed.menu-open .search-brand h2{display:none}
+
+  /* cartão baixo: times, autor, placar e histórico; um toque abre o restante */
+  .wrap{padding:7px 7px}
+  .list,.q-results{gap:7px}
+  .q-head{margin:0;padding-bottom:5px}
+  .card{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:5px 4px;padding:6px;
+    contain-intrinsic-size:auto 82px;cursor:pointer}
+  .card .card-vs{width:14px;font-size:11px}
+  .card .card-team{flex-wrap:nowrap;gap:3px}
+  .card .card-team.right{justify-content:flex-end}
+  .card .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:52px}
+  .card .mini{width:100%;height:auto;aspect-ratio:1}
+  .card .card-meta{flex-wrap:wrap;gap:5px;padding-top:0;border-top:0;justify-content:flex-end}
+  .card .card-tags{flex:1;min-width:0;flex-wrap:nowrap;gap:5px}
+  .card .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .card .card-tags .score{order:2;font-size:12px;padding:1px 8px}
+  .card .battle-btn{padding:2px 9px}
+  .card .battle-btn .lbl{display:none}
+  .card.has-note .battle-btns::before{content:"💬";font-size:12px}
+  .card:not(.open) .ticks-badges-v,
+  .card:not(.open) .team-speed-bar,
+  .card:not(.open) .card-btns,
+  .card:not(.open) .card-note{display:none}
+  .card .card-btns{width:100%;justify-content:space-between;padding-top:6px;border-top:1px dashed rgba(120,88,50,.35)}
+  .card .card-note{padding-top:6px}
+
+  /* busca da defesa: nome e resultados no alto, acima do teclado, com os espaços visíveis */
+  .modal-picker.from-query{top:var(--picker-top,60px);padding:0;place-items:stretch;backdrop-filter:none;background:#0d0906}
+  .modal-picker.from-query .modal{
+    width:100%;height:100%;max-height:100%;border:0;border-radius:0;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+  }
+  .modal-picker.from-query .modal-tools{grid-column:1;grid-row:1;padding:6px 4px 6px 7px;border:0;background:none;min-width:0}
+  .modal-picker.from-query .modal-head{grid-column:2;grid-row:1;padding:0 7px 0 0;border:0;background:none}
+  .modal-picker.from-query #modalTitle,
+  .modal-picker.from-query .elem-filters,
+  .modal-picker.from-query .modal-foot{display:none}
+  .modal-picker.from-query .modal-tools input{width:100%;font-size:16px;padding:8px 10px}
+  .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:0 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .modal-picker.from-query .grid-head{display:none}
+}
 </style>
 </head>
 <body>
@@ -1074,6 +1144,9 @@ button, select, input, .slot, .mon {
           <span class="q-status" id="qStatus">Escolha até 3 monstros da defesa inimiga</span>
           <button class="btn btn-ghost btn-sm" id="btnQClear" type="button">Limpar busca</button>
         </div>
+
+        <button class="cbtn" id="btnCompactClear" type="button" title="Limpar busca" aria-label="Limpar busca">✕</button>
+        <button class="cbtn" id="btnCompactMenu" type="button" title="Menu: perfil, filtro e novo counter" aria-label="Menu" aria-expanded="false">⋮</button>
       </div>
     </section>
   </div>
@@ -2031,17 +2104,46 @@ function openPicker(side, index){
   $$('.elem-btn').forEach(b => b.classList.toggle('active', b.dataset.el === 'all'));
   $$('.star-btn').forEach(b => b.classList.toggle('active', b.dataset.nat === 'all'));
   updatePickerDoneBtn();
+  $('#modal').classList.toggle('from-query', side === 'query');
+  if (side === 'query' && isCompact()){
+    setMenuOpen(false);
+    $('#modal').style.setProperty('--picker-top', $('.app-header-fixed').offsetHeight + 'px');
+  }
+  markPickingSlot();
   renderGrid();
+  if (isCompact()) $('#search').focus(); // ainda dentro do toque: o celular abre o teclado
   setTimeout(() => $('#search').focus(), 40);
 }
 function closePicker(){
   $('#modal').hidden = true;
   picking = null;
+  markPickingSlot();
   const btn = $('#btnPickerDone');
   if (btn) btn.hidden = true;
 }
 
 let gridRenderLimit = 90; // renderiza inicialmente os 90 primeiros para carregar instantaneamente
+var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
+
+/* ---------- modo compacto (mesma largura usada no CSS) ---------- */
+function isCompact(){ return window.matchMedia('(max-width:540px)').matches; }
+function markPickingSlot(){
+  $$('#qSlots .slot').forEach((el, i) => el.classList.toggle('picking', !!picking && picking.side === 'query' && picking.index === i));
+}
+function setMenuOpen(open){
+  $('.app-header-fixed').classList.toggle('menu-open', open);
+  $('#btnCompactMenu').setAttribute('aria-expanded', String(open));
+}
+/* quantas vezes cada monstro aparece nas defesas registradas que têm todos os já escolhidos */
+function defenseFrequency(picked){
+  const count = new Map();
+  for (const e of entries){
+    const def = (e.def || []).map(fixId);
+    if (!picked.every(id => def.includes(fixId(id)))) continue;
+    for (const id of new Set(def)) count.set(id, (count.get(id) || 0) + 1);
+  }
+  return count;
+}
 
 function renderGrid(showMore = false){
   if (!showMore) gridRenderLimit = 90;
@@ -2071,6 +2173,16 @@ function renderGrid(showMore = false){
                    || a.m.name.localeCompare(b.m.name, 'pt-BR'))
       .map(x => x.m);
   }
+  // no compacto, a busca da defesa mostra primeiro quem está em defesas registradas
+  const defenseFirst = isCompact() && picking && picking.side === 'query';
+  if (defenseFirst){
+    const picked = query.filter((id, i) => id && i !== picking.index);
+    const freq = defenseFrequency(picked);
+    const weight = m => (freq.get(m.id) || 0) * (used.has(m.id) ? 0 : 1);
+    // nome digitado por inteiro continua em primeiro; o resto segue a frequência
+    const exact = m => q && m._normName === q ? 1 : 0;
+    list = list.slice().sort((a, b) => exact(b) - exact(a) || weight(b) - weight(a));
+  }
 
   const grid = $('#grid');
   grid.innerHTML = '';
@@ -2085,7 +2197,7 @@ function renderGrid(showMore = false){
   const shown = list;
   // agrupa por estrelas: sem busca a ordem é estável (nat desc), então basta
   // inserir um título toda vez que o valor muda
-  const agrupar = !q && natFilter === 'all';
+  const agrupar = !q && natFilter === 'all' && !defenseFirst;
   let ultimaNat = null;
 
   const totalLength = shown.length;
@@ -2144,7 +2256,9 @@ function renderGrid(showMore = false){
           $$('.elem-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.el === 'all'));
           $$('.star-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.nat === 'all'));
           updatePickerDoneBtn();
+          markPickingSlot();
           renderGrid();
+          $('#grid').scrollTop = 0;
           setTimeout(() => {
             const s = $('#search');
             if (s) s.focus();
@@ -3479,7 +3593,7 @@ function cardEl(e, opts){
         <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
       </div>
       <div class="battle-btns">
-        <button class="battle-btn history" type="button" title="Ver quem registrou cada partida">🕘 Histórico</button>
+        <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
       </div>
       <div class="card-btns">
         ${copyBtnHtml}
@@ -3489,6 +3603,14 @@ function cardEl(e, opts){
     </div>
     ${e.note ? `<div class="card-note">💬 ${esc(e.note)}</div>` : ''}`;
   card.querySelector('.battle-btn.history').addEventListener('click', () => openBattleHistory(e.id));
+  // compacto: tocar no cartão abre ou fecha velocidades, líder, observação e ações
+  if (e.note) card.classList.add('has-note');
+  if (openCards.has(e.id)) card.classList.add('open');
+  card.addEventListener('click', ev => {
+    if (!isCompact() || ev.target.closest('button')) return;
+    if (card.classList.toggle('open')) openCards.add(e.id);
+    else openCards.delete(e.id);
+  });
 
   const ed = card.querySelector('.edit');
   if (ed) ed.addEventListener('click', () => openEdit(e.id));
@@ -6299,7 +6421,21 @@ $('#starFilters').addEventListener('click', e => {
   renderGrid();
 });
 
-$('#inpFilter').addEventListener('input', renderList);
+$('#inpFilter').addEventListener('input', () => {
+  $('#btnCompactMenu').classList.toggle('on', !!$('#inpFilter').value.trim());
+  renderList();
+});
+$('#btnCompactMenu').addEventListener('click', () => {
+  if (picking) closePicker();
+  setMenuOpen(!$('.app-header-fixed').classList.contains('menu-open'));
+});
+$('#btnCompactClear').addEventListener('click', () => {
+  if (picking) closePicker();
+  $('#btnQClear').click(); // limpa a defesa e o filtro por texto
+  $('#btnCompactMenu').classList.remove('on');
+});
+// escolheu uma ação no menu: ele fecha
+$('.app-header-fixed .topbar').addEventListener('click', e => { if (e.target.closest('button')) setMenuOpen(false); });
 $('#btnExport').addEventListener('click', exportJSON);
 $('#btnImport').addEventListener('click', () => $('#fileImport').click());
 const restoreBtn = $('#btnRestoreBkp');
