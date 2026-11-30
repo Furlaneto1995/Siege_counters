@@ -1066,6 +1066,15 @@ button, select, input, .slot, .mon {
   .card .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
 }
 
+/* ===== lista de membros (somente leitura) ===== */
+.members-count{font-size:12px;color:#a98d63}
+.members-list{display:flex;flex-direction:column;gap:6px}
+.members-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:rgba(10,6,3,.65);border:1px solid rgba(140,105,50,.25)}
+.members-name{display:flex;flex-direction:column;min-width:0;font-size:14px;font-weight:800;color:#fff}
+.members-name small{font-size:11px;font-weight:400;color:#8cc8ff}
+.members-leader{font-size:9.5px;font-weight:800;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 5px}
+.members-empty{color:#a98d63;font-size:12.5px;text-align:center;padding:14px}
+
 /* ===== painel do administrador: siege ===== */
 .sg-filters{display:flex;gap:6px;flex-wrap:wrap}
 .sg-filters select{flex:1 1 160px;min-width:0;padding:8px;border-radius:6px;background:#150e09;border:1px solid var(--line);color:var(--cream)}
@@ -1662,6 +1671,20 @@ html.compact .q-add,html.compact .empty small{display:none}
 </div>
 
 <!-- ============ MODAL DO ADMINISTRADOR: MEMBROS E PERFIS ============ -->
+<!-- ============ MODAL: MEMBROS DA GUILDA (somente leitura) ============ -->
+<div class="modal-backdrop" id="membersModal" hidden>
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="membersTitle">👥 Membros da guilda</h3>
+      <button class="modal-close" id="membersClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body" style="gap:8px; overflow:auto;">
+      <div class="members-count" id="membersCount"></div>
+      <div class="members-list" id="membersList"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="adminModal" hidden>
   <div class="modal modal-admin">
     <div class="modal-head">
@@ -5248,10 +5271,11 @@ function updateAdminUIState(){
 /* ---------- modal do administrador ---------- */
 let currentAdminTab = 'members';
 let targetedAdminGuildSlug = '';
+var adminGuildLocked = false; // aberto pelo botão da guilda conectada
 
-function openAdminModal(defaultTab = 'members', targetGuild = ''){
+function openAdminModal(defaultTab = 'members', targetGuild = '', locked = false){
   if (!isAdminAuthorized()){
-    requireAdminAuth(() => openAdminModal(defaultTab, targetGuild));
+    requireAdminAuth(() => openAdminModal(defaultTab, targetGuild, locked));
     return;
   }
   window.__isLeader = true;
@@ -5266,6 +5290,7 @@ function openAdminModal(defaultTab = 'members', targetGuild = ''){
   const inp = $('#inpAdminRoom');
   if (inp) inp.value = '';
   targetedAdminGuildSlug = targetGuild || '';
+  adminGuildLocked = locked;
   switchAdminTab(defaultTab);
   updateAdminTotalMembersBadge();
   updateAdminUIState();
@@ -5307,7 +5332,7 @@ const btnTabProfiles = $('#btnAdminTabProfiles');
 if (btnTabProfiles) btnTabProfiles.addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('profiles'); });
 
 const btnTabMembers = $('#btnAdminTabMembers');
-if (btnTabMembers) btnTabMembers.addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('members'); });
+if (btnTabMembers) btnTabMembers.addEventListener('click', () => { targetedAdminGuildSlug = ''; adminGuildLocked = false; switchAdminTab('members'); });
 
 const btnRefreshMembers = $('#btnAdminRefreshMembers');
 if (btnRefreshMembers) btnRefreshMembers.addEventListener('click', () => loadAdminGuildMembersList(targetedAdminGuildSlug));
@@ -5414,12 +5439,42 @@ if (btnMenuOpenAdminFull){
   });
 }
 
+/* lista de quem está na guilda conectada: só nomes, sem códigos e sem ações */
+let membersTicket = 0;
+async function openGuildMembers(slug){
+  const ticket = ++membersTicket, list = $('#membersList');
+  $('#membersTitle').textContent = '👥 Membros da guilda';
+  $('#membersCount').textContent = '';
+  list.innerHTML = '<div class="members-empty">Carregando membros...</div>';
+  $('#membersModal').hidden = false;
+  try {
+    const [members] = await Promise.all([readCloud(`_guild_members/${slug}`), loadGameLinks()]);
+    if (ticket !== membersTicket || slug !== getActiveGuildSlug()) return;
+    const all = Object.values(members || {}).filter(m => m && m.nick)
+      .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || a.nick.localeCompare(b.nick, 'pt-BR'));
+    $('#membersCount').textContent = `${all.length} participante${all.length === 1 ? '' : 's'}`;
+    list.innerHTML = all.length ? all.map(m => {
+      const game = gameNickOf(m.nick);
+      return `<div class="members-row"><span class="members-name"><span class="sg-nick">${esc(m.nick)}</span>${game && norm(game) !== norm(m.nick) ? `<small>no jogo: ${esc(game)}</small>` : ''}</span>${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</div>`;
+    }).join('') : '<div class="members-empty">Nenhum membro conectado nesta guilda ainda.</div>';
+  } catch (err){
+    console.warn('Erro ao listar os membros:', err);
+    if (ticket === membersTicket) list.innerHTML = '<div class="members-empty">Não foi possível carregar os membros.</div>';
+  }
+}
+function closeGuildMembers(){ membersTicket++; $('#membersModal').hidden = true; }
+$('#membersClose').addEventListener('click', closeGuildMembers);
+$('#membersModal').addEventListener('click', e => { if (e.target.id === 'membersModal') closeGuildMembers(); });
+
 const btnViewCurGM = $('#btnViewCurrentGuildMembers');
 if (btnViewCurGM){
   btnViewCurGM.addEventListener('click', () => {
     const slug = getActiveGuildSlug();
+    if (!slug) return;
     closeSync();
-    openAdminModal('members', slug);
+    // aberto pela guilda conectada: o painel não oferece as outras guildas
+    if (isAdminAuthorized()) openAdminModal('members', slug, true);
+    else openGuildMembers(slug);
   });
 }
 
@@ -5774,6 +5829,7 @@ async function loadAdminProfilesList(){
       if (btnMem){
         btnMem.addEventListener('click', () => {
           targetedAdminGuildSlug = slug;
+          adminGuildLocked = false;
           switchAdminTab('members');
         });
       }
@@ -5972,7 +6028,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
           </div>
         </div>
         <div style="display:flex; gap:6px;">
-          ${filterGuildSlug ? '<button class="btn btn-ghost btn-sm btn-admin-clear-filter" type="button" style="font-size:11px;">Ver Todas</button>' : ''}
+          ${filterGuildSlug && !adminGuildLocked ? '<button class="btn btn-ghost btn-sm btn-admin-clear-filter" type="button" style="font-size:11px;">Ver Todas</button>' : ''}
           <button class="btn btn-ghost btn-sm btn-admin-toggle-g" type="button" style="font-size:11px;" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
           <button class="btn btn-ghost btn-sm btn-admin-open-g" type="button" style="font-size:11px;">Abrir Guilda</button>
           ${gSlug === 'cd8' ? '' : '<button class="btn btn-ghost btn-sm btn-danger btn-admin-del-g" type="button" title="Excluir esta guilda" style="font-size:11px;">🗑 Excluir</button>'}
@@ -6379,7 +6435,8 @@ if (btnPD) btnPD.addEventListener('click', closePicker);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closePicker(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (openHistoryId !== null) closeBattleHistory();
+  if (!$('#membersModal').hidden) closeGuildMembers();
+  else if (openHistoryId !== null) closeBattleHistory();
   else if (picking) closePicker();
   else if ($('#copyToTargetModal') && !$('#copyToTargetModal').hidden) closeCopyToTargetModal();
   else if ($('#createGuildModal') && !$('#createGuildModal').hidden) closeCreateGuildModal();
@@ -7546,6 +7603,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Nenhuma luta com esse filtro.','No fight matches this filter.'],
     ['✔ Imagem baixada ({x})','✔ Image downloaded ({0})'],
     ['✕ Não foi possível gerar a imagem','✕ Could not create the image'],
+
+    ['👥 Membros da guilda','👥 Guild members'], ['Carregando membros...','Loading members...'],
+    ['Não foi possível carregar os membros.','Could not load the members.'],
 
     // backup, limpeza, instalação
     ['Nada para exportar nesta sala','Nothing to export in this profile'],
