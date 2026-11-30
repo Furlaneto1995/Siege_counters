@@ -1027,6 +1027,7 @@ button, select, input, .slot, .mon {
   .topbar .topbar-actions{width:100%;display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px}
   .topbar .topbar-actions .btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;font-size:12.5px;line-height:1.2}
   .topbar .topbar-actions .btn[hidden]{display:none}
+  .topbar .topbar-actions #btnCompactOn{flex:0 0 40px;padding:0;align-items:center;justify-content:center;color:var(--gold)}
   .topbar .btn-lang{height:auto;min-height:34px;padding:0 8px}
 }
 /* telas estreitas: autor e placar sempre na mesma linha; os botões ficam na linha de baixo */
@@ -1065,6 +1066,58 @@ button, select, input, .slot, .mon {
   .card .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
 }
 
+/* ===== painel do administrador: siege ===== */
+.sg-filters{display:flex;gap:6px;flex-wrap:wrap}
+.sg-filters select{flex:1 1 160px;min-width:0;padding:8px;border-radius:6px;background:#150e09;border:1px solid var(--line);color:var(--cream)}
+.sg-filters #sgScope{flex-basis:100%}
+.sg-actions{display:flex;gap:6px}
+.sg-actions .btn{flex:1;justify-content:center}
+#adminTabSiegeContent .w{color:#8cc8ff}
+#adminTabSiegeContent .l{color:#ff9a94}
+.sg-sub{display:flex;gap:6px}
+.sg-sub .btn{flex:1;justify-content:center;padding-left:4px;padding-right:4px}
+.sg-view{display:flex;flex-direction:column;gap:7px}
+.sg-card{background:#1a110b;border:1px solid #4a3620;border-radius:8px;padding:8px}
+.sg-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.sg-head h4{margin:0;font-size:15px;color:var(--gold)}
+.sg-head select{padding:6px;border-radius:6px;background:#150e09;border:1px solid var(--line);color:var(--gold)}
+.sg-row{background:linear-gradient(#e2bd76,#c89c55);border:1px solid #7a5424;border-radius:9px;padding:7px}
+.sg-player{width:100%;text-align:left;display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:5px 7px;align-items:center;color:#2a1808}
+.sg-avatar{grid-row:1/span 2;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:#3a2718;border:1px solid #7a5424;color:#f2c969;font-weight:900;font-size:16px}
+.sg-player .sg-name{grid-column:2/-1;font-size:14px}
+.sg-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sg-stat{display:flex;flex-direction:column;gap:2px;text-align:center;font-size:12px;font-weight:800;min-width:0}
+.sg-bar{position:relative;display:block;height:16px;border-radius:5px;background:#8a6a3c;overflow:hidden}
+.sg-bar i{position:absolute;left:0;top:0;bottom:0;background:#5d4426}
+.sg-bar em{position:relative;display:block;font-style:normal;font-size:11px;line-height:16px;color:#fff}
+.sg-total{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;background:#241509;border:1px solid #8a6636;border-radius:9px;padding:8px 7px;color:#fff1cf}
+.sg-total > .sg-nick{grid-column:1/-1;font-weight:900;color:var(--gold)}
+.sg-total .sg-bar{background:#4a2a18}
+.sg-total .sg-bar i{background:#9a5a30}
+.sg-detail{margin-top:8px;border-top:1px dashed #4a3620;padding-top:8px}
+.sg-detail,.sg-rows{display:flex;flex-direction:column;gap:6px}
+.sg-fight{display:grid;grid-template-columns:22px auto 12px auto minmax(0,1fr);gap:5px;align-items:center}
+.sg-res{text-align:center;border-radius:4px;padding:1px 0;font-size:12px}
+#adminTabSiegeContent .sg-res.w{background:#12294a}
+#adminTabSiegeContent .sg-res.l{background:#3a1210}
+.sg-team{display:flex;gap:2px}
+.sg-team img{width:32px;height:32px;border-radius:4px;border:1px solid var(--line2);display:block}
+.sg-vs{color:#d9a23a;text-align:center;font-size:11px}
+.sg-info{font-size:10px;color:#a98d63;text-align:right;min-width:0}
+.sg-info div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-def{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.sg-def .sg-team img{width:36px;height:36px}
+.sg-who{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+.sg-who .sg-name{color:var(--gold);font-size:14px}
+.sg-card .sg-def + .sg-def{margin-top:5px}
+.sg-unknown{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:4px;color:#a98d63}
+.sg-detail .sg-fight,.sg-detail .sg-def{color:#f1e3c4;background:#1a110b;border-radius:6px;padding:4px}
+.sg-detail .sg-title{color:#2a1808;margin:2px 0 0}
+.sg-title{font-weight:800;color:var(--gold);font-size:12.5px;margin-bottom:6px}
+.sg-note{font-size:11px;color:#a98d63;margin:0;line-height:1.45}
+.sg-empty{color:#a98d63;text-align:center;padding:18px;font-size:12.5px}
+@media (max-width:420px){ .sg-team img{width:27px;height:27px} .sg-fight{gap:3px} .sg-def .sg-team img{width:32px;height:32px} }
+
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
 .cbtn,#btnCompactOn,.lh-count{display:none}
 html.small-screen:not(.compact) #btnCompactOn{display:inline-flex}
@@ -1087,7 +1140,7 @@ html.compact .cbtn{
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
 }
 html.compact #btnCompactClear{margin-left:auto}
-html.compact #btnCompactExit{flex:0 1 auto;min-width:0;padding:0 8px;font-size:11.5px;font-weight:800;line-height:1.15;color:var(--gold)}
+html.compact #btnCompactExit{width:38px;color:var(--gold)}
 
 /* faixa que diz qual lado é o ataque e qual é a defesa */
 html.compact .app-header-fixed .header-list-head-wrap{padding:0 7px 5px}
@@ -1110,8 +1163,8 @@ html.compact .card .card-tags{flex:1;min-width:0;flex-wrap:nowrap;gap:5px}
 html.compact .card .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 html.compact .card .card-score{gap:5px}
 html.compact .card .card-tags .score{font-size:12px;padding:1px 8px}
-html.compact .card .battle-btn{padding:2px 9px}
-html.compact .card .battle-btn .lbl{display:none}
+html.compact .card .battle-btn{padding:2px 7px;font-size:11px}
+
 html.compact .card.has-note .card-score::before{content:"💬";font-size:12px}
 html.compact .card:not(.open) .ticks-badges-v,
 html.compact .card:not(.open) .team-speed-bar,
@@ -1136,7 +1189,7 @@ html.compact .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:
 html.compact .modal-picker.from-query .grid-head{display:none}
 
 html.compact .q-add,html.compact .empty small{display:none}
-@media (max-width:360px){ html.compact .card .card-tags .score{padding:1px 5px} }
+@media (max-width:360px){ html.compact .card .card-tags .score{padding:1px 5px} html.compact .card .battle-btn{padding:2px 5px;font-size:10px} html.compact .card .card-author{font-size:10px;padding:2px 5px} }
 
 /* ajustes de tela pequena, valem nos dois modos */
 @media (max-width:540px){
@@ -1208,10 +1261,10 @@ html.compact .q-add,html.compact .empty small{display:none}
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
         <span>👑</span><span class="top-adm-label">Membros ADM</span>
       </button>
-      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto">⤡ Modo compacto</button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
+      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto" aria-label="Modo compacto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M10 14l-7 7M20 10h-6V4M14 10l7-7"/></svg></button>
       <button class="btn-lang" id="btnLang" type="button"></button>
     </div>
   </div>
@@ -1236,7 +1289,7 @@ html.compact .q-add,html.compact .empty small{display:none}
         </div>
 
         <button class="cbtn" id="btnCompactClear" type="button" title="Limpar busca" aria-label="Limpar busca">✕</button>
-        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções">⤢ Modo completo</button>
+        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções" aria-label="Modo completo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
     </section>
   </div>
@@ -1632,6 +1685,27 @@ html.compact .q-add,html.compact .empty small{display:none}
         <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" id="btnAdminTabProfiles" style="flex:1; justify-content:center;">
           📋 Perfis na Nuvem
         </button>
+        <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" id="btnAdminTabSiege" style="flex:1; justify-content:center;">
+          ⚔️ Siege
+        </button>
+      </div>
+
+      <!-- ABA 3: SIEGE -->
+      <div id="adminTabSiegeContent" style="display:none; flex-direction:column; gap:10px;">
+        <div class="sg-filters">
+          <select id="sgGuild" aria-label="Guilda"></select>
+          <select id="sgScope" aria-label="Escolher siege"></select>
+        </div>
+        <div class="sg-actions">
+          <button class="btn btn-gold btn-sm" id="sgExport" type="button" title="Baixar a visão atual como imagem (PNG)">⬇ Baixar imagem</button>
+          <button class="btn btn-ghost btn-sm" id="sgRefresh" type="button" title="Recarregar as partidas da nuvem">↺ Atualizar</button>
+        </div>
+        <div class="sg-sub" id="sgSub">
+          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="season">Desempenho</button>
+          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="fights">Partidas</button>
+          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="defenses">Defesas</button>
+        </div>
+        <div class="sg-view" id="sgView"></div>
       </div>
 
       <!-- ABA 1: PERFIS NA NUVEM -->
@@ -5215,8 +5289,12 @@ function switchAdminTab(tab){
 
   if (contentProfiles) contentProfiles.style.display = (tab === 'profiles' ? 'flex' : 'none');
   if (contentMembers) contentMembers.style.display = (tab === 'members' ? 'flex' : 'none');
+  $('#btnAdminTabSiege').classList.toggle('active', tab === 'siege');
+  $('#adminTabSiegeContent').style.display = (tab === 'siege' ? 'flex' : 'none');
 
-  if (tab === 'members'){
+  if (tab === 'siege'){
+    loadSiegeAdmin();
+  } else if (tab === 'members'){
     loadAdminGuildMembersList(targetedAdminGuildSlug);
   } else {
     targetedAdminGuildSlug = '';
@@ -6509,6 +6587,330 @@ $('#btnQClear').addEventListener('click', () => {
   }
 });
 
+/* ---------- painel do administrador: desempenho da siege ---------- */
+const siegeView = { guild:'', scope:'all', view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], name:'', load:0 };
+const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
+
+const sgDay = t => new Date(t).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+const sgHour = t => new Date(t).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+const sgWins = list => list.filter(f => f.result === 'W').length;
+const sgPct = (n, total) => total ? (Math.round(n / total * 1000) / 10).toFixed(1).replace('.0', '') + '%' : '–';
+
+/* uma siege termina quando passam mais de 12 horas sem lutas; a mais recente vem primeiro */
+function splitSieges(fights){
+  const sieges = [];
+  for (const f of [...fights].sort((a, b) => a.at - b.at)){
+    const last = sieges.at(-1);
+    if (last && f.at - last.at(-1).at < 12 * 3600000) last.push(f);
+    else sieges.push([f]);
+  }
+  return sieges.reverse();
+}
+function siegeLabel(list){
+  const rivals = [...new Set(list.map(f => f.oppGuild.trim()).filter(Boolean))];
+  const date = new Date(list[0].at).toLocaleDateString('pt-BR');
+  return rivals.length ? `Siege de ${date} · contra ${rivals.join(', ')}` : `Siege de ${date}`;
+}
+function scopeLabel(){
+  return siegeView.scope === 'all' ? 'Temporada (todas as sieges)' : siegeLabel(siegeView.sieges[+siegeView.scope]);
+}
+/* o título acompanha o que foi escolhido no campo de cima */
+const recordTitle = () => siegeView.scope === 'all' ? 'Desempenho da temporada' : 'Desempenho da siege';
+/* ataques e defesas da seleção */
+function siegeScope(){
+  if (siegeView.scope === 'all') return { attacks: siegeView.attacks, defenses: siegeView.defenses };
+  const chosen = new Set(siegeView.sieges[+siegeView.scope] || []);
+  return { attacks: siegeView.attacks.filter(f => chosen.has(f)), defenses: siegeView.defenses.filter(f => chosen.has(f)) };
+}
+/* um registro por jogador, com ataques, defesas e monstros usados */
+function siegePlayers(){
+  const { attacks, defenses } = siegeScope(), map = new Map();
+  const get = f => {
+    const key = norm(f.player);
+    if (!map.has(key)) map.set(key, { key, name: f.player, attacks: [], defenses: [] });
+    return map.get(key);
+  };
+  attacks.forEach(f => get(f).attacks.push(f));
+  defenses.forEach(f => get(f).defenses.push(f));
+  return [...map.values()].map(p => {
+    const joined = siegeView.sieges.filter(s => s.some(f => f.atk && norm(f.player) === p.key)).length;
+    return { ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses),
+      units: p.attacks.reduce((n, f) => n + f.atk.filter(Boolean).length, 0),
+      unitsMax: SG_UNITS * (siegeView.scope === 'all' ? Math.max(1, joined) : 1) };
+  });
+}
+function siegeRanking(){
+  const value = { attack: p => [p.atkW, p.attacks.length ? p.atkW / p.attacks.length : 0],
+    defense: p => [p.defW, p.defenses.length ? p.defW / p.defenses.length : 0],
+    units: p => [p.units, p.units / p.unitsMax] }[siegeView.sort];
+  return siegePlayers().sort((a, b) => value(b)[0] - value(a)[0] || value(b)[1] - value(a)[1] || a.name.localeCompare(b.name));
+}
+/* defesas de um jogador agrupadas pelo time */
+function siegeTeams(defenses){
+  const map = new Map();
+  for (const f of defenses){
+    const key = f.def.map(String).sort().join('.');
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(f);
+  }
+  return [...map.values()].sort((a, b) => b.length - a.length || sgWins(b) - sgWins(a));
+}
+const sgStats = p => [
+  { icon:'⚔️', title:'Ataques vencidos', n: p.atkW, total: p.attacks.length },
+  { icon:'🛡️', title:'Defesas vencidas', n: p.defW, total: p.defenses.length },
+  { icon:'👹', title:'Monstros usados', n: p.units, total: p.unitsMax },
+];
+
+async function loadSiegeAdmin(){
+  const ticket = ++siegeView.load;
+  const view = $('#sgView');
+  view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
+  try {
+    const guilds = await fetchGuilds();
+    if (!guilds) throw new Error('guildas indisponíveis');
+    if (!guilds[siegeView.guild]) siegeView.guild = guilds[getActiveGuildSlug()] ? getActiveGuildSlug() : Object.keys(guilds)[0];
+    const slug = siegeView.guild;
+    const [room, saved] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), loadGameLinks()]);
+    if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
+    siegeView.name = guilds[slug].name;
+    $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+    const player = nick => ({ player: appNickOf(nick || 'Jogador'), game: String(nick || 'Jogador') });
+    siegeView.attacks = room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
+      .filter(b => b && (b.result === 'W' || b.result === 'L'))
+      .map(b => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
+        oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk: e.atk || [], def: e.def || [] })));
+    // as defesas chegam do plugin: resultado 1 é vitória de quem defendeu
+    siegeView.defenses = Object.values(saved || {})
+      .filter(d => d && Array.isArray(d.def) && (d.result === 1 || d.result === 2) && d.time)
+      .map(d => ({ ...player(d.nick), result: d.result === 1 ? 'W' : 'L', at: d.time * 1000, opp: String(d.opp || ''),
+        oppGuild: String(d.oppGuild || ''), base: Number(d.base) || 0, def: d.def.filter(Boolean).map(id => appMonId(id) || String(id)) }));
+    siegeView.sieges = splitSieges([...siegeView.attacks, ...siegeView.defenses]);
+    if (siegeView.scope !== 'all' && !siegeView.sieges[+siegeView.scope]) siegeView.scope = 'all';
+    $('#sgScope').innerHTML = '<option value="all">Temporada (todas as sieges)</option>'
+      + siegeView.sieges.map((s, i) => `<option value="${i}">${esc(siegeLabel(s))}</option>`).join('');
+    $('#sgScope').value = siegeView.scope;
+    renderSiegeAdmin();
+  } catch (err){
+    console.warn('Erro ao carregar a siege:', err);
+    if (ticket === siegeView.load) view.innerHTML = '<div class="sg-empty">Não foi possível carregar as partidas.</div>';
+  }
+}
+
+function siegeTeamHTML(ids){
+  return `<div class="sg-team">${ids.map(id => {
+    const m = BY_ID.get(String(id));
+    return m ? `<img src="${iconUrl(m)}" alt="${esc(m.name)}" title="${esc(m.name)}" loading="lazy">` : '<span class="sg-unknown">?</span>';
+  }).join('')}</div>`;
+}
+const sgRes = f => `<b class="sg-res ${f.result === 'W' ? 'w' : 'l'}">${f.result}</b>`;
+const sgWhen = f => `${sgDay(f.at)} ${sgHour(f.at)}${f.base ? ' · base ' + f.base : ''}`;
+function siegeFightHTML(f, showPlayer){
+  return `<div class="sg-fight">${sgRes(f)}${siegeTeamHTML(f.atk)}<span class="sg-vs">⚔</span>${siegeTeamHTML(f.def)}
+    <div class="sg-info"><div class="sg-nick">${esc(showPlayer ? f.player : f.opp)}</div><div>${sgWhen(f)}</div></div></div>`;
+}
+function siegeDefenseRows(defenses){
+  return siegeTeams(defenses).map(l => `<div class="sg-def">${siegeTeamHTML(l[0].def)}<span class="sg-note">${l.length} luta${l.length > 1 ? 's' : ''}</span>
+    <span class="sg-score"><b class="w">${sgWins(l)} V</b> <b class="l">${l.length - sgWins(l)} D</b></span></div>`).join('');
+}
+
+function renderSiegeAdmin(){
+  const { attacks, defenses } = siegeScope(), view = $('#sgView');
+  $('#sgExport').disabled = !attacks.length && !defenses.length;
+  $$('#sgSub button').forEach(b => b.classList.toggle('active', b.dataset.v === siegeView.view));
+  if (!attacks.length && !defenses.length){
+    view.innerHTML = '<div class="sg-empty">Nenhuma partida registrada nesta guilda.</div>';
+    return;
+  }
+  const noDefense = defenses.length ? '' : '<p class="sg-note">Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.</p>';
+  if (siegeView.view === 'season'){
+    const ranking = siegeRanking();
+    const totals = ranking.reduce((t, p) => sgStats(p).map((s, i) => ({ ...s, n: s.n + (t[i]?.n || 0), total: s.total + (t[i]?.total || 0) })), []);
+    const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
+    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados']]
+        .map(([v, t]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${noDefense}`
+      + ranking.map(p => {
+        const open = siegeView.open === p.key;
+        return `<div class="sg-row"><button class="sg-player" type="button" data-p="${esc(p.key)}" aria-expanded="${open}">
+            <span class="sg-avatar sg-nick">${esc(p.name.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?')}</span><span class="sg-name sg-nick">${esc(p.name)}</span>
+            ${sgStats(p).map(stat).join('')}
+          </button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
+      }).join('')
+      + `<div class="sg-total"><span class="sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`;
+    $('#sgSort').addEventListener('change', e => { siegeView.sort = e.target.value; renderSiegeAdmin(); });
+    view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+      siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
+      renderSiegeAdmin();
+    }));
+  } else if (siegeView.view === 'fights'){
+    const players = siegePlayers().filter(p => p.attacks.length).sort((a, b) => a.name.localeCompare(b.name));
+    if (!players.some(p => p.key === siegeView.player)) siegeView.player = '';
+    const shown = attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result));
+    view.innerHTML = `<div class="sg-filters">
+        <select id="sgPlayer" aria-label="Jogador"><option value="">Todos os jogadores</option>${players.map(p => `<option class="sg-nick" value="${esc(p.key)}"${p.key === siegeView.player ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+        <select id="sgResult" aria-label="Resultado">${[['', 'Vitórias e derrotas'], ['W', 'Só vitórias'], ['L', 'Só derrotas']].map(([v, t]) => `<option value="${v}"${v === siegeView.result ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      </div><div class="sg-card sg-rows">${shown.length ? [...shown].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, true)).join('') : '<div class="sg-empty">Nenhuma luta com esse filtro.</div>'}</div>`;
+    $('#sgPlayer').addEventListener('change', e => { siegeView.player = e.target.value; renderSiegeAdmin(); });
+    $('#sgResult').addEventListener('change', e => { siegeView.result = e.target.value; renderSiegeAdmin(); });
+  } else {
+    const players = siegePlayers().filter(p => p.defenses.length).sort((a, b) => b.defW - a.defW || a.name.localeCompare(b.name));
+    view.innerHTML = noDefense + players.map(p => `<div class="sg-card"><div class="sg-who"><span class="sg-name sg-nick">${esc(p.name)}</span><span><b class="w">${p.defW} V</b> <b class="l">${p.defenses.length - p.defW} D</b> · ${sgPct(p.defW, p.defenses.length)}</span></div>${siegeDefenseRows(p.defenses)}</div>`).join('');
+  }
+}
+
+/* ---------- imagem para compartilhar ---------- */
+/* o endereço com ?img evita pegar do cache uma cópia que o navegador não deixa desenhar */
+function sgImage(id){
+  const m = BY_ID.get(String(id));
+  if (!m) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const img = new Image();
+    const done = value => { clearTimeout(timer); resolve(value); };
+    const timer = setTimeout(() => done(null), 6000);
+    img.crossOrigin = 'anonymous';
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.src = iconUrl(m) + '?img=1';
+  });
+}
+
+const sgCount = (tr, n, word) => `${n} ${tr(n === 1 ? word : word + 's')}`;
+
+/* desenha a visão atual em um canvas de 1000 px de largura */
+async function siegeCanvas(){
+  const tr = window.siegeTranslate || (x => x);
+  const { attacks, defenses } = siegeScope();
+  const W = 1000, PAD = 24, HEAD = 120;
+  const players = siegeView.view === 'defenses' ? siegePlayers().filter(p => p.defenses.length).sort((a, b) => b.defW - a.defW || a.name.localeCompare(b.name)) : [];
+  const fights = siegeView.view === 'fights'
+    ? attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result)).sort((a, b) => b.at - a.at).slice(0, 150) : [];
+  const ranking = siegeView.view === 'season' ? siegeRanking() : [];
+  const body = siegeView.view === 'season' ? ranking.length * 92 + 110
+    : siegeView.view === 'fights' ? fights.length * 66 : players.reduce((n, p) => n + 56 + siegeTeams(p.defenses).length * 66 + 12, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = HEAD + Math.max(body, 60) + PAD;
+  const c = canvas.getContext('2d');
+  const images = new Map();
+  const ids = new Set([...fights.flatMap(f => [...f.atk, ...f.def]), ...players.flatMap(p => p.defenses.flatMap(f => f.def))].map(String));
+  await Promise.all([...ids].map(async id => images.set(id, await sgImage(id))));
+
+  const box = (x, y, w, h, r, fill, stroke) => {
+    c.beginPath();
+    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    if (fill){ c.fillStyle = fill; c.fill(); }
+    if (stroke){ c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); }
+  };
+  const text = (value, x, y, size, color, align = 'left', max) => {
+    c.font = `bold ${size}px "Trebuchet MS", Arial, sans-serif`;
+    c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle';
+    let s = String(value);
+    if (max) while (s.length > 1 && c.measureText(s).width > max) s = s.slice(0, -2) + '…';
+    c.fillText(s, x, y);
+    return c.measureText(s).width;
+  };
+  const gradient = (y, h, a, b) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+  const team = (ids, x, y, size) => ids.forEach((id, i) => {
+    const img = images.get(String(id)), px = x + i * (size + 4);
+    box(px, y, size, size, 6, '#100b07');
+    if (img) c.drawImage(img, px, y, size, size);
+    else text(BY_ID.get(String(id))?.name || '?', px + size / 2, y + size / 2, 11, '#dec08a', 'center', size - 4);
+    box(px, y, size, size, 6, null, '#8a6636');
+  });
+  const result = (f, x, y) => { box(x, y, 40, 34, 6, f.result === 'W' ? '#12294a' : '#3a1210'); text(f.result, x + 20, y + 18, 20, f.result === 'W' ? '#8cc8ff' : '#ff9a94', 'center'); };
+
+  c.fillStyle = gradient(0, canvas.height, '#2c1e14', '#120c08');
+  c.fillRect(0, 0, W, canvas.height);
+  const title = { season: recordTitle(), fights: 'Partidas', defenses: 'Defesas' }[siegeView.view];
+  text(`${tr(title)} · ${siegeView.name}`, W / 2, 42, 34, '#f2c969', 'center', W - 40);
+  text(tr(scopeLabel()), W / 2, 84, 20, '#d5c2a3', 'center', W - 40);
+  let y = HEAD;
+
+  const stat = (s, x, top, dark) => {
+    text(`${s.icon} ${s.n} / ${s.total}`, x + 90, top + 24, 22, dark ? '#fff1cf' : '#3a2410', 'center');
+    box(x, top + 44, 180, 26, 8, dark ? '#4a2a18' : '#8a6a3c');
+    if (s.total && s.n) box(x, top + 44, Math.max(16, 180 * s.n / s.total), 26, 8, dark ? '#9a5a30' : '#5d4426');
+    text(sgPct(s.n, s.total), x + 90, top + 58, 17, '#ffffff', 'center');
+  };
+  if (siegeView.view === 'season'){
+    ranking.forEach((p, i) => {
+      box(PAD, y, W - PAD * 2, 82, 12, gradient(y, 82, '#e2bd76', '#c89c55'), '#7a5424');
+      text(i + 1, PAD + 28, y + 42, 22, '#3a2410', 'center');
+      box(PAD + 52, y + 13, 56, 56, 10, '#3a2718', '#7a5424');
+      text(p.name.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?', PAD + 80, y + 43, 28, '#f2c969', 'center');
+      text(p.name, PAD + 124, y + 42, 25, '#2a1808', 'left', 220);
+      sgStats(p).forEach((s, k) => stat(s, 390 + k * 196, y + 4, false));
+      y += 92;
+    });
+    const totals = ranking.reduce((t, p) => sgStats(p).map((s, k) => ({ ...s, n: s.n + (t[k]?.n || 0), total: s.total + (t[k]?.total || 0) })), []);
+    box(PAD, y + 6, W - PAD * 2, 90, 12, '#241509', '#8a6636');
+    text('🏆', PAD + 40, y + 52, 32, '#f2c969', 'center');
+    text(siegeView.name, PAD + 80, y + 52, 26, '#f1e3c4', 'left', 260);
+    totals.forEach((s, k) => stat(s, 390 + k * 196, y + 12, true));
+  } else if (siegeView.view === 'fights'){
+    for (const f of fights){
+      box(PAD, y, W - PAD * 2, 60, 8, '#1a110b', '#4a3620');
+      result(f, PAD + 12, y + 13);
+      team(f.atk, PAD + 68, y + 6, 48);
+      text('⚔', PAD + 246, y + 31, 20, '#d9a23a', 'center');
+      team(f.def, PAD + 268, y + 6, 48);
+      text(f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
+      text(`${tr('contra ' + f.opp)}`, PAD + 460, y + 43, 15, '#a98d63', 'left', 250);
+      text(sgWhen(f), W - PAD - 14, y + 31, 17, '#a98d63', 'right');
+      y += 66;
+    }
+  } else {
+    if (!defenses.length) text(tr('Nenhuma partida registrada nesta guilda.'), W / 2, y + 30, 20, '#a98d63', 'center');
+    for (const p of players){
+      const teams = siegeTeams(p.defenses), h = 56 + teams.length * 66;
+      box(PAD, y, W - PAD * 2, h, 10, '#1a110b', '#7a5424');
+      text(p.name, PAD + 16, y + 29, 25, '#f2c969', 'left', 500);
+      text(`${sgCount(tr, p.defW, 'vitória')} · ${sgCount(tr, p.defenses.length - p.defW, 'derrota')} · ${sgPct(p.defW, p.defenses.length)}`, W - PAD - 16, y + 29, 20, '#f1e3c4', 'right');
+      teams.forEach((l, i) => {
+        const top = y + 56 + i * 66;
+        team(l[0].def, PAD + 16, top, 56);
+        text(tr(`${l.length} luta${l.length > 1 ? 's' : ''}`), PAD + 220, top + 29, 18, '#a98d63');
+        text(sgCount(tr, sgWins(l), 'vitória'), W - PAD - 190, top + 29, 20, '#8cc8ff', 'right');
+        text(sgCount(tr, l.length - sgWins(l), 'derrota'), W - PAD - 16, top + 29, 20, '#ff9a94', 'right');
+      });
+      y += h + 12;
+    }
+  }
+  return canvas;
+}
+
+async function downloadSiegeImage(){
+  const button = $('#sgExport');
+  button.disabled = true;
+  try {
+    const canvas = await siegeCanvas();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('imagem vazia');
+    const day = siegeView.scope === 'all' ? 'temporada' : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const kind = { season:'desempenho', fights:'partidas', defenses:'defesas' }[siegeView.view];
+    a.download = `siege-${siegeView.guild}-${kind}-${day}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(`✔ Imagem baixada (${a.download})`);
+  } catch (err){
+    console.warn('Erro ao gerar a imagem:', err);
+    toast('✕ Não foi possível gerar a imagem');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#btnAdminTabSiege').addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('siege'); });
+$('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'all', open:'' }); loadSiegeAdmin(); });
+$('#sgScope').addEventListener('change', e => { Object.assign(siegeView, { scope: e.target.value, open:'' }); renderSiegeAdmin(); });
+$('#sgRefresh').addEventListener('click', loadSiegeAdmin);
+$('#sgExport').addEventListener('click', downloadSiegeImage);
+$$('#sgSub button').forEach(b => b.addEventListener('click', () => { siegeView.view = b.dataset.v; renderSiegeAdmin(); }));
+
 /* ---------- init ---------- */
 const initGuildSlug = getActiveGuildSlug();
 const curInit = (roomName() || '').toLowerCase();
@@ -6638,7 +7040,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Painel do Administrador: Ver membros das guildas e perfis','Admin panel: view guild members and profiles'],
     ['Membros ADM','Admin members'],
     ['Voltar ao modo compacto','Back to compact mode'],
-    ['⤡ Modo compacto','⤡ Compact mode'],
+    ['Modo compacto','Compact mode'],
     ['Registrar novo counter','Add a new counter'],
     ['Novo counter','New counter'],
     ['🔍 Buscar counter','🔍 Find counter'],
@@ -6647,7 +7049,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Escolha até 3 monstros da defesa inimiga','Pick up to 3 monsters from the enemy defense'],
     ['Limpar busca','Clear search'],
     ['Sair do modo compacto: perfil, filtro, novo counter e demais opções','Leave compact mode: profile, filter, new counter and other options'],
-    ['⤢ Modo completo','⤢ Full mode'],
+    ['Modo completo','Full mode'],
     ['⚔️ ATAQUE','⚔️ OFFENSE'],
     ['🛡️ DEFESA','🛡️ DEFENSE'],
     ['Adicionar monstro','Add monster'],
@@ -7078,6 +7480,32 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['✕ Guildas não podem ser renomeadas.','✕ Guilds cannot be renamed.'],
     ['• {x} contra {x}','• {0} vs {1}'],
 
+    // painel do administrador: siege
+    ['Escolher siege','Choose siege'],
+    ['Baixar a visão atual como imagem (PNG)','Download the current view as an image (PNG)'],
+    ['⬇ Baixar imagem','⬇ Download image'],
+    ['Recarregar as partidas da nuvem','Reload battles'],
+    ['Temporada','Season'], ['Partidas','Battles'], ['Defesas','Defenses'], ['Ataques','Attacks'],
+    ['Desempenho da temporada','Season record'], ['Desempenho','Performance'], ['Desempenho da siege','Siege record'],
+    ['Temporada (todas as sieges)','Season (all sieges)'],
+    ['Ordenar por','Sort by'],
+    ['Ataques vencidos','Successful attacks'], ['Defesas vencidas','Successful defenses'], ['Monstros usados','Monsters used'],
+    ['Carregando partidas...','Loading battles...'],
+    ['Não foi possível carregar as partidas.','Could not load the battles.'],
+    ['Nenhuma partida registrada nesta guilda.','No battles recorded for this guild.'],
+    ['Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.','No defenses in this selection yet: update the SWEX plugin and open the defense log in game.'],
+    ['Siege de {x} · contra {x}','Siege of {0} · vs {1}'],
+    ['Siege de {x}','Siege of {0}'],
+    ['vitórias','wins'], ['derrotas','losses'], ['vitória','win'], ['derrota','loss'],
+    ['{n} V','{0} W'], ['{n} D','{0} L'],
+    ['{n} luta{s}','{0} fight{1}'],
+    ['Resultado','Result'],
+    ['Todos os jogadores','All players'],
+    ['Vitórias e derrotas','Wins and losses'], ['Só vitórias','Wins only'], ['Só derrotas','Losses only'],
+    ['Nenhuma luta com esse filtro.','No fight matches this filter.'],
+    ['✔ Imagem baixada ({x})','✔ Image downloaded ({0})'],
+    ['✕ Não foi possível gerar a imagem','✕ Could not create the image'],
+
     // backup, limpeza, instalação
     ['Nada para exportar nesta sala','Nothing to export in this profile'],
     ['✔ Arquivo exportado ({x})','✔ File exported ({0})'],
@@ -7155,7 +7583,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
   const translate = text => String(text).split('\n').map(line).join('\n');
 
   // texto escrito por usuários ou nomes de monstros: fica como está
-  const SKIP = 'script,style,textarea,.card-note,.mini-label,.mon-name,.slot-name,.mon-alt,#btnLang';
+  const SKIP = 'script,style,textarea,.card-note,.mini-label,.mon-name,.slot-name,.mon-alt,.sg-nick,#btnLang';
   const ATTRS = ['title', 'placeholder', 'aria-label'];
 
   function textNode(node){
