@@ -6747,7 +6747,7 @@ function siegeUnits(siege){
     if (f.atk) players.get(key).used += f.atk.filter(Boolean).length;
   }
   for (const m of match?.players || []){
-    const name = appNickOf(m.nick), key = norm(name);
+    const name = String(m.nick || 'Jogador'), key = norm(name);
     players.set(key, { name, used: Number(m.used) || 0 }); // o número do jogo é o exato
   }
   const last = [...siegeView.matches].sort((a, b) => b.start - a.start)[0];
@@ -6839,16 +6839,16 @@ async function loadSiegeAdmin(silent = false){
     const slug = siegeView.guild;
     // a fila é lida antes do histórico: uma luta que mude de um para o outro nesse meio não some
     const queued = await readCloud(`_inbox/${slug}`).catch(() => null);
-    const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'), loadGameLinks()]);
+    const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons')]);
     const pending = await pendingAttacks(queued, room);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
-    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, gameLinks]);
+    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons]);
     if (silent && (signature === siegeView.signature || siegeBusy())) return;
     siegeView.signature = signature;
     const scroller = $('#adminTabSiegeContent').closest('.modal-body'), top = scroller.scrollTop;
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
-    const player = nick => ({ player: appNickOf(nick || 'Jogador'), game: String(nick || 'Jogador') });
+    const player = nick => ({ player: String(nick || 'Jogador') }); // na siege vale o nome do jogo
     const attack = (b, atk, def) => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
       oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def });
     siegeView.attacks = [
