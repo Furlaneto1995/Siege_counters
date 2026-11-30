@@ -1085,6 +1085,46 @@ button, select, input, .slot, .mon {
   .modal-picker.from-query .modal-tools input{width:100%;font-size:16px;padding:8px 10px}
   .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:0 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .modal-picker.from-query .grid-head{display:none}
+
+  /* escolha de monstro no cadastro: tela inteira, filtros em uma linha cada */
+  .modal-picker:not(.from-query){padding:0;place-items:stretch}
+  .modal-picker:not(.from-query) .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
+  .modal-picker:not(.from-query) .modal-head{padding:4px 7px}
+  .modal-picker:not(.from-query) .modal-head h3{font-size:13.5px}
+  .modal-picker:not(.from-query) .modal-tools{padding:6px 7px;gap:5px}
+  .modal-picker:not(.from-query) .modal-tools input{font-size:16px;padding:7px 10px}
+  .modal-picker:not(.from-query) .elem-filters{flex-wrap:nowrap;gap:4px;overflow-x:auto}
+  .modal-picker:not(.from-query) .star-btn,
+  .modal-picker:not(.from-query) .elem-btn{flex:1 0 auto;padding:3px 8px;font-size:11.5px}
+  .modal-picker:not(.from-query) .elem-btn:not([data-el="all"]){font-size:0;height:27px}
+  .modal-picker:not(.from-query) .elem-btn .orb{margin:0}
+  .modal-picker:not(.from-query) .grid{min-height:0;padding:6px 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .modal-picker:not(.from-query) .modal-foot{display:none}
+
+  /* copiar counter: os dois times dividem a largura sem se sobrepor */
+  .preview-team{flex:1 1 0;min-width:0}
+  .preview-team .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:48px}
+  .preview-team .mini{width:100%;height:auto;aspect-ratio:1}
+  .preview-team .ticks-badges-v{display:none}
+
+  /* histórico: data embaixo do nome, para o texto usar a largura */
+  #battleModal{padding:8px}
+  .battle-row{grid-template-columns:18px minmax(0,1fr) 28px;gap:2px 8px}
+  .battle-row b{grid-column:1;grid-row:1/span 2}
+  .battle-row span{grid-column:2;grid-row:1}
+  .battle-row time{grid-column:2;grid-row:2}
+  .battle-row .del,.battle-row i{grid-column:3;grid-row:1/span 2}
+
+  /* painel do administrador: tela inteira, título curto e uma só rolagem */
+  #adminModal{padding:0}
+  #adminModal .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
+  #adminModal .modal-head{padding:5px 8px}
+  #adminModal .modal-head > div:first-child > span,
+  #adminModal .modal-head > div:first-child > div > span{display:none}
+  #adminModal .modal-head h3{font-size:14px!important}
+  #adminModal .modal-body{flex:1;min-height:0;padding:8px}
+  #adminModal .modal-body > *{flex-shrink:0}
+  #adminModal .admin-profiles-list{max-height:none!important;overflow:visible}
 }
 </style>
 </head>
@@ -2705,10 +2745,10 @@ function openCopyToTargetModal(entry){
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         ${entry.author ? `<span style="font-size:11px; color:#c8a878;">👤 ${esc(entry.author)}</span>` : ''}
       </div>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-        <div style="display:flex; gap:3px;">${(entry.atk||[]).map(miniHTML).join('')}</div>
+      <div class="preview-teams" style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <div class="preview-team" style="display:flex; gap:3px;">${(entry.atk||[]).map(miniHTML).join('')}</div>
         <span style="color:#d49b43; font-weight:800; font-size:13px;">VS</span>
-        <div style="display:flex; gap:3px;">${(entry.def||[]).map(miniHTML).join('')}</div>
+        <div class="preview-team" style="display:flex; gap:3px;">${(entry.def||[]).map(miniHTML).join('')}</div>
       </div>
       ${entry.note ? `<div style="font-size:11.5px; color:#c8a878; font-style:italic; margin-top:6px;">💬 ${esc(entry.note)}</div>` : ''}
     `;
