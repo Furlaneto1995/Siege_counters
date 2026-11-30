@@ -33,10 +33,14 @@
 html,body{margin:0;background:#0a0806;color:var(--cream);
   font-family:"Trebuchet MS",Arial,sans-serif;-webkit-text-size-adjust:100%}
 body{
+  background:transparent; min-height:100vh; padding-bottom:48px;
+}
+/* fundo em uma camada fixa própria: background-attachment:fixed repinta a tela a cada rolagem no celular */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     radial-gradient(1100px 620px at 50% -12%, #3a2718 0%, transparent 62%),
     linear-gradient(180deg,#120c08 0%,#0a0806 100%);
-  background-attachment:fixed; min-height:100vh; padding-bottom:48px;
 }
 button,input,select{font:inherit}
 button{color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;font:inherit}
@@ -936,12 +940,30 @@ h1,h2,h3{margin:0}
 /* ===== Otimizações de Fluidez & 60fps ===== */
 .mon, .card, .slot {
   contain: layout style paint;
-  content-visibility: auto;
-  contain-intrinsic-size: 0 70px;
 }
-.modal-box, .topbar {
+/* só adia o desenho de listas longas; a altura reservada precisa ser próxima da real,
+   senão a página muda de tamanho durante a rolagem ("auto" guarda a medida já vista) */
+.mon {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 70px;
+}
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 130px;
+}
+@media (max-width:860px){
+  .card { contain-intrinsic-size: auto 200px; }
+}
+.modal-box {
   will-change: transform, opacity;
   transform: translateZ(0);
+}
+/* telas de toque: sem efeitos de mouse (ficam "presos" ao rolar) e menos sombras para pintar */
+@media (hover:none){
+  .card:hover{transform:none}
+  .mon:hover{transform:none;box-shadow:none}
+  .app-header-fixed{box-shadow:0 3px 8px rgba(0,0,0,.7)}
+  .mini .mini-el, .slot .slot-el, .mon .mon-el, .lead-crown{filter:none}
 }
 button, select, input, .slot, .mon {
   touch-action: manipulation;
@@ -949,9 +971,6 @@ button, select, input, .slot, .mon {
 }
 .grid {
   contain: layout style paint;
-}
-img {
-  content-visibility: auto;
 }
 .guild-unlocked-card {
   background: rgba(20,12,7,.85);
