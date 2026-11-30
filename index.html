@@ -3472,15 +3472,40 @@ async function applyImport(plan, all, newMembers){
 /* ---------- recebimento direto do plugin do SWEX ---------- */
 let inboxBusy = false;
 
-/* só o administrador importa; roda sozinho para a guilda que está aberta */
+/* guilda que este aparelho registra: a que o administrador está vendo, ou a conectada */
+function inboxGuild(guilds){
+  if (isAdminAuthorized() && guilds[roomPath()]) return roomPath();
+  const own = getActiveGuildSlug();
+  return guilds[own] ? own : '';
+}
+
+/* com vários aparelhos abertos, só um registra a fila por vez: dois juntos poderiam criar
+   counters ao mesmo tempo e um gravar por cima do outro. A gravação condicional (if-match)
+   garante um dono só; a trava de um aparelho fechado no meio vence em 2 minutos. */
+const inboxLockUrl = path => `${dbUrl()}/rooms/_inbox_lock/${path}.json`;
+async function lockInbox(path){
+  const res = await fetch(inboxLockUrl(path), { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } });
+  if (!res.ok) return false;
+  const tag = res.headers.get('ETag'), lock = await res.json();
+  if (lock && Math.abs(Date.now() - lock.at) < 120000) return false;
+  const put = await fetch(inboxLockUrl(path), { method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...(tag && { 'if-match': tag }) }, body: JSON.stringify({ at: Date.now() }) });
+  return put.ok;
+}
+
+/* qualquer membro conectado à guilda registra as lutas; roda sozinho com o app na tela */
 async function processInbox(){
-  if (inboxBusy || !isAdminAuthorized() || !$('#regModal').hidden) return;
-  const path = roomPath(), room = roomName();
-  if (!path) return;
+  if (inboxBusy || document.visibilityState !== 'visible' || !$('#regModal').hidden) return;
   inboxBusy = true;
+  let locked = '';
   try {
     const guilds = await fetchGuilds();
-    if (!guilds || !guilds[path]) return;
+    const path = guilds ? inboxGuild(guilds) : '';
+    if (!path) return;
+    const room = roomPath(guilds[path].name) === path ? guilds[path].name : path;
+    if (!(await readCloud(`_inbox/${path}`)) || !(await lockInbox(path))) return;
+    locked = path;
+    // lida de novo já com a trava: outro aparelho pode ter acabado de registrar
     const inbox = await readCloud(`_inbox/${path}`);
     const items = Object.entries(inbox || {}).filter(x => x[1]);
     if (!items.length) return;
@@ -3495,7 +3520,6 @@ async function processInbox(){
     const all = [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
     if (all.length){
       plan.members = await planMembers(path, all);
-      if (roomPath() !== path) return;
       const { count, failed, missed } = await applyImport(plan, all, plan.members.auto);
       if (failed) return; // tenta de novo na próxima vez
       await loadBattles();
@@ -3504,12 +3528,13 @@ async function processInbox(){
       toast(`📥 ${count} luta(s) recebida(s) do SWEX${people}`);
       refreshSiegeAdmin();
     }
-    for (const [key] of known){
-      await fetch(`${dbUrl()}/rooms/_inbox/${path}/${key}.json`, { method: 'DELETE' });
-    }
+    // apaga da fila de uma vez só o que foi tratado
+    await fetch(`${dbUrl()}/rooms/_inbox/${path}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(known.map(([key]) => [key, null]))) });
   } catch (err){
     console.warn('Erro ao receber lutas do SWEX:', err);
   } finally {
+    if (locked) await fetch(inboxLockUrl(locked), { method: 'DELETE' }).catch(() => {});
     inboxBusy = false;
   }
 }
@@ -6703,7 +6728,7 @@ $('#btnQClear').addEventListener('click', () => {
 });
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
-const siegeView = { guild:'', scope:'', seasons:[], view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], name:'', load:0 };
+const siegeView = { guild:'', scope:'', seasons:[], view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], roster:null, name:'', load:0 };
 const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
 // contribuição do jogo: pontos por ataque vencido e por defesa vencida (conferido com os históricos)
 const SG_ATK_POINTS = 15, SG_DEF_POINTS = 5;
@@ -6751,8 +6776,22 @@ function scopeLabel(){
 const recordTitle = () => isSeasonScope() ? 'Desempenho da temporada' : 'Desempenho da siege';
 /* ataques e defesas da seleção */
 function siegeScope(){
-  const chosen = new Set(chosenSieges().flat());
-  return { attacks: siegeView.attacks.filter(f => chosen.has(f)), defenses: siegeView.defenses.filter(f => chosen.has(f)) };
+  const chosen = new Set(chosenSieges().flat()), gone = leftGuild();
+  const keep = f => chosen.has(f) && !gone.has(norm(f.player));
+  return { attacks: siegeView.attacks.filter(keep), defenses: siegeView.defenses.filter(keep) };
+}
+/* quem saiu da guilda não entra na temporada atual, como no jogo; cada siege continua completa.
+   Quem lutou depois da última lista de membros fica: pode ter acabado de entrar. */
+function leftGuild(){
+  const current = siegeView.seasons[0]?.number || 0, roster = siegeView.roster;
+  if (!roster || siegeView.scope !== `season:${current}`) return new Set();
+  const seen = new Map(); // jogador → última vez em que aparece
+  const see = (nick, at) => { const key = norm(nick); seen.set(key, Math.max(seen.get(key) || 0, at)); };
+  for (const siege of chosenSieges()){
+    siege.forEach(f => see(f.player, f.at));
+    (matchOf(siege)?.players || []).forEach(m => see(String(m.nick || 'Jogador'), matchOf(siege).start * 1000));
+  }
+  return new Set([...seen].filter(([key, at]) => !roster.names.has(key) && at < roster.updated).map(([key]) => key));
 }
 const chosenSieges = () => isSeasonScope()
   ? siegeView.sieges.filter(s => seasonOf(s[0].at) === +siegeView.scope.slice(7))
@@ -6778,7 +6817,16 @@ function siegeUnits(siege){
   const last = [...siegeView.matches].sort((a, b) => b.start - a.start)[0];
   const members = match?.members || Math.max(last?.members || 0, players.size);
   const used = match ? match.units : [...players.values()].reduce((n, p) => n + p.used, 0);
-  return { players, used, max: SG_UNITS * members };
+  // os totais da partida incluem quem saiu depois: desconta a vaga e os monstros dele
+  let left = 0, leftUsed = 0;
+  for (const key of leftGuild()){
+    const p = players.get(key);
+    if (!p) continue;
+    left++;
+    leftUsed += p.used;
+    players.delete(key);
+  }
+  return { players, used: used - leftUsed, max: SG_UNITS * (members - left) };
 }
 /* um registro por jogador, com ataques, defesas e monstros usados */
 function siegePlayers(){
@@ -6831,7 +6879,7 @@ const sgStats = p => [
   { icon:'👹', title:'Monstros usados', n: p.units, total: p.unitsMax },
 ];
 
-/* ataques que o plugin já enviou e o app do administrador ainda não passou para o placar.
+/* ataques que o plugin já enviou e nenhum aparelho passou ainda para o placar.
    Entram só nesta tela, sem repetir os registrados; nada é gravado. */
 async function pendingAttacks(queued, room){
   const items = Object.values(queued || {}).filter(Boolean);
@@ -6864,10 +6912,11 @@ async function loadSiegeAdmin(silent = false){
     const slug = siegeView.guild;
     // a fila é lida antes do histórico: uma luta que mude de um para o outro nesse meio não some
     const queued = await readCloud(`_inbox/${slug}`).catch(() => null);
-    const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons')]);
+    const [room, saved, matches, seasons, roster] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'),
+      readCloud(`_guild_roster/${slug}`).catch(() => null)]);
     const pending = await pendingAttacks(queued, room);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
-    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons]);
+    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, roster]);
     if (silent && (signature === siegeView.signature || siegeBusy())) return;
     siegeView.signature = signature;
     const scroller = $('#adminTabSiegeContent').closest('.modal-body'), top = scroller.scrollTop;
@@ -6888,6 +6937,8 @@ async function loadSiegeAdmin(silent = false){
       .map(d => ({ ...player(d.nick), result: d.result === 1 ? 'W' : 'L', at: d.time * 1000, opp: String(d.opp || ''),
         oppGuild: String(d.oppGuild || ''), base: Number(d.base) || 0, def: d.def.filter(Boolean).map(id => appMonId(id) || String(id)) }));
     siegeView.matches = Object.values(matches || {}).filter(m => m && m.start && m.members > 0);
+    const names = Object.values(roster?.players || {}).filter(p => p?.nick).map(p => norm(p.nick));
+    siegeView.roster = names.length ? { names: new Set(names), updated: Number(roster.updated) || 0 } : null;
     siegeView.sieges = splitSieges([...siegeView.attacks, ...siegeView.defenses]);
     siegeView.seasons = Object.values(seasons || {}).filter(s => s && s.number > 0 && s.begin > 0).sort((a, b) => b.begin - a.begin);
     const numbers = seasonNumbers();
