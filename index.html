@@ -3204,7 +3204,9 @@ const matchupKey = (atk, def) => [atk, def].map(t => t.map(baseMonId).sort((a, b
 
 /* A mesma luta pode vir em arquivos diferentes (outro dia, outro formato). É repetida
    quando tem o mesmo número de replay, ou quando o mesmo jogador usou o mesmo time contra
-   a mesma defesa e o mesmo adversário com até 2 minutos de diferença. */
+   a mesma defesa e o mesmo adversário, com o mesmo resultado e até 10 segundos de
+   diferença (entre o histórico e o replay do jogo são no máximo 2). Uma nova tentativa
+   logo depois de uma derrota é outra luta. */
 function createBattleIndex(){
   const rids = new Set(), prints = new Map();
   const print = (matchup, r) => [matchup, norm(r.nick || ''), norm(r.opp || '')].join('|');
@@ -3213,13 +3215,13 @@ function createBattleIndex(){
       if (r.rid && rids.has(r.rid)) return true;
       return (prints.get(print(matchup, r)) || []).some(old =>
         // dois números de replay diferentes são sempre duas lutas
-        !(r.rid && old.rid && r.rid !== old.rid) && Math.abs(old.at - r.at) <= 120000);
+        !(r.rid && old.rid && r.rid !== old.rid) && old.result === r.result && Math.abs(old.at - r.at) <= 10000);
     },
     add(matchup, r){
       if (r.rid) rids.add(r.rid);
       const key = print(matchup, r);
       if (!prints.has(key)) prints.set(key, []);
-      prints.get(key).push({ at: r.at, rid: r.rid });
+      prints.get(key).push({ at: r.at, rid: r.rid, result: r.result });
     },
   };
 }
