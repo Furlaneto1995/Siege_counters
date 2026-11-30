@@ -1703,7 +1703,6 @@ html.compact .q-add,html.compact .empty small{display:none}
         <div class="sg-sub" id="sgSub">
           <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="season">Desempenho</button>
           <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="fights">Partidas</button>
-          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="defenses">Defesas</button>
         </div>
         <div class="sg-view" id="sgView"></div>
       </div>
@@ -6588,7 +6587,7 @@ $('#btnQClear').addEventListener('click', () => {
 });
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
-const siegeView = { guild:'', scope:'all', view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], name:'', load:0 };
+const siegeView = { guild:'', scope:'all', view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], name:'', load:0 };
 const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
 
 const sgDay = t => new Date(t).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
@@ -6622,22 +6621,55 @@ function siegeScope(){
   const chosen = new Set(siegeView.sieges[+siegeView.scope] || []);
   return { attacks: siegeView.attacks.filter(f => chosen.has(f)), defenses: siegeView.defenses.filter(f => chosen.has(f)) };
 }
+const chosenSieges = () => siegeView.scope === 'all' ? siegeView.sieges : [siegeView.sieges[+siegeView.scope] || []];
+/* dados que o jogo informa sobre a partida em que estas lutas aconteceram */
+function matchOf(siege){
+  return siegeView.matches.find(m => siege.some(f => f.at >= m.start * 1000 - 3600000
+    && f.at <= Math.max(m.finish, m.start + 36 * 3600) * 1000 + 3600000));
+}
+/* monstros usados em uma siege, por jogador e no total da guilda. Cada jogador da partida
+   pode usar 30; sem os dados da partida, vale a última quantidade de jogadores conhecida. */
+function siegeUnits(siege){
+  const match = matchOf(siege), players = new Map();
+  for (const f of siege){
+    const key = norm(f.player);
+    if (!players.has(key)) players.set(key, { name: f.player, used: 0 });
+    if (f.atk) players.get(key).used += f.atk.filter(Boolean).length;
+  }
+  for (const m of match?.players || []){
+    const name = appNickOf(m.nick), key = norm(name);
+    players.set(key, { name, used: Number(m.used) || 0 }); // o número do jogo é o exato
+  }
+  const last = [...siegeView.matches].sort((a, b) => b.start - a.start)[0];
+  const members = match?.members || Math.max(last?.members || 0, players.size);
+  const used = match ? match.units : [...players.values()].reduce((n, p) => n + p.used, 0);
+  return { players, used, max: SG_UNITS * members };
+}
 /* um registro por jogador, com ataques, defesas e monstros usados */
 function siegePlayers(){
   const { attacks, defenses } = siegeScope(), map = new Map();
-  const get = f => {
-    const key = norm(f.player);
-    if (!map.has(key)) map.set(key, { key, name: f.player, attacks: [], defenses: [] });
+  const get = (key, name) => {
+    if (!map.has(key)) map.set(key, { key, name, attacks: [], defenses: [], units: 0, unitsMax: 0 });
     return map.get(key);
   };
-  attacks.forEach(f => get(f).attacks.push(f));
-  defenses.forEach(f => get(f).defenses.push(f));
-  return [...map.values()].map(p => {
-    const joined = siegeView.sieges.filter(s => s.some(f => f.atk && norm(f.player) === p.key)).length;
-    return { ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses),
-      units: p.attacks.reduce((n, f) => n + f.atk.filter(Boolean).length, 0),
-      unitsMax: SG_UNITS * (siegeView.scope === 'all' ? Math.max(1, joined) : 1) };
-  });
+  attacks.forEach(f => get(norm(f.player), f.player).attacks.push(f));
+  defenses.forEach(f => get(norm(f.player), f.player).defenses.push(f));
+  // entram também os jogadores da partida que ainda não lutaram
+  for (const siege of chosenSieges()){
+    for (const [key, p] of siegeUnits(siege).players){
+      const row = get(key, p.name);
+      row.units += p.used;
+      row.unitsMax += SG_UNITS;
+    }
+  }
+  return [...map.values()].map(p => ({ ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses), unitsMax: p.unitsMax || SG_UNITS }));
+}
+/* totais da guilda, como no rodapé do jogo */
+function siegeTotals(){
+  const { attacks, defenses } = siegeScope();
+  const units = chosenSieges().map(siegeUnits);
+  return sgStats({ atkW: sgWins(attacks), attacks, defW: sgWins(defenses), defenses,
+    units: units.reduce((n, u) => n + u.used, 0), unitsMax: units.reduce((n, u) => n + u.max, 0) });
 }
 function siegeRanking(){
   const value = { attack: p => [p.atkW, p.attacks.length ? p.atkW / p.attacks.length : 0],
@@ -6670,7 +6702,7 @@ async function loadSiegeAdmin(){
     if (!guilds) throw new Error('guildas indisponíveis');
     if (!guilds[siegeView.guild]) siegeView.guild = guilds[getActiveGuildSlug()] ? getActiveGuildSlug() : Object.keys(guilds)[0];
     const slug = siegeView.guild;
-    const [room, saved] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), loadGameLinks()]);
+    const [room, saved, matches] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), loadGameLinks()]);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
@@ -6684,6 +6716,7 @@ async function loadSiegeAdmin(){
       .filter(d => d && Array.isArray(d.def) && (d.result === 1 || d.result === 2) && d.time)
       .map(d => ({ ...player(d.nick), result: d.result === 1 ? 'W' : 'L', at: d.time * 1000, opp: String(d.opp || ''),
         oppGuild: String(d.oppGuild || ''), base: Number(d.base) || 0, def: d.def.filter(Boolean).map(id => appMonId(id) || String(id)) }));
+    siegeView.matches = Object.values(matches || {}).filter(m => m && m.start && m.members > 0);
     siegeView.sieges = splitSieges([...siegeView.attacks, ...siegeView.defenses]);
     if (siegeView.scope !== 'all' && !siegeView.sieges[+siegeView.scope]) siegeView.scope = 'all';
     $('#sgScope').innerHTML = '<option value="all">Temporada (todas as sieges)</option>'
@@ -6724,7 +6757,7 @@ function renderSiegeAdmin(){
   const noDefense = defenses.length ? '' : '<p class="sg-note">Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.</p>';
   if (siegeView.view === 'season'){
     const ranking = siegeRanking();
-    const totals = ranking.reduce((t, p) => sgStats(p).map((s, i) => ({ ...s, n: s.n + (t[i]?.n || 0), total: s.total + (t[i]?.total || 0) })), []);
+    const totals = siegeTotals();
     const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
     view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados']]
         .map(([v, t]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${noDefense}`
@@ -6741,7 +6774,7 @@ function renderSiegeAdmin(){
       siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
       renderSiegeAdmin();
     }));
-  } else if (siegeView.view === 'fights'){
+  } else {
     const players = siegePlayers().filter(p => p.attacks.length).sort((a, b) => a.name.localeCompare(b.name));
     if (!players.some(p => p.key === siegeView.player)) siegeView.player = '';
     const shown = attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result));
@@ -6751,9 +6784,6 @@ function renderSiegeAdmin(){
       </div><div class="sg-card sg-rows">${shown.length ? [...shown].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, true)).join('') : '<div class="sg-empty">Nenhuma luta com esse filtro.</div>'}</div>`;
     $('#sgPlayer').addEventListener('change', e => { siegeView.player = e.target.value; renderSiegeAdmin(); });
     $('#sgResult').addEventListener('change', e => { siegeView.result = e.target.value; renderSiegeAdmin(); });
-  } else {
-    const players = siegePlayers().filter(p => p.defenses.length).sort((a, b) => b.defW - a.defW || a.name.localeCompare(b.name));
-    view.innerHTML = noDefense + players.map(p => `<div class="sg-card"><div class="sg-who"><span class="sg-name sg-nick">${esc(p.name)}</span><span><b class="w">${p.defW} V</b> <b class="l">${p.defenses.length - p.defW} D</b> · ${sgPct(p.defW, p.defenses.length)}</span></div>${siegeDefenseRows(p.defenses)}</div>`).join('');
   }
 }
 
@@ -6773,25 +6803,21 @@ function sgImage(id){
   });
 }
 
-const sgCount = (tr, n, word) => `${n} ${tr(n === 1 ? word : word + 's')}`;
-
 /* desenha a visão atual em um canvas de 1000 px de largura */
 async function siegeCanvas(){
   const tr = window.siegeTranslate || (x => x);
-  const { attacks, defenses } = siegeScope();
+  const { attacks } = siegeScope();
   const W = 1000, PAD = 24, HEAD = 120;
-  const players = siegeView.view === 'defenses' ? siegePlayers().filter(p => p.defenses.length).sort((a, b) => b.defW - a.defW || a.name.localeCompare(b.name)) : [];
   const fights = siegeView.view === 'fights'
     ? attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result)).sort((a, b) => b.at - a.at).slice(0, 150) : [];
   const ranking = siegeView.view === 'season' ? siegeRanking() : [];
-  const body = siegeView.view === 'season' ? ranking.length * 92 + 110
-    : siegeView.view === 'fights' ? fights.length * 66 : players.reduce((n, p) => n + 56 + siegeTeams(p.defenses).length * 66 + 12, 0);
+  const body = siegeView.view === 'season' ? ranking.length * 92 + 110 : fights.length * 66;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = HEAD + Math.max(body, 60) + PAD;
   const c = canvas.getContext('2d');
   const images = new Map();
-  const ids = new Set([...fights.flatMap(f => [...f.atk, ...f.def]), ...players.flatMap(p => p.defenses.flatMap(f => f.def))].map(String));
+  const ids = new Set(fights.flatMap(f => [...f.atk, ...f.def]).map(String));
   await Promise.all([...ids].map(async id => images.set(id, await sgImage(id))));
 
   const box = (x, y, w, h, r, fill, stroke) => {
@@ -6821,7 +6847,7 @@ async function siegeCanvas(){
 
   c.fillStyle = gradient(0, canvas.height, '#2c1e14', '#120c08');
   c.fillRect(0, 0, W, canvas.height);
-  const title = { season: recordTitle(), fights: 'Partidas', defenses: 'Defesas' }[siegeView.view];
+  const title = siegeView.view === 'season' ? recordTitle() : 'Partidas';
   text(`${tr(title)} · ${siegeView.name}`, W / 2, 42, 34, '#f2c969', 'center', W - 40);
   text(tr(scopeLabel()), W / 2, 84, 20, '#d5c2a3', 'center', W - 40);
   let y = HEAD;
@@ -6842,12 +6868,12 @@ async function siegeCanvas(){
       sgStats(p).forEach((s, k) => stat(s, 390 + k * 196, y + 4, false));
       y += 92;
     });
-    const totals = ranking.reduce((t, p) => sgStats(p).map((s, k) => ({ ...s, n: s.n + (t[k]?.n || 0), total: s.total + (t[k]?.total || 0) })), []);
+    const totals = siegeTotals();
     box(PAD, y + 6, W - PAD * 2, 90, 12, '#241509', '#8a6636');
     text('🏆', PAD + 40, y + 52, 32, '#f2c969', 'center');
     text(siegeView.name, PAD + 80, y + 52, 26, '#f1e3c4', 'left', 260);
     totals.forEach((s, k) => stat(s, 390 + k * 196, y + 12, true));
-  } else if (siegeView.view === 'fights'){
+  } else {
     for (const f of fights){
       box(PAD, y, W - PAD * 2, 60, 8, '#1a110b', '#4a3620');
       result(f, PAD + 12, y + 13);
@@ -6858,22 +6884,6 @@ async function siegeCanvas(){
       text(`${tr('contra ' + f.opp)}`, PAD + 460, y + 43, 15, '#a98d63', 'left', 250);
       text(sgWhen(f), W - PAD - 14, y + 31, 17, '#a98d63', 'right');
       y += 66;
-    }
-  } else {
-    if (!defenses.length) text(tr('Nenhuma partida registrada nesta guilda.'), W / 2, y + 30, 20, '#a98d63', 'center');
-    for (const p of players){
-      const teams = siegeTeams(p.defenses), h = 56 + teams.length * 66;
-      box(PAD, y, W - PAD * 2, h, 10, '#1a110b', '#7a5424');
-      text(p.name, PAD + 16, y + 29, 25, '#f2c969', 'left', 500);
-      text(`${sgCount(tr, p.defW, 'vitória')} · ${sgCount(tr, p.defenses.length - p.defW, 'derrota')} · ${sgPct(p.defW, p.defenses.length)}`, W - PAD - 16, y + 29, 20, '#f1e3c4', 'right');
-      teams.forEach((l, i) => {
-        const top = y + 56 + i * 66;
-        team(l[0].def, PAD + 16, top, 56);
-        text(tr(`${l.length} luta${l.length > 1 ? 's' : ''}`), PAD + 220, top + 29, 18, '#a98d63');
-        text(sgCount(tr, sgWins(l), 'vitória'), W - PAD - 190, top + 29, 20, '#8cc8ff', 'right');
-        text(sgCount(tr, l.length - sgWins(l), 'derrota'), W - PAD - 16, top + 29, 20, '#ff9a94', 'right');
-      });
-      y += h + 12;
     }
   }
   return canvas;
@@ -6889,7 +6899,7 @@ async function downloadSiegeImage(){
     const day = siegeView.scope === 'all' ? 'temporada' : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const kind = { season:'desempenho', fights:'partidas', defenses:'defesas' }[siegeView.view];
+    const kind = siegeView.view === 'season' ? 'desempenho' : 'partidas';
     a.download = `siege-${siegeView.guild}-${kind}-${day}.png`;
     document.body.appendChild(a);
     a.click();
