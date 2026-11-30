@@ -949,10 +949,10 @@ h1,h2,h3{margin:0}
 }
 .card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 130px;
+  contain-intrinsic-size: auto 90px;
 }
 @media (max-width:860px){
-  .card { contain-intrinsic-size: auto 200px; }
+  .card { contain-intrinsic-size: auto 170px; }
 }
 .modal-box {
   will-change: transform, opacity;
@@ -1034,7 +1034,35 @@ button, select, input, .slot, .mon {
   .card-meta{flex-wrap:wrap;row-gap:8px}
   .card-tags{flex:1 0 100%;flex-wrap:nowrap;min-width:0}
   .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .card-tags .score{flex:none}
+  .card-score{flex:none}
+}
+
+/* ataque e defesa centralizados: o cabeçalho usa as mesmas colunas do cartão */
+.card{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 250px}
+.list-head{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 250px;padding-left:13px;padding-right:13px}
+.list-head .lh-atk,.list-head .lh-def{grid-row:1;justify-self:center}
+.card-team{justify-content:center}
+.card-team.right{justify-content:center}
+.card-meta{min-width:0}
+.card-tags{justify-content:flex-end}
+.card-score{display:inline-flex;gap:6px;align-items:center}
+.header-list-head-wrap{padding-left:18px;padding-right:18px}
+@media (max-width:860px){
+  .card{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr)}
+  .list-head{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:8px;padding-left:11px;padding-right:11px}
+  .card-btns{width:100%;justify-content:space-between}
+}
+@media (max-width:560px){ .header-list-head-wrap{padding-left:12px;padding-right:12px} }
+@media (max-width:540px){
+  .panel-search .search-filter-wrap{order:3;flex:1 1 150px;width:auto;min-width:150px}
+  .panel-search .search-actions{order:4;width:auto}
+}
+@media (max-width:420px){
+  .list-head{gap:5px;padding-left:9px;padding-right:9px}
+  /* os três monstros de cada time sempre na mesma linha */
+  .card .card-team{flex-wrap:nowrap;gap:3px}
+  .card .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:40px}
+  .card .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
 }
 
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
@@ -1046,7 +1074,7 @@ html.compact .app-header-fixed .topbar,
 html.compact .app-header-fixed .search-brand,
 html.compact .app-header-fixed .search-filter-wrap,
 html.compact .app-header-fixed .search-actions,
-html.compact .app-header-fixed #qSpeedBar{display:none}
+html.compact .app-header-fixed .search-actions{display:none}
 html.compact .app-header-fixed .header-search-wrap{padding:6px 7px}
 html.compact .app-header-fixed .panel-search{padding:0;border:0;background:none}
 html.compact .app-header-fixed .search-row{flex-wrap:nowrap;justify-content:flex-start;gap:7px}
@@ -1063,10 +1091,9 @@ html.compact #btnCompactExit{flex:0 1 auto;min-width:0;padding:0 8px;font-size:1
 
 /* faixa que diz qual lado é o ataque e qual é a defesa */
 html.compact .app-header-fixed .header-list-head-wrap{padding:0 7px 5px}
-html.compact .app-header-fixed .list-head{grid-template-columns:1fr auto 1fr;gap:8px;padding:3px 7px;font-size:11px}
-html.compact .list-head .lh-atk{grid-column:1;text-align:left}
-html.compact .list-head .lh-def{grid-column:3;text-align:right}
-html.compact .list-head .lh-count{display:block;grid-column:2;align-self:center;color:#a98d63;font-size:10.5px;font-weight:700}
+html.compact .app-header-fixed .list-head{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:4px;padding:3px 6px;font-size:11px}
+/* o contador fica no meio sem empurrar as colunas */
+html.compact .list-head .lh-count{display:block;grid-column:2;grid-row:1;justify-self:center;white-space:nowrap;color:#a98d63;font-size:10.5px;font-weight:700}
 
 /* cartão baixo: times, autor, placar e histórico; um toque abre o restante */
 html.compact .wrap{padding:7px 7px}
@@ -1076,16 +1103,16 @@ html.compact .card{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);gap:5p
   contain-intrinsic-size:auto 82px;cursor:pointer}
 html.compact .card .card-vs{width:14px;font-size:11px}
 html.compact .card .card-team{flex-wrap:nowrap;gap:3px}
-html.compact .card .card-team.right{justify-content:flex-end}
 html.compact .card .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:52px}
 html.compact .card .mini{width:100%;height:auto;aspect-ratio:1}
 html.compact .card .card-meta{flex-wrap:wrap;gap:5px;padding-top:0;border-top:0;justify-content:flex-end}
 html.compact .card .card-tags{flex:1;min-width:0;flex-wrap:nowrap;gap:5px}
 html.compact .card .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-html.compact .card .card-tags .score{order:2;font-size:12px;padding:1px 8px}
+html.compact .card .card-score{gap:5px}
+html.compact .card .card-tags .score{font-size:12px;padding:1px 8px}
 html.compact .card .battle-btn{padding:2px 9px}
 html.compact .card .battle-btn .lbl{display:none}
-html.compact .card.has-note .battle-btns::before{content:"💬";font-size:12px}
+html.compact .card.has-note .card-score::before{content:"💬";font-size:12px}
 html.compact .card:not(.open) .ticks-badges-v,
 html.compact .card:not(.open) .team-speed-bar,
 html.compact .card:not(.open) .card-btns,
@@ -1109,7 +1136,7 @@ html.compact .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:
 html.compact .modal-picker.from-query .grid-head{display:none}
 
 html.compact .q-add,html.compact .empty small{display:none}
-@media (max-width:360px){ html.compact .card .match{font-size:9.5px;padding:1px 5px} html.compact .card .card-tags .score{padding:1px 5px} }
+@media (max-width:360px){ html.compact .card .card-tags .score{padding:1px 5px} }
 
 /* ajustes de tela pequena, valem nos dois modos */
 @media (max-width:540px){
@@ -1195,18 +1222,16 @@ html.compact .q-add,html.compact .empty small{display:none}
       <div class="search-row">
         <div class="search-brand">
           <h2>🔍 Buscar counter</h2>
-          <span class="badge" id="listCount" title="Total de counters salvos">0</span>
+          <span class="badge" id="listCount" title="Counters mostrados">0</span>
         </div>
 
         <div class="slots slots-search" id="qSlots"></div>
-        <div id="qSpeedBar"></div>
 
         <div class="search-filter-wrap">
           <input type="search" id="inpFilter" placeholder="🔎 Filtrar por monstro da defesa..." autocomplete="off">
         </div>
 
         <div class="search-actions">
-          <span class="q-status" id="qStatus">Escolha até 3 monstros da defesa inimiga</span>
           <button class="btn btn-ghost btn-sm" id="btnQClear" type="button">Limpar busca</button>
         </div>
 
@@ -1220,7 +1245,7 @@ html.compact .q-add,html.compact .empty small{display:none}
   <div class="header-list-head-wrap" id="headerListHead">
     <div class="list-head" id="listHead">
       <span class="lh-atk">⚔️ ATAQUE</span>
-      <span class="lh-count" id="listCountCompact" title="Total de counters salvos"></span>
+      <span class="lh-count" id="listCountCompact" title="Counters mostrados"></span>
       <span class="lh-def">🛡️ DEFESA</span>
     </div>
   </div>
@@ -1264,7 +1289,6 @@ html.compact .q-add,html.compact .empty small{display:none}
             <span class="side-count" id="atkCount">0/3</span>
           </div>
           <div class="slots" id="atkSlots"></div>
-          <div id="atkSpeedBar"></div>
         </div>
 
         <div class="vs">VS</div>
@@ -1275,7 +1299,6 @@ html.compact .q-add,html.compact .empty small{display:none}
             <span class="side-count" id="defCount">0/3</span>
           </div>
           <div class="slots" id="defSlots"></div>
-          <div id="defSpeedBar"></div>
         </div>
       </div>
 
@@ -2113,12 +2136,9 @@ function renderSlots(){
     draft[side].forEach((id, i) => host.appendChild(slotEl(
       id,
       () => openPicker(side, i),
-      () => { draft[side][i] = null; renderSlots(); },
-      getApplicableLeaderSpd(draft[side], i)
+      () => { draft[side][i] = null; renderSlots(); }
     )));
     $(`#${side}Count`).textContent = draft[side].filter(Boolean).length + '/3';
-    const sbar = $(`#${side}SpeedBar`);
-    if (sbar) sbar.innerHTML = renderTeamSpeedBar(draft[side]);
   }
   const ready = draft.def.some(Boolean) && draft.atk.some(Boolean);
   $('#btnSave').disabled = !ready;
@@ -2168,6 +2188,14 @@ function closePicker(){
 }
 
 let gridRenderLimit = 90; // renderiza inicialmente os 90 primeiros para carregar instantaneamente
+var listedCount = 0, foundCount = null; // o que o filtro por texto e a busca da defesa estão mostrando
+function updateCounts(){
+  const n = foundCount ?? listedCount;
+  $('#listCount').textContent = n;
+  $('#listCountCompact').textContent = `${n} counter${n === 1 ? '' : 's'}`;
+  // durante a busca o cabeçalho fica, mesmo sem resultado
+  $('#listHead').hidden = foundCount === null && !listedCount;
+}
 var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
 
 /* ---------- modo compacto (mesma largura usada no CSS) ---------- */
@@ -2411,80 +2439,23 @@ function save(){
 }
 
 /* ---------- velocidade em combate e ticks 5 e 6 ---------- */
-function calcTicks(baseSpd, leaderPct){
+function calcTicks(baseSpd){
   const base = Number(baseSpd) || 100;
-  const lead = Number(leaderPct) || 0;
-  // Bônus de combate: base * (1 + 0.15 (torre) + líder)
-  const combatBase = base * (100 + 15 + lead) / 100;
+  // Velocidade de combate sem runas: base * (1 + 0.15 da torre)
+  const combatBase = base * (100 + 15) / 100;
   // Arredonda sempre para menos (Math.floor) para atingir os ticks com o mínimo exato de runas
   const t6 = Math.max(0, Math.floor(Number((239 - combatBase).toFixed(4))));
   const t5 = Math.max(0, Math.floor(Number((286 - combatBase).toFixed(4))));
   return { combatBase, t6, t5 };
 }
 
-function getTeamLeaderInfo(teamIds){
-  if (!teamIds || !teamIds.length) return null;
-  const leadId = teamIds[0];
-  if (!leadId) return null;
-  const leadMon = BY_ID.get(leadId);
-  if (!leadMon || !leadMon.lspd) return null;
-  return {
-    id: leadId,
-    name: leadMon.name,
-    spd: leadMon.lspd,
-    area: leadMon.larea,
-    elem: leadMon.lelem
-  };
-}
-
-function getApplicableLeaderSpd(teamIds, index){
-  if (!teamIds || !teamIds.length) return 0;
-  const lead = getTeamLeaderInfo(teamIds);
-  if (!lead) return 0;
-
-  const targetId = teamIds[index];
-  if (!targetId) return 0;
-  const targetMon = BY_ID.get(targetId);
-  if (!targetMon) return 0;
-
-  if (lead.area === 'guild' || lead.area === 'general'){
-    return lead.spd;
-  }
-  if (lead.area === 'element' && lead.elem === targetMon.el){
-    return lead.spd;
-  }
-  return 0;
-}
-
-function renderTeamSpeedBar(teamIds){
-  const cleanTeam = (teamIds || []).filter(Boolean);
-  if (!cleanTeam.length) return '';
-  const lead = getTeamLeaderInfo(cleanTeam);
-  let leadText = 'Líder: sem bônus VEL';
-  let hasSpdLead = false;
-  if (lead){
-    hasSpdLead = true;
-    const areaTxt = lead.area === 'guild' ? 'Guilda' 
-                  : (lead.area === 'element' ? (EL_PT[lead.elem] || lead.elem) 
-                  : 'Geral');
-    leadText = `👑 Líder: +${lead.spd}% VEL (${areaTxt})`;
-  }
-  return `<div class="team-speed-bar ${hasSpdLead ? 'has-spd-lead' : ''}">
-    <span class="team-lead-tag">${leadText}</span>
-    <span class="team-totem-tag" title="Torre de Velocidade máxima fixa (+15%)">+15% Torre</span>
-  </div>`;
-}
-
 /* ---------- lista ---------- */
-function miniHTML(id, index = 0, teamArr = null){
+function miniHTML(id){
   const m = BY_ID.get(id);
   if (!m) return '';
-  const team = Array.isArray(teamArr) ? teamArr : [id];
-  const leadPct = getApplicableLeaderSpd(team, index);
-  const ticks = calcTicks(m.spd || 100, leadPct);
-  const isLead = (index === 0 && m.lspd);
+  const ticks = calcTicks(m.spd || 100);
 
-  const tooltip = `Base: ${m.spd || 100} | Torre: +15% | Líder: +${leadPct}% (Vel. Combate: ${ticks.combatBase.toFixed(1)})\n` +
+  const tooltip = `Base: ${m.spd || 100} | Torre: +15% (Vel. Combate: ${ticks.combatBase.toFixed(1)})\n` +
                   `Tick 6 (239 total): falta +${ticks.t6} de runas\n` +
                   `Tick 5 (286 total): falta +${ticks.t5} de runas`;
 
@@ -2492,7 +2463,6 @@ function miniHTML(id, index = 0, teamArr = null){
     <div class="mini">
       <img src="${iconUrl(m)}" alt="${esc(m.name)}" loading="lazy">
       <span class="mini-el el-${m.el}"></span>
-      ${isLead ? `<span class="lead-crown" title="Líder do Time: +${m.lspd}% VEL">👑</span>` : ''}
       <span class="mini-label">${esc(m.name)}</span>
     </div>
     <div class="ticks-badges-v">
@@ -3515,22 +3485,19 @@ function cardEl(e, opts){
   card.innerHTML = `
     <div class="card-side">
       <div class="card-team">${(e.atk||[]).map(miniHTML).join('')}</div>
-      ${renderTeamSpeedBar(e.atk)}
     </div>
     <div class="card-vs" aria-hidden="true"></div>
     <div class="card-side">
       <div class="card-team right">${(e.def||[]).map(miniHTML).join('')}</div>
-      ${renderTeamSpeedBar(e.def)}
     </div>
     <div class="card-meta">
       <div class="card-tags">
-        ${opts.tag || ''}
         ${e.author ? `<span class="card-author" title="Criado por ${esc(e.author)}">👤 ${esc(e.author)}</span>` : ''}
-        <span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
-        <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
-      </div>
-      <div class="battle-btns">
-        <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
+        <span class="card-score">
+          <span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
+          <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
+          <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
+        </span>
       </div>
       <div class="card-btns">
         ${copyBtnHtml}
@@ -3603,12 +3570,8 @@ function renderList(){
     return m && m._normTerms.some(t => t.includes(q));
   }));
 
-  const countEl = $('#listCount');
-  if (countEl) countEl.textContent = entries.length;
-  $('#listCountCompact').textContent = `${entries.length} counter${entries.length === 1 ? '' : 's'}`;
-
-  const headEl = $('#listHead');
-  if (headEl) headEl.hidden = !shown.length;
+  listedCount = shown.length;
+  updateCounts();
 
   const emptyEl = $('#empty');
   if (emptyEl){
@@ -6199,14 +6162,14 @@ function esc(s){
 
 /* ---------- eventos ---------- */
 /* ---------- busca reversa por defesa ---------- */
-function slotEl(id, onPick, onClear, leadPct = 0){
+function slotEl(id, onPick, onClear){
   const m = id ? BY_ID.get(id) : null;
   const el = document.createElement('div');
   el.className = 'slot' + (m ? ' filled' : '');
   el.title = m ? m.name : 'Adicionar monstro';
   if (m){
-    const ticks = calcTicks(m.spd || 100, leadPct);
-    const tooltip = `Base: ${m.spd || 100} | Torre: +15% | Líder: +${leadPct}% (Vel. Combate: ${ticks.combatBase.toFixed(1)})\n` +
+    const ticks = calcTicks(m.spd || 100);
+    const tooltip = `Base: ${m.spd || 100} | Torre: +15% (Vel. Combate: ${ticks.combatBase.toFixed(1)})\n` +
                     `Tick 6 (239 total): falta +${ticks.t6} de runas\n` +
                     `Tick 5 (286 total): falta +${ticks.t5} de runas`;
     el.title = `${m.name} · ${EL_PT[m.el]}\n${tooltip}`;
@@ -6239,18 +6202,10 @@ function renderQuery(){
   query.forEach((id, i) => host.appendChild(slotEl(
     id,
     () => openPicker('query', i),
-    () => { query[i] = null; saveQuery(); renderQuery(); },
-    getApplicableLeaderSpd(query, i)
+    () => { query[i] = null; saveQuery(); renderQuery(); }
   )));
 
   const picked = query.filter(Boolean);
-  $('#qStatus').textContent = picked.length
-    ? `${picked.length} monstro${picked.length > 1 ? 's' : ''} na defesa`
-    : 'Escolha até 3 monstros da defesa inimiga';
-
-  const qbar = $('#qSpeedBar');
-  if (qbar) qbar.innerHTML = picked.length ? renderTeamSpeedBar(query) : '';
-
   setBuscaAtiva(picked.length > 0);
   renderQueryResults(picked);
 }
@@ -6259,16 +6214,15 @@ function renderQueryResults(picked){
   const host = $('#qResults');
   host.innerHTML = '';
   if (!picked.length){
+    foundCount = null;
+    updateCounts();
     return;
   }
 
   // só entra quem tem na defesa TODOS os monstros buscados
-  const hits = entries.map(e => {
-    const def = e.def || [];
-    const all = picked.every(id => def.includes(id));
-    return { e, all, exact: all && picked.length === def.length };
-  }).filter(x => x.all)
-    .sort((a, b) => compareCounters(a.e, b.e));
+  const hits = entries.filter(e => picked.every(id => (e.def || []).includes(id))).sort(compareCounters);
+  foundCount = hits.length;
+  updateCounts();
 
   if (!hits.length){
     host.innerHTML = `<div class="q-empty">
@@ -6277,17 +6231,7 @@ function renderQueryResults(picked){
     return;
   }
 
-  const h = document.createElement('p');
-  h.className = 'q-head';
-  h.textContent = `${hits.length} counter${hits.length > 1 ? 's' : ''} encontrado${hits.length > 1 ? 's' : ''}`;
-  host.appendChild(h);
-
-  for (const { e, exact } of hits){
-    host.appendChild(cardEl(e, {
-      tag: exact ? '<span class="match match-full">✓ exato</span>'
-                 : `<span class="match match-part">${picked.length}/${e.def.length} monstros</span>`
-    }));
-  }
+  for (const e of hits) host.appendChild(cardEl(e));
 }
 
 /* ---------- modal de registro ---------- */
@@ -6698,7 +6642,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Registrar novo counter','Add a new counter'],
     ['Novo counter','New counter'],
     ['🔍 Buscar counter','🔍 Find counter'],
-    ['Total de counters salvos','Total saved counters'],
+    ['Counters mostrados','Counters shown'],
     ['🔎 Filtrar por monstro da defesa...','🔎 Filter by defense monster...'],
     ['Escolha até 3 monstros da defesa inimiga','Pick up to 3 monsters from the enemy defense'],
     ['Limpar busca','Clear search'],
@@ -6743,7 +6687,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['👑 Líder: +{n}% VEL ({t})','👑 Leader: +{0}% SPD ({1})'],
     ['Torre de Velocidade máxima fixa (+15%)','Max speed tower, fixed (+15%)'],
     ['+15% Torre','+15% Tower'],
-    ['Base: {n} | Torre: +15% | Líder: +{n}% (Vel. Combate: {x})','Base: {0} | Tower: +15% | Leader: +{1}% (Combat SPD: {2})'],
+    ['Base: {n} | Torre: +15% (Vel. Combate: {x})','Base: {0} | Tower: +15% (Combat SPD: {1})'],
     ['Tick 6 (239 total): falta +{n} de runas','Tick 6 (239 total): needs +{0} from runes'],
     ['Tick 5 (286 total): falta +{n} de runas','Tick 5 (286 total): needs +{0} from runes'],
     ['Líder do Time: +{n}% VEL','Team leader: +{0}% SPD'],
