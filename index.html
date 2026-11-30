@@ -6589,7 +6589,7 @@ $('#btnQClear').addEventListener('click', () => {
 });
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
-const siegeView = { guild:'', scope:'all', view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], name:'', load:0 };
+const siegeView = { guild:'', scope:'', seasons:[], view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], name:'', load:0 };
 const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
 // contribuição do jogo: pontos por ataque vencido e por defesa vencida (conferido com os históricos)
 const SG_ATK_POINTS = 15, SG_DEF_POINTS = 5;
@@ -6614,18 +6614,35 @@ function siegeLabel(list){
   const date = new Date(list[0].at).toLocaleDateString('pt-BR');
   return rivals.length ? `Siege de ${date} · contra ${rivals.join(', ')}` : `Siege de ${date}`;
 }
+/* temporada de uma data: a última que já tinha começado. O que veio antes da mais antiga
+   conhecida é da anterior (inclusive o torneio entre uma temporada e outra). */
+function seasonOf(at){
+  if (!siegeView.seasons.length) return 0;
+  const known = siegeView.seasons.find(s => at >= s.begin * 1000);
+  return known ? known.number : siegeView.seasons.at(-1).number - 1;
+}
+/* temporadas que têm lutas, mais a atual; sem informação do jogo há um grupo só */
+function seasonNumbers(){
+  const found = new Set(siegeView.sieges.map(s => seasonOf(s[0].at)));
+  if (siegeView.seasons.length) found.add(siegeView.seasons[0].number);
+  return [...found].sort((a, b) => b - a);
+}
+const isSeasonScope = () => siegeView.scope.startsWith('season:');
+const seasonName = n => !n ? 'Temporada (todas as sieges)'
+  : n === siegeView.seasons[0]?.number ? `Temporada ${n} (atual)` : `Temporada ${n}`;
 function scopeLabel(){
-  return siegeView.scope === 'all' ? 'Temporada (todas as sieges)' : siegeLabel(siegeView.sieges[+siegeView.scope]);
+  return isSeasonScope() ? seasonName(+siegeView.scope.slice(7)) : siegeLabel(siegeView.sieges[+siegeView.scope]);
 }
 /* o título acompanha o que foi escolhido no campo de cima */
-const recordTitle = () => siegeView.scope === 'all' ? 'Desempenho da temporada' : 'Desempenho da siege';
+const recordTitle = () => isSeasonScope() ? 'Desempenho da temporada' : 'Desempenho da siege';
 /* ataques e defesas da seleção */
 function siegeScope(){
-  if (siegeView.scope === 'all') return { attacks: siegeView.attacks, defenses: siegeView.defenses };
-  const chosen = new Set(siegeView.sieges[+siegeView.scope] || []);
+  const chosen = new Set(chosenSieges().flat());
   return { attacks: siegeView.attacks.filter(f => chosen.has(f)), defenses: siegeView.defenses.filter(f => chosen.has(f)) };
 }
-const chosenSieges = () => siegeView.scope === 'all' ? siegeView.sieges : [siegeView.sieges[+siegeView.scope] || []];
+const chosenSieges = () => isSeasonScope()
+  ? siegeView.sieges.filter(s => seasonOf(s[0].at) === +siegeView.scope.slice(7))
+  : [siegeView.sieges[+siegeView.scope] || []];
 /* dados que o jogo informa sobre a partida em que estas lutas aconteceram */
 function matchOf(siege){
   return siegeView.matches.find(m => siege.some(f => f.at >= m.start * 1000 - 3600000
@@ -6709,7 +6726,7 @@ async function loadSiegeAdmin(){
     if (!guilds) throw new Error('guildas indisponíveis');
     if (!guilds[siegeView.guild]) siegeView.guild = guilds[getActiveGuildSlug()] ? getActiveGuildSlug() : Object.keys(guilds)[0];
     const slug = siegeView.guild;
-    const [room, saved, matches] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), loadGameLinks()]);
+    const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'), loadGameLinks()]);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
@@ -6725,9 +6742,15 @@ async function loadSiegeAdmin(){
         oppGuild: String(d.oppGuild || ''), base: Number(d.base) || 0, def: d.def.filter(Boolean).map(id => appMonId(id) || String(id)) }));
     siegeView.matches = Object.values(matches || {}).filter(m => m && m.start && m.members > 0);
     siegeView.sieges = splitSieges([...siegeView.attacks, ...siegeView.defenses]);
-    if (siegeView.scope !== 'all' && !siegeView.sieges[+siegeView.scope]) siegeView.scope = 'all';
-    $('#sgScope').innerHTML = '<option value="all">Temporada (todas as sieges)</option>'
-      + siegeView.sieges.map((s, i) => `<option value="${i}">${esc(siegeLabel(s))}</option>`).join('');
+    siegeView.seasons = Object.values(seasons || {}).filter(s => s && s.number > 0 && s.begin > 0).sort((a, b) => b.begin - a.begin);
+    const numbers = seasonNumbers();
+    const choices = [...numbers.map(n => `season:${n}`), ...siegeView.sieges.map((s, i) => String(i))];
+    // abre sempre na temporada atual
+    if (!choices.includes(siegeView.scope)) siegeView.scope = choices[0] || 'season:0';
+    $('#sgScope').innerHTML = (numbers.length ? numbers : [0]).map(n => {
+      const sieges = siegeView.sieges.map((s, i) => seasonOf(s[0].at) === n ? `<option value="${i}">${esc(siegeLabel(s))}</option>` : '').join('');
+      return `<optgroup label="${seasonName(n)}"><option value="season:${n}">${seasonName(n)}</option>${sieges}</optgroup>`;
+    }).join('');
     $('#sgScope').value = siegeView.scope;
     renderSiegeAdmin();
   } catch (err){
@@ -6758,7 +6781,7 @@ function renderSiegeAdmin(){
   $('#sgExport').disabled = !attacks.length && !defenses.length;
   $$('#sgSub button').forEach(b => b.classList.toggle('active', b.dataset.v === siegeView.view));
   if (!attacks.length && !defenses.length){
-    view.innerHTML = '<div class="sg-empty">Nenhuma partida registrada nesta guilda.</div>';
+    view.innerHTML = '<div class="sg-empty">Nenhuma partida registrada nesta seleção.</div>';
     return;
   }
   const noDefense = defenses.length ? '' : '<p class="sg-note">Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.</p>';
@@ -6904,7 +6927,7 @@ async function downloadSiegeImage(){
     const canvas = await siegeCanvas();
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('imagem vazia');
-    const day = siegeView.scope === 'all' ? 'temporada' : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
+    const day = isSeasonScope() ? `temporada-${siegeView.scope.slice(7)}` : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const kind = siegeView.view === 'season' ? 'desempenho' : 'partidas';
@@ -6923,7 +6946,7 @@ async function downloadSiegeImage(){
 }
 
 $('#btnAdminTabSiege').addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('siege'); });
-$('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'all', open:'' }); loadSiegeAdmin(); });
+$('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'', open:'' }); loadSiegeAdmin(); });
 $('#sgScope').addEventListener('change', e => { Object.assign(siegeView, { scope: e.target.value, open:'' }); renderSiegeAdmin(); });
 $('#sgRefresh').addEventListener('click', loadSiegeAdmin);
 $('#sgExport').addEventListener('click', downloadSiegeImage);
@@ -7505,7 +7528,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Recarregar as partidas da nuvem','Reload battles'],
     ['Temporada','Season'], ['Partidas','Battles'], ['Defesas','Defenses'], ['Ataques','Attacks'],
     ['Desempenho da temporada','Season record'], ['Desempenho','Performance'], ['Desempenho da siege','Siege record'],
-    ['Temporada (todas as sieges)','Season (all sieges)'],
+    ['Temporada (todas as sieges)','Season (all sieges)'], ['Temporada {n} (atual)','Season {0} (current)'], ['Temporada {n}','Season {0}'], ['Nenhuma partida registrada nesta seleção.','No battles recorded for this selection.'],
     ['Ordenar por','Sort by'],
     ['Contribuição','Contribution'], ['Ataques vencidos','Successful attacks'], ['Defesas vencidas','Successful defenses'], ['Monstros usados','Monsters used'],
     ['Carregando partidas...','Loading battles...'],
@@ -7602,7 +7625,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
 
   // texto escrito por usuários ou nomes de monstros: fica como está
   const SKIP = 'script,style,textarea,.card-note,.mini-label,.mon-name,.slot-name,.mon-alt,.sg-nick,#btnLang';
-  const ATTRS = ['title', 'placeholder', 'aria-label'];
+  const ATTRS = ['title', 'placeholder', 'aria-label', 'label'];
 
   function textNode(node){
     if (!node.parentElement || node.parentElement.closest(SKIP)) return;
@@ -7622,7 +7645,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     if (root.nodeType === Node.TEXT_NODE) return textNode(root);
     if (root.nodeType !== Node.ELEMENT_NODE) return;
     attributes(root);
-    root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(attributes);
+    root.querySelectorAll('[title],[placeholder],[aria-label],[label]').forEach(attributes);
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = texts.nextNode(); n; n = texts.nextNode()) textNode(n);
   }
