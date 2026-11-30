@@ -554,7 +554,7 @@ h1,h2,h3{margin:0}
 }
 
 @media (max-width:420px){
-  .mini{width:40px;height:40px}
+  .mini,.mini-wrap .mini{width:40px;height:40px}
   .mini-wrap{width:40px}
   .mini-label{font-size:7px}
   .tick-pill{font-size:8px;padding:0.5px 0}
@@ -1021,7 +1021,21 @@ button, select, input, .slot, .mon {
 .btn-lang{display:inline-flex;align-items:center;gap:6px;flex:none;height:34px;padding:0 9px;border-radius:7px;
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:12px;font-weight:800}
 .btn-lang svg{width:22px;height:15px;border-radius:2px;display:block}
-@media (max-width:540px){ .topbar{position:relative} .btn-lang{position:absolute;right:10px;top:12px} }
+.btn-lang{justify-content:center}
+/* tela pequena: os botões dividem uma linha só, sem cobrir o nome nem o perfil */
+@media (max-width:540px){
+  .topbar .topbar-actions{width:100%;display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px}
+  .topbar .topbar-actions .btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;font-size:12.5px;line-height:1.2}
+  .topbar .topbar-actions .btn[hidden]{display:none}
+  .topbar .btn-lang{height:auto;min-height:34px;padding:0 8px}
+}
+/* telas estreitas: autor e placar sempre na mesma linha; os botões ficam na linha de baixo */
+@media (max-width:860px){
+  .card-meta{flex-wrap:wrap;row-gap:8px}
+  .card-tags{flex:1 0 100%;flex-wrap:nowrap;min-width:0}
+  .card-author{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .card-tags .score{flex:none}
+}
 
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
 .cbtn,#btnCompactOn,.lh-count{display:none}
@@ -1093,6 +1107,9 @@ html.compact .modal-picker.from-query .modal-foot{display:none}
 html.compact .modal-picker.from-query .modal-tools input{width:100%;font-size:16px;padding:8px 10px}
 html.compact .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:0 7px 45vh;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 html.compact .modal-picker.from-query .grid-head{display:none}
+
+html.compact .q-add,html.compact .empty small{display:none}
+@media (max-width:360px){ html.compact .card .match{font-size:9.5px;padding:1px 5px} html.compact .card .card-tags .score{padding:1px 5px} }
 
 /* ajustes de tela pequena, valem nos dois modos */
 @media (max-width:540px){
@@ -1185,7 +1202,7 @@ html.compact .modal-picker.from-query .grid-head{display:none}
         <div id="qSpeedBar"></div>
 
         <div class="search-filter-wrap">
-          <input type="search" id="inpFilter" placeholder="🔎 Filtrar por monstro..." autocomplete="off">
+          <input type="search" id="inpFilter" placeholder="🔎 Filtrar por monstro da defesa..." autocomplete="off">
         </div>
 
         <div class="search-actions">
@@ -1493,7 +1510,7 @@ html.compact .modal-picker.from-query .grid-head{display:none}
 
     <div class="modal-body" style="gap:12px; padding-top:6px;">
       <p style="margin:0; font-size:12.5px; color:#c8a878; line-height:1.5;">
-        Crie um perfil exclusivo na nuvem para a sua guilda com código de 4 números. Os membros da sua guilda poderão acessar esse perfil em específico digitando o código em <b>"Inserir código da guilda"</b>.
+        Crie um perfil exclusivo na nuvem para a sua guilda com código de 4 números. Os membros da sua guilda poderão acessar esse perfil em específico digitando o código em <b>"Nome ou código da guilda"</b>.
       </p>
 
       <label class="field" style="margin:0;">
@@ -3580,16 +3597,11 @@ function renderList(){
   updateDuplicateBar();
   const filterInput = $('#inpFilter');
   const q = norm(filterInput ? filterInput.value.trim() : '');
-  const shown = entries.filter(e => {
-    if (!q) return true;
-    const authorMatch = e.author && norm(e.author).includes(q);
-    const noteMatch = e.note && norm(e.note).includes(q);
-    const monMatch = [...(e.def||[]), ...(e.atk||[])].some(id => {
-      const m = BY_ID.get(id);
-      return m && m._normTerms.some(t => t.includes(q));
-    });
-    return authorMatch || noteMatch || monMatch;
-  });
+  // só a defesa conta: o time de ataque, o autor e a observação ficam de fora
+  const shown = entries.filter(e => !q || (e.def || []).some(id => {
+    const m = BY_ID.get(id);
+    return m && m._normTerms.some(t => t.includes(q));
+  }));
 
   const countEl = $('#listCount');
   if (countEl) countEl.textContent = entries.length;
@@ -4426,6 +4438,42 @@ function cloudAuto(immediate = false){
 }
 
 /* ---------- renomear perfil (sem duplicar na nuvem) ---------- */
+/* código do perfil gravado na nuvem; sem ele, o calculado neste aparelho */
+async function profileCode(name){
+  try {
+    const saved = await readCloud(`_index/${roomPath(name)}`);
+    if (saved && /^\d{4}$/.test(saved.code)) return saved.code;
+  } catch {}
+  return getOrGenerateRoomCode(name);
+}
+
+/* libera o código só se ele ainda apontar para este perfil */
+async function releaseCode(code, path){
+  try {
+    const owner = await readCloud(`_codes/${code}`);
+    if (owner && owner.path === path) await fetch(`${dbUrl()}/rooms/_codes/${code}.json`, { method: 'DELETE' });
+  } catch (err){
+    console.warn('Erro ao liberar código:', err);
+  }
+}
+
+/* passa a participação nas guildas para o novo nome; sem novo nome, apenas remove */
+async function moveMemberships(oldNick, newNick, code){
+  try {
+    const all = (await readCloud('_guild_members')) || {};
+    const guilds = (await fetchGuilds()) || {};
+    const key = memberKey(oldNick);
+    for (const [slug, members] of Object.entries(all)){
+      const member = members && members[key];
+      if (!member) continue;
+      await removeUserFromGuild(oldNick, slug, member.code || code);
+      if (newNick) await registerUserInGuild(newNick, slug, member.code || code, member.isLeader, guilds[slug]?.name, guilds[slug]?.code);
+    }
+  } catch (err){
+    console.warn('Erro ao atualizar participação nas guildas:', err);
+  }
+}
+
 async function renameProfile(oldName, newName){
   const oldR = (oldName || '').trim();
   const newR = (newName || '').trim();
@@ -4463,6 +4511,10 @@ async function renameProfile(oldName, newName){
     const entriesToSave = extractEntries(profileData);
     const ts = Date.now();
 
+    // o jogador continua com o mesmo código de 4 números
+    const keptCode = await profileCode(oldR);
+    try { localStorage.setItem(roomCodeKey(newP), keptCode); } catch {}
+
     // Salva no novo caminho da nuvem
     await fetch(`${dbUrl()}/rooms/${newP}.json`, {
       method: 'PUT',
@@ -4482,12 +4534,8 @@ async function renameProfile(oldName, newName){
     // Exclui o caminho antigo da nuvem (renomeação limpa, sem criar perfil duplicado)
     await fetch(`${dbUrl()}/rooms/${oldP}.json`, { method: 'DELETE' });
     await fetch(`${dbUrl()}/rooms/_index/${oldP}.json`, { method: 'DELETE' });
-    const oldCode = getOrGenerateRoomCode(oldR);
-    const newCode = getOrGenerateRoomCode(newR);
-    if (oldCode !== newCode){
-      await fetch(`${dbUrl()}/rooms/_codes/${oldCode}.json`, { method: 'DELETE' }).catch(() => {});
-    }
-    updateCloudIndex(newR, entriesToSave.length, ts, newCode);
+    updateCloudIndex(newR, entriesToSave.length, ts, keptCode);
+    await moveMemberships(oldR, newR, keptCode);
 
     // Atualiza armazenamento local
     try {
@@ -4914,7 +4962,7 @@ async function handleCreateGuildSubmit(){
   closeCreateGuildModal();
 
   toast(`✔ Guilda "${rawName}" criada com sucesso!`);
-  alert(`🏰 GUILDA "${rawName.toUpperCase()}" CRIADA COM SUCESSO!\n\nCódigo de Acesso: ${rawCode}\n\n⚠️ GUARDE O CÓDIGO!\nPasse esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Inserir código da guilda" para ter acesso aos counters.`);
+  alert(`🏰 GUILDA "${rawName.toUpperCase()}" CRIADA COM SUCESSO!\n\nCódigo de Acesso: ${rawCode}\n\n⚠️ GUARDE O CÓDIGO!\nPasse esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Nome ou código da guilda" para ter acesso aos counters.`);
 
   await switchRoom(slug, true);
   saveProfileState();
@@ -5693,6 +5741,11 @@ async function loadAdminProfilesList(){
           toast('✕ Apenas o administrador pode renomear perfis.');
           return;
         }
+        // o nome da guilda identifica os dados dela na nuvem: renomear aqui a deixaria quebrada
+        if (isGuildProf){
+          toast('✕ Guildas não podem ser renomeadas.');
+          return;
+        }
         const newName = prompt(`Novo nome para o perfil "${p.name}":`, p.name);
         if (!newName || newName.trim() === p.name) return;
         const ok = await renameProfile(p.name, newName.trim());
@@ -5749,9 +5802,13 @@ async function loadAdminProfilesList(){
           return;
         }
         try {
+          const goneCode = await profileCode(p.name);
           await fetch(`${dbUrl()}/rooms/${p.path}.json`, { method: 'DELETE' });
           await fetch(`${dbUrl()}/rooms/_index/${p.path}.json`, { method: 'DELETE' });
           await removeBattles(p.path);
+          await moveMemberships(p.name, '', goneCode);
+          await releaseCode(goneCode, p.path);
+          try { localStorage.removeItem(roomCodeKey(p.path)); } catch {}
           removeKnownRoom(p.name);
           toast(`✔ Perfil "${p.name}" excluído da nuvem!`);
           if (roomName().toLowerCase() === p.name.toLowerCase()){
@@ -5989,7 +6046,8 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
         membersList.forEach(m => {
           const mCard = document.createElement('div');
-          mCard.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:rgba(10,6,3,.65); border:1px solid rgba(140,105,50,.25); border-radius:6px; padding:7px 10px; font-size:12px;';
+          mCard.className = 'admin-member';
+          mCard.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center; background:rgba(10,6,3,.65); border:1px solid rgba(140,105,50,.25); border-radius:6px; padding:7px 10px; font-size:12px;';
 
           const joinedDate = (m.joinedAt || m.lastActive) ? new Date(m.joinedAt || m.lastActive).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
           const mCodeBadge = m.code ? `<span class="user-code-badge btn-copy-mcode" data-code="${esc(m.code)}" style="font-size:9.5px; padding:1px 5px; cursor:pointer;" title="Clique para copiar este código de 4 números">#${esc(m.code)}</span>` : '';
@@ -6007,7 +6065,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
                 <span style="font-size:10px; color:#a89070;">Conectado: ${joinedDate}</span>
               </div>
             </div>
-            <div style="display:flex; gap:6px; flex:none;">
+            <div style="display:flex; gap:6px; flex:none; margin-left:auto;">
             <button class="btn btn-ghost btn-sm btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War" style="font-size:10.5px; padding:2px 7px;">🎮 Vincular</button>
             <button class="btn btn-ghost btn-sm btn-danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda" style="font-size:10.5px; padding:2px 7px;">
               Remover
@@ -6214,8 +6272,8 @@ function renderQueryResults(picked){
 
   if (!hits.length){
     host.innerHTML = `<div class="q-empty">
-      Nenhum counter registrado bate com essa defesa.<br>
-      <b>＋ Novo counter</b> para adicionar o primeiro.</div>`;
+      Nenhum counter registrado bate com essa defesa.<span class="q-add"><br>
+      <b>＋ Novo counter</b> para adicionar o primeiro.</span></div>`;
     return;
   }
 
@@ -6442,6 +6500,7 @@ async function handleFirstNickSubmit(){
   if (modal) modal.hidden = true;
 
   updateBrandNickPill();
+  updateAdminUIState();
   toast(`✔ Bem-vindo, ${nick}!`);
 
   // se este nick já foi usado em outro aparelho, traz a mesma guilda
@@ -6605,14 +6664,14 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
   try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'pt'; } catch {}
 
   const FLAGS = {
-    // bandeira do idioma para o qual o botão troca
-    pt: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/><path d="M0 2.5h19M0 4.5h19M0 6.5h19M0 8.5h19M0 10.5h19" stroke="#fff"/><rect width="9" height="7" fill="#3c3b6e"/><path d="M1.5 1.5h6M1.5 3.5h6M1.5 5.5h6" stroke="#fff" stroke-dasharray="1 1.5"/></svg><span>EN</span>',
-    en: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#009c3b"/><path d="M9.5 1.4 17.4 6.5 9.5 11.6 1.6 6.5z" fill="#ffdf00"/><circle cx="9.5" cy="6.5" r="2.8" fill="#002776"/><path d="M6.9 5.8q2.8-.6 5.3 1.1" fill="none" stroke="#fff" stroke-width=".6"/></svg><span>PT</span>',
+    // bandeira do idioma que está na tela
+    en: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#b22234"/><path d="M0 2.5h19M0 4.5h19M0 6.5h19M0 8.5h19M0 10.5h19" stroke="#fff"/><rect width="9" height="7" fill="#3c3b6e"/><path d="M1.5 1.5h6M1.5 3.5h6M1.5 5.5h6" stroke="#fff" stroke-dasharray="1 1.5"/></svg><span>EN</span>',
+    pt: '<svg viewBox="0 0 19 13" aria-hidden="true"><rect width="19" height="13" fill="#009c3b"/><path d="M9.5 1.4 17.4 6.5 9.5 11.6 1.6 6.5z" fill="#ffdf00"/><circle cx="9.5" cy="6.5" r="2.8" fill="#002776"/><path d="M6.9 5.8q2.8-.6 5.3 1.1" fill="none" stroke="#fff" stroke-width=".6"/></svg><span>PT</span>',
   };
   const button = document.getElementById('btnLang');
   if (button){
     button.innerHTML = FLAGS[lang];
-    button.title = lang === 'pt' ? 'Mudar para inglês (switch to English)' : 'Switch to Portuguese (mudar para português)';
+    button.title = lang === 'pt' ? 'Idioma: português. Mudar para inglês (switch to English)' : 'Language: English. Switch to Portuguese (mudar para português)';
     button.setAttribute('aria-label', button.title);
     button.addEventListener('click', () => {
       try { localStorage.setItem(KEY, lang === 'pt' ? 'en' : 'pt'); } catch {}
@@ -6640,7 +6699,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Novo counter','New counter'],
     ['🔍 Buscar counter','🔍 Find counter'],
     ['Total de counters salvos','Total saved counters'],
-    ['🔎 Filtrar por monstro...','🔎 Filter by monster...'],
+    ['🔎 Filtrar por monstro da defesa...','🔎 Filter by defense monster...'],
     ['Escolha até 3 monstros da defesa inimiga','Pick up to 3 monsters from the enemy defense'],
     ['Limpar busca','Clear search'],
     ['Sair do modo compacto: perfil, filtro, novo counter e demais opções','Leave compact mode: profile, filter, new counter and other options'],
@@ -6822,7 +6881,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     // criar guilda
     ['Criar Nova Guilda','Create new guild'],
     ['Crie um perfil exclusivo na nuvem para a sua guilda com código de 4 números. Os membros da sua guilda poderão acessar esse perfil em específico digitando o código em','Create a cloud profile for your guild with a 4-digit code. Your guild members can open that profile by typing the code in'],
-    ['"Inserir código da guilda"','"Enter guild code"'],
+    ['"Nome ou código da guilda"','"Guild name or code"'],
     ['Nome da Guilda:','Guild name:'],
     ['Ex: CD8, Elite, Guardiões...','E.g.: CD8, Elite, Guardians...'],
     ['Código de Acesso da Guilda (4 números):','Guild access code (4 digits):'],
@@ -6844,7 +6903,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['🏰 GUILDA "{x}" CRIADA COM SUCESSO!','🏰 GUILD "{0}" CREATED!'],
     ['Código de Acesso: {x}','Access code: {0}'],
     ['⚠️ GUARDE O CÓDIGO!','⚠️ KEEP THIS CODE!'],
-    ['Passe esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Inserir código da guilda" para ter acesso aos counters.','Share this code only with your guild members. They must type it in "Enter guild code" to access the counters.'],
+    ['Passe esse código apenas para os membros da sua guilda. Eles deverão digitar esse código em "Nome ou código da guilda" para ter acesso aos counters.','Share this code only with your guild members. They must type it in "Guild name or code" to access the counters.'],
 
     // copiar counter
     ['Copiar counter para...','Copy counter to...'],
@@ -7071,6 +7130,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['✔ Membro "{x}" removido da guilda.','✔ Member "{0}" removed from the guild.'],
     ['✔ Código #{n} da guilda "{x}" copiado!','✔ Code #{0} of guild "{1}" copied!'],
     ['Erro ao listar membros das guildas.','Error listing guild members.'],
+
+    ['✕ Guildas não podem ser renomeadas.','✕ Guilds cannot be renamed.'],
+    ['• {x} contra {x}','• {0} vs {1}'],
 
     // backup, limpeza, instalação
     ['Nada para exportar nesta sala','Nothing to export in this profile'],
