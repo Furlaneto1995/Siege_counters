@@ -3104,6 +3104,22 @@ const gameNickOf = app => gameLinks.find(l => norm(l.app) === norm(app))?.game |
 /* nome mostrado nas listas de membros: o do jogo */
 const memberName = app => gameNickOf(app) || app;
 
+/* as listas mostram a guilda toda: também quem está no jogo e ainda não se conectou ao app.
+   A lista vem do plugin; enquanto não chega, valem os jogadores da última siege. */
+async function withGuildRoster(slug, members){
+  let players = (await readCloud(`_guild_roster/${slug}`).catch(() => null))?.players;
+  if (!players){
+    const matches = await readCloud(`_siege_matches/${slug}`).catch(() => null);
+    players = Object.values(matches || {}).filter(m => m && m.start).sort((a, b) => b.start - a.start)[0]?.players;
+  }
+  const key = nick => norm(String(nick).trim());
+  const known = new Set(members.flatMap(m => [key(m.nick || ''), key(memberName(m.nick || ''))]));
+  const extra = Object.values(players || {})
+    .filter(p => p && p.nick && !known.has(key(p.nick)) && !known.has(key(appNickOf(p.nick))))
+    .map(p => ({ nick: appNickOf(p.nick), gameOnly: true }));
+  return [...members, ...extra];
+}
+
 /* grava (ou apaga, com gameNick vazio) o vínculo de um jogador. Só o administrador
    pode passar para outro jogador um nick do jogo que já tem dono. */
 async function saveGameNick(appNick, gameNick, asAdmin = false){
@@ -5475,8 +5491,9 @@ async function openGuildMembers(slug){
     const [members, guilds] = await Promise.all([readCloud(`_guild_members/${slug}`), fetchGuilds(), loadGameLinks()]);
     if (ticket !== membersTicket || slug !== getActiveGuildSlug()) return;
     const guild = guilds?.[slug];
-    const all = Object.values(members || {}).filter(m => m && m.nick)
+    const all = (await withGuildRoster(slug, Object.values(members || {}).filter(m => m && m.nick)))
       .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || memberName(a.nick).localeCompare(memberName(b.nick), 'pt-BR'));
+    if (ticket !== membersTicket) return;
     if (guild) $('#membersTitle').innerHTML = `🏰 <span class="sg-nick">${esc(guild.name)}</span>`;
     const code = value => value ? `<button class="user-code-badge members-code" type="button" data-code="${esc(value)}" title="Clique para copiar este código de 4 números">#${esc(value)}</button>` : '';
     $('#membersCount').innerHTML = `<span>${all.length} participante${all.length === 1 ? '' : 's'}</span>${guild?.code ? `<span class="members-guild">Código da guilda ${code(guild.code)}</span>` : ''}`;
@@ -5485,7 +5502,7 @@ async function openGuildMembers(slug){
       const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
       return `<div class="members-row"><div class="members-name">
           <span class="members-head"><span class="sg-nick">${esc(memberName(m.nick))}</span>${code(m.code)}${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</span>
-          <em>Conectado: ${when}</em>
+          <em>${m.gameOnly ? 'Ainda não conectado ao app' : `Conectado: ${when}`}</em>
         </div></div>`;
     }).join('') : '<div class="members-empty">Nenhum membro conectado nesta guilda ainda.</div>';
     $$('#membersModal .members-code').forEach(b => b.addEventListener('click', async () => {
@@ -5752,12 +5769,11 @@ async function updateAdminTotalMembersBadge(){
     if (res.ok){
       const data = await res.json();
       if (data && typeof data === 'object'){
-        let total = 0;
         const guilds = await fetchGuilds();
-        Object.entries(data).forEach(([slug, g]) => {
-          if ((!guilds || guilds[slug]) && g && typeof g === 'object') total += Object.keys(g).length;
-        });
-        badge.textContent = total;
+        await loadGameLinks();
+        const lists = await Promise.all(Object.keys(guilds || data)
+          .map(slug => withGuildRoster(slug, Object.values(data[slug] || {}).filter(Boolean))));
+        badge.textContent = lists.reduce((n, list) => n + list.length, 0);
         return;
       }
     }
@@ -6000,10 +6016,11 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
       if (mData && typeof mData === 'object') membersMap = mData;
     }
 
-    let totalMembers = 0;
-    Object.entries(membersMap).forEach(([slug, g]) => {
-      if (guildsMap[slug] && g && typeof g === 'object') totalMembers += Object.keys(g).length;
-    });
+    const roster = {};
+    await Promise.all(Object.keys(guildsMap).map(async slug => {
+      roster[slug] = await withGuildRoster(slug, Object.values(membersMap[slug] || {}).filter(Boolean));
+    }));
+    const totalMembers = Object.values(roster).reduce((n, list) => n + list.length, 0);
 
     const searchInput = $('#inpAdminMemberSearch');
     const q = norm(searchInput ? searchInput.value.trim() : '');
@@ -6023,8 +6040,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
     guildSlugs.forEach(gSlug => {
       const gInfo = guildsMap[gSlug] || { name: gSlug.toUpperCase(), slug: gSlug };
-      const gMembersRaw = membersMap[gSlug] || {};
-      let membersList = (gMembersRaw && typeof gMembersRaw === 'object') ? Object.values(gMembersRaw).filter(Boolean) : [];
+      let membersList = [...roster[gSlug]];
 
       if (filterGuildSlug && filterGuildSlug.toLowerCase() !== gSlug.toLowerCase()) return;
 
@@ -6192,10 +6208,10 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
                   ${mCodeBadge}
                   ${m.isLeader ? '<span style="font-size:9px; color:var(--gold); border:1px solid var(--gold); border-radius:4px; padding:0 4px; font-weight:700;">LÍDER</span>' : ''}
                 </div>
-                <span style="font-size:10px; color:#a89070;">Conectado: ${joinedDate}</span>
+                <span style="font-size:10px; color:#a89070;">${m.gameOnly ? 'Ainda não conectado ao app' : `Conectado: ${joinedDate}`}</span>
               </div>
             </div>
-            <div style="display:flex; gap:6px; flex:none; margin-left:auto;">
+            <div style="display:${m.gameOnly ? 'none' : 'flex'}; gap:6px; flex:none; margin-left:auto;">
             <button class="btn btn-ghost btn-sm btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War" style="font-size:10.5px; padding:2px 7px;">🎮 Vincular</button>
             <button class="btn btn-ghost btn-sm btn-danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda" style="font-size:10.5px; padding:2px 7px;">
               Remover
@@ -7691,6 +7707,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['mesmo nick','same name'],
     ['🎮 No jogo: {t}','🎮 In game: {0}'],
     ['Conectado: {x}','Connected: {0}'],
+    ['Ainda não conectado ao app','Not connected to the app yet'],
     ['Vincular o nick deste jogador no Summoners War','Link this player\'s Summoners War name'],
     ['🎮 Vincular','🎮 Link'],
     ['Desconectar este membro desta guilda','Disconnect this member from the guild'],
