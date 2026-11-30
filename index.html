@@ -1281,9 +1281,6 @@ html.compact .q-add,html.compact .empty small{display:none}
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
         <span>👑</span><span class="top-adm-label">Membros ADM</span>
       </button>
-      <button class="btn-top-admin" id="btnTopSiege" type="button" title="Ver o desempenho da siege" style="display:none;">
-        <span>⚔️</span><span class="top-adm-label">Siege</span>
-      </button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
@@ -1746,9 +1743,7 @@ html.compact .q-add,html.compact .empty small{display:none}
           <select id="sgScope" aria-label="Escolher siege"></select>
         </div>
         <div class="sg-actions">
-          <button class="btn btn-gold btn-sm" id="sgExport" type="button" title="Baixar a visão atual como imagem (PNG)">⬇ Baixar imagem</button>
-          <button class="btn btn-ghost btn-sm" id="sgRefresh" type="button" title="Recarregar as partidas da nuvem">↺ Atualizar</button>
-        </div>
+          <button class="btn btn-gold btn-sm" id="sgExport" type="button" title="Baixar a visão atual como imagem (PNG)">⬇ Baixar imagem</button>        </div>
         <div class="sg-sub" id="sgSub">
           <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="season">Desempenho</button>
           <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="fights">Partidas</button>
@@ -4413,7 +4408,6 @@ function lockGuild(){
 }
 
 function updateGuildMenuUI(){
-  updateSiegeButton();
   const gSlug = getActiveGuildSlug();
   const gName = getActiveGuildName();
   const isUnlocked = isGuildUnlocked(gSlug);
@@ -5280,7 +5274,6 @@ function requireAdminAuth(onSuccess){
 
 function updateAdminUIState(){
   const isAdm = isAdminAuthorized();
-  updateSiegeButton();
   const topAdmBtn = $('#btnTopAdmin');
   if (topAdmBtn){
     topAdmBtn.style.display = isAdm ? 'inline-flex' : 'none';
@@ -6813,11 +6806,25 @@ const sgStats = p => [
   { icon:'👹', title:'Monstros usados', n: p.units, total: p.unitsMax },
 ];
 
+/* ataques que o plugin já enviou e o app do administrador ainda não passou para o placar.
+   Entram só nesta tela, sem repetir os registrados; nada é gravado. */
+async function pendingAttacks(queued, room){
+  const items = Object.values(queued || {}).filter(Boolean);
+  if (!items.length) return [];
+  const data = { command: 'SiegeCountersInbox', battles: items };
+  const { battles } = await readSwexFiles([new File([JSON.stringify(data)], 'fila.json')]);
+  const plan = planImport(battles, room.list, room.history);
+  return [...plan.matched, ...plan.unmatched].flatMap(g => g.items);
+}
+
 /* silent: busca de novo em segundo plano e só redesenha se algo mudou */
 async function loadSiegeAdmin(silent = false){
   const ticket = ++siegeView.load;
   const view = $('#sgView');
-  if (!silent) view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
+  if (!silent){
+    view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
+    siegeView.signature = ''; // se falhar, a próxima busca automática redesenha a tela
+  }
   try {
     let guilds = await fetchGuilds();
     if (!guilds) throw new Error('guildas indisponíveis');
@@ -6830,19 +6837,26 @@ async function loadSiegeAdmin(silent = false){
     }
     if (!guilds[siegeView.guild]) siegeView.guild = guilds[getActiveGuildSlug()] ? getActiveGuildSlug() : Object.keys(guilds)[0];
     const slug = siegeView.guild;
+    // a fila é lida antes do histórico: uma luta que mude de um para o outro nesse meio não some
+    const queued = await readCloud(`_inbox/${slug}`).catch(() => null);
     const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'), loadGameLinks()]);
+    const pending = await pendingAttacks(queued, room);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
-    const signature = JSON.stringify([slug, guilds, room, saved, matches, seasons, gameLinks]);
+    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, gameLinks]);
     if (silent && (signature === siegeView.signature || siegeBusy())) return;
     siegeView.signature = signature;
     const scroller = $('#adminTabSiegeContent').closest('.modal-body'), top = scroller.scrollTop;
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
     const player = nick => ({ player: appNickOf(nick || 'Jogador'), game: String(nick || 'Jogador') });
-    siegeView.attacks = room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
-      .filter(b => b && (b.result === 'W' || b.result === 'L'))
-      .map(b => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
-        oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk: e.atk || [], def: e.def || [] })));
+    const attack = (b, atk, def) => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
+      oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def });
+    siegeView.attacks = [
+      ...room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
+        .filter(b => b && (b.result === 'W' || b.result === 'L'))
+        .map(b => attack(b, e.atk || [], e.def || []))),
+      ...pending.map(b => attack(b.record, b.atk, b.def)),
+    ];
     // as defesas chegam do plugin: resultado 1 é vitória de quem defendeu
     siegeView.defenses = Object.values(saved || {})
       .filter(d => d && Array.isArray(d.def) && (d.result === 1 || d.result === 2) && d.time)
@@ -6887,15 +6901,10 @@ function openMemberSiege(){
   loadSiegeAdmin();
 }
 function closeMemberSiege(){ siegeView.load++; $('#siegeModal').hidden = true; }
-/* botão do topo: só para quem está numa guilda e não tem o painel do admin */
-function updateSiegeButton(){
-  $('#btnTopSiege').style.display = !isAdminAuthorized() && getActiveGuildSlug() ? 'inline-flex' : 'none';
-}
 function openSiege(){
   if (isAdminAuthorized()) openAdminModal('siege');
   else openMemberSiege();
 }
-$('#btnTopSiege').addEventListener('click', openSiege);
 $('#btnViewGuildSiege').addEventListener('click', () => { closeSync(); openSiege(); });
 $('#siegeClose').addEventListener('click', closeMemberSiege);
 $('#siegeModal').addEventListener('click', e => { if (e.target.id === 'siegeModal') closeMemberSiege(); });
@@ -6911,6 +6920,8 @@ function refreshSiegeAdmin(){
   loadSiegeAdmin(true);
 }
 setInterval(refreshSiegeAdmin, 20000);
+// depois de escolher, a lista perde o foco para não segurar a atualização automática
+$('#adminTabSiegeContent').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.blur(); });
 document.addEventListener('visibilitychange', refreshSiegeAdmin);
 
 function siegeTeamHTML(ids){
@@ -7104,7 +7115,6 @@ async function downloadSiegeImage(){
 $('#btnAdminTabSiege').addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('siege'); });
 $('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'', open:'' }); loadSiegeAdmin(); });
 $('#sgScope').addEventListener('change', e => { Object.assign(siegeView, { scope: e.target.value, open:'' }); renderSiegeAdmin(); });
-$('#sgRefresh').addEventListener('click', () => loadSiegeAdmin());
 $('#sgExport').addEventListener('click', downloadSiegeImage);
 $$('#sgSub button').forEach(b => b.addEventListener('click', () => { siegeView.view = b.dataset.v; renderSiegeAdmin(); }));
 
