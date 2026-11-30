@@ -1067,7 +1067,11 @@ button, select, input, .slot, .mon {
 }
 
 /* ===== lista de membros (somente leitura) ===== */
-.members-count{font-size:12px;color:#a98d63}
+.members-count{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:#a98d63}
+.members-guild{display:inline-flex;align-items:center;gap:6px}
+.members-code{cursor:pointer;font-size:10px;padding:1px 6px}
+.members-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.members-name em{font-style:normal;font-size:10.5px;font-weight:400;color:#a89070}
 .members-list{display:flex;flex-direction:column;gap:6px}
 .members-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;background:rgba(10,6,3,.65);border:1px solid rgba(140,105,50,.25)}
 .members-name{display:flex;flex-direction:column;min-width:0;font-size:14px;font-weight:800;color:#fff}
@@ -1234,6 +1238,11 @@ html.compact .q-add,html.compact .empty small{display:none}
   .battle-row .del,.battle-row i{grid-column:3;grid-row:1/span 2}
 
   /* painel do administrador: tela inteira, título curto e uma só rolagem */
+  #siegeModal{padding:0}
+  #siegeModal .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
+  #siegeModal .modal-head{padding:5px 8px}
+  #siegeModal .modal-body{flex:1;min-height:0;padding:8px}
+  #siegeModal .modal-body > *{flex-shrink:0}
   #adminModal{padding:0}
   #adminModal .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
   #adminModal .modal-head{padding:5px 8px}
@@ -1271,6 +1280,9 @@ html.compact .q-add,html.compact .empty small{display:none}
       <button class="btn btn-ghost" id="btnInstall" type="button" hidden title="Instalar como aplicativo">⤓ Instalar</button>
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
         <span>👑</span><span class="top-adm-label">Membros ADM</span>
+      </button>
+      <button class="btn-top-admin" id="btnTopSiege" type="button" title="Ver o desempenho da siege" style="display:none;">
+        <span>⚔️</span><span class="top-adm-label">Siege</span>
       </button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
@@ -1509,6 +1521,7 @@ html.compact .q-add,html.compact .empty small{display:none}
               </div>
             </div>
             <div style="display:flex; gap:6px;">
+              <button class="btn btn-ghost btn-sm" id="btnViewGuildSiege" type="button" title="Ver o desempenho da siege" style="font-size:11px; padding:3px 8px; color:var(--gold); border-color:rgba(218,165,32,.4);">⚔️ Siege</button>
               <button class="btn btn-ghost btn-sm" id="btnViewCurrentGuildMembers" type="button" title="Ver quem está conectado nesta guilda" style="font-size:11px; padding:3px 8px; color:var(--gold); border-color:rgba(218,165,32,.4);">👥 Membros</button>
               <button class="btn btn-ghost btn-sm btn-danger" id="btnRemoveGuildAccess" type="button" title="Desconectar desta guilda" style="font-size:11px; padding:3px 8px;">Sair</button>
             </div>
@@ -1602,7 +1615,7 @@ html.compact .q-add,html.compact .empty small{display:none}
 
       <label class="field" style="margin:0;">
         <span>Nome da Guilda:</span>
-        <input type="text" id="inpModalCreateGuildName" placeholder="Ex: CD8, Elite, Guardiões..." autocomplete="off" spellcheck="false" maxlength="24">
+        <input type="text" id="inpModalCreateGuildName" placeholder="Ex: Elite, Guardiões..." autocomplete="off" spellcheck="false" maxlength="24">
       </label>
 
       <label class="field" style="margin:0;">
@@ -1685,6 +1698,17 @@ html.compact .q-add,html.compact .empty small{display:none}
   </div>
 </div>
 
+<!-- ============ MODAL: SIEGE PARA MEMBROS (somente leitura) ============ -->
+<div class="modal-backdrop" id="siegeModal" hidden>
+  <div class="modal modal-admin">
+    <div class="modal-head">
+      <h3>⚔️ Siege</h3>
+      <button class="modal-close" id="siegeClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body" id="siegeModalBody" style="gap:10px;"></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="adminModal" hidden>
   <div class="modal modal-admin">
     <div class="modal-head">
@@ -1738,7 +1762,7 @@ html.compact .q-add,html.compact .empty small{display:none}
         <label class="field" style="margin:0;">
           <span>Importar / Abrir perfil</span>
           <div class="room-input-group">
-            <input type="text" id="inpAdminRoom" placeholder="Nome do perfil ou código (ex: cd8)" autocomplete="off" spellcheck="false">
+            <input type="text" id="inpAdminRoom" placeholder="Nome do perfil ou código (ex: 7834)" autocomplete="off" spellcheck="false">
             <button class="btn btn-gold btn-sm" id="btnAdminApplyRoom" type="button" title="Importar e abrir este perfil no app">Abrir</button>
           </div>
         </label>
@@ -2571,7 +2595,8 @@ function miniHTML(id){
 }
 
 async function copyEntryToGuild(e, guildSlug, guildName){
-  const g = (guildSlug || getActiveGuildSlug() || 'cd8').toLowerCase();
+  const g = (guildSlug || getActiveGuildSlug() || '').toLowerCase();
+  if (!g) return;
   const gTitle = guildName || getActiveGuildName() || g.toUpperCase();
 
   // Verifica se a guilda foi desbloqueada neste aparelho
@@ -3456,6 +3481,7 @@ async function processInbox(){
       refreshBattleViews();
       const people = plan.members.auto.length && !missed.length ? ` e ${plan.members.auto.length} membro(s) novo(s)` : '';
       toast(`📥 ${count} luta(s) recebida(s) do SWEX${people}`);
+      refreshSiegeAdmin();
     }
     for (const [key] of known){
       await fetch(`${dbUrl()}/rooms/_inbox/${path}/${key}.json`, { method: 'DELETE' });
@@ -4387,6 +4413,7 @@ function lockGuild(){
 }
 
 function updateGuildMenuUI(){
+  updateSiegeButton();
   const gSlug = getActiveGuildSlug();
   const gName = getActiveGuildName();
   const isUnlocked = isGuildUnlocked(gSlug);
@@ -4740,7 +4767,7 @@ if (btnSwitchCD8){
 }
 
 /* ---------- lista de guildas ---------- */
-/* Só é guilda o que foi cadastrado como guilda (_guilds, ou marcado isGuild) e a CD8.
+/* Só é guilda o que foi cadastrado como guilda (_guilds, ou marcado isGuild).
    Perfis de jogadores nunca entram. Devolve null se a nuvem não responder. */
 async function fetchGuilds(){
   try {
@@ -4761,7 +4788,6 @@ async function fetchGuilds(){
     Object.values(codes).forEach(c => c && c.isGuild && add(c.path || roomPath(c.name), c.name, c.code));
     // o índice guarda um código gerado pelo app, que pode não ser o da guilda
     Object.values(index).forEach(i => i && i.isGuild && add(i.path, i.name));
-    add('cd8', 'CD8', atob('MjQyNA=='));
     Object.values(map).forEach(g => { g.name = g.name || g.slug.toUpperCase(); });
     return map;
   } catch (err){
@@ -4782,7 +4808,7 @@ function findGuild(guilds, text){
 /* apaga a guilda e tudo que aponta para ela */
 async function deleteGuild(slug){
   // um nome vazio ou interno apagaria muito mais que uma guilda
-  if (!slug || slug === 'cd8' || slug.startsWith('_') || /[.#$\[\]\/\s]/.test(slug)){
+  if (!slug || slug.startsWith('_') || /[.#$\[\]\/\s]/.test(slug)){
     throw new Error('guilda inválida: ' + slug);
   }
   const url = path => `${dbUrl()}/rooms/${path}.json`;
@@ -5254,6 +5280,7 @@ function requireAdminAuth(onSuccess){
 
 function updateAdminUIState(){
   const isAdm = isAdminAuthorized();
+  updateSiegeButton();
   const topAdmBtn = $('#btnTopAdmin');
   if (topAdmBtn){
     topAdmBtn.style.display = isAdm ? 'inline-flex' : 'none';
@@ -5319,6 +5346,7 @@ function switchAdminTab(tab){
   $('#adminTabSiegeContent').style.display = (tab === 'siege' ? 'flex' : 'none');
 
   if (tab === 'siege'){
+    showSiegeIn($('#adminModal .modal-body'));
     loadSiegeAdmin();
   } else if (tab === 'members'){
     loadAdminGuildMembersList(targetedAdminGuildSlug);
@@ -5448,15 +5476,29 @@ async function openGuildMembers(slug){
   list.innerHTML = '<div class="members-empty">Carregando membros...</div>';
   $('#membersModal').hidden = false;
   try {
-    const [members] = await Promise.all([readCloud(`_guild_members/${slug}`), loadGameLinks()]);
+    const [members, guilds] = await Promise.all([readCloud(`_guild_members/${slug}`), fetchGuilds(), loadGameLinks()]);
     if (ticket !== membersTicket || slug !== getActiveGuildSlug()) return;
+    const guild = guilds?.[slug];
     const all = Object.values(members || {}).filter(m => m && m.nick)
       .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || a.nick.localeCompare(b.nick, 'pt-BR'));
-    $('#membersCount').textContent = `${all.length} participante${all.length === 1 ? '' : 's'}`;
+    if (guild) $('#membersTitle').innerHTML = `🏰 <span class="sg-nick">${esc(guild.name)}</span>`;
+    const code = value => value ? `<button class="user-code-badge members-code" type="button" data-code="${esc(value)}" title="Clique para copiar este código de 4 números">#${esc(value)}</button>` : '';
+    $('#membersCount').innerHTML = `<span>${all.length} participante${all.length === 1 ? '' : 's'}</span>${guild?.code ? `<span class="members-guild">Código da guilda ${code(guild.code)}</span>` : ''}`;
     list.innerHTML = all.length ? all.map(m => {
-      const game = gameNickOf(m.nick);
-      return `<div class="members-row"><span class="members-name"><span class="sg-nick">${esc(m.nick)}</span>${game && norm(game) !== norm(m.nick) ? `<small>no jogo: ${esc(game)}</small>` : ''}</span>${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</div>`;
+      const date = m.joinedAt || m.lastActive;
+      const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
+      return `<div class="members-row"><div class="members-name">
+          <span class="members-head"><span class="sg-nick">${esc(m.nick)}</span>${code(m.code)}${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</span>
+          <small>🎮 No jogo: ${esc(gameNickOf(m.nick) || 'mesmo nick')}</small>
+          <em>Conectado: ${when}</em>
+        </div></div>`;
     }).join('') : '<div class="members-empty">Nenhum membro conectado nesta guilda ainda.</div>';
+    $$('#membersModal .members-code').forEach(b => b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.code);
+        toast(`✔ Código #${b.dataset.code} copiado! Compartilhe com quem quiser.`);
+      } catch { toast(`Código #${b.dataset.code}`); }
+    }));
   } catch (err){
     console.warn('Erro ao listar os membros:', err);
     if (ticket === membersTicket) list.innerHTML = '<div class="members-empty">Não foi possível carregar os membros.</div>';
@@ -5745,7 +5787,7 @@ async function loadAdminProfilesList(){
     } catch {}
 
     const known = getKnownRooms();
-    const candidateRooms = Array.from(new Set([...known, 'cd8', roomName()].filter(Boolean)));
+    const candidateRooms = Array.from(new Set([...known, roomName()].filter(Boolean)));
 
     await Promise.all(candidateRooms.map(async r => {
       const p = roomPath(r);
@@ -5889,10 +5931,6 @@ async function loadAdminProfilesList(){
           return;
         }
         if (isGuildProf){
-          if (slug === 'cd8'){
-            toast('A CD8 é a guilda fixa do app e não pode ser excluída.');
-            return;
-          }
           if (await confirmDeleteGuild(guildsMap[slug], count)) loadAdminProfilesList();
           return;
         }
@@ -6031,7 +6069,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
           ${filterGuildSlug && !adminGuildLocked ? '<button class="btn btn-ghost btn-sm btn-admin-clear-filter" type="button" style="font-size:11px;">Ver Todas</button>' : ''}
           <button class="btn btn-ghost btn-sm btn-admin-toggle-g" type="button" style="font-size:11px;" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
           <button class="btn btn-ghost btn-sm btn-admin-open-g" type="button" style="font-size:11px;">Abrir Guilda</button>
-          ${gSlug === 'cd8' ? '' : '<button class="btn btn-ghost btn-sm btn-danger btn-admin-del-g" type="button" title="Excluir esta guilda" style="font-size:11px;">🗑 Excluir</button>'}
+          <button class="btn btn-ghost btn-sm btn-danger btn-admin-del-g" type="button" title="Excluir esta guilda" style="font-size:11px;">🗑 Excluir</button>
         </div>
       `;
 
@@ -6435,7 +6473,8 @@ if (btnPD) btnPD.addEventListener('click', closePicker);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closePicker(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (!$('#membersModal').hidden) closeGuildMembers();
+  if (!$('#siegeModal').hidden) closeMemberSiege();
+  else if (!$('#membersModal').hidden) closeGuildMembers();
   else if (openHistoryId !== null) closeBattleHistory();
   else if (picking) closePicker();
   else if ($('#copyToTargetModal') && !$('#copyToTargetModal').hidden) closeCopyToTargetModal();
@@ -6774,17 +6813,29 @@ const sgStats = p => [
   { icon:'👹', title:'Monstros usados', n: p.units, total: p.unitsMax },
 ];
 
-async function loadSiegeAdmin(){
+/* silent: busca de novo em segundo plano e só redesenha se algo mudou */
+async function loadSiegeAdmin(silent = false){
   const ticket = ++siegeView.load;
   const view = $('#sgView');
-  view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
+  if (!silent) view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
   try {
-    const guilds = await fetchGuilds();
+    let guilds = await fetchGuilds();
     if (!guilds) throw new Error('guildas indisponíveis');
+    if (!$('#siegeModal').hidden){
+      // o membro vê somente a guilda a que está conectado
+      const own = getActiveGuildSlug();
+      if (!guilds[own]) throw new Error('sem guilda conectada');
+      guilds = { [own]: guilds[own] };
+      siegeView.guild = own;
+    }
     if (!guilds[siegeView.guild]) siegeView.guild = guilds[getActiveGuildSlug()] ? getActiveGuildSlug() : Object.keys(guilds)[0];
     const slug = siegeView.guild;
     const [room, saved, matches, seasons] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'), loadGameLinks()]);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
+    const signature = JSON.stringify([slug, guilds, room, saved, matches, seasons, gameLinks]);
+    if (silent && (signature === siegeView.signature || siegeBusy())) return;
+    siegeView.signature = signature;
+    const scroller = $('#adminTabSiegeContent').closest('.modal-body'), top = scroller.scrollTop;
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
     const player = nick => ({ player: appNickOf(nick || 'Jogador'), game: String(nick || 'Jogador') });
@@ -6810,11 +6861,57 @@ async function loadSiegeAdmin(){
     }).join('');
     $('#sgScope').value = siegeView.scope;
     renderSiegeAdmin();
+    if (silent) scroller.scrollTop = top;
   } catch (err){
     console.warn('Erro ao carregar a siege:', err);
-    if (ticket === siegeView.load) view.innerHTML = '<div class="sg-empty">Não foi possível carregar as partidas.</div>';
+    // em segundo plano, uma falha de rede não apaga o que está na tela
+    if (!silent && ticket === siegeView.load) view.innerHTML = '<div class="sg-empty">Não foi possível carregar as partidas.</div>';
   }
 }
+
+function showSiegeIn(container){
+  const content = $('#adminTabSiegeContent');
+  if (content.parentElement !== container){
+    container.appendChild(content);
+    siegeView.signature = '';
+  }
+  const member = container.id === 'siegeModalBody';
+  $('#sgGuild').hidden = member;
+  if (member) content.style.display = 'flex';
+}
+function openMemberSiege(){
+  if (!getActiveGuildSlug()) return;
+  Object.assign(siegeView, { scope:'', open:'', player:'', result:'', view:'season' });
+  $('#siegeModal').hidden = false;
+  showSiegeIn($('#siegeModalBody'));
+  loadSiegeAdmin();
+}
+function closeMemberSiege(){ siegeView.load++; $('#siegeModal').hidden = true; }
+/* botão do topo: só para quem está numa guilda e não tem o painel do admin */
+function updateSiegeButton(){
+  $('#btnTopSiege').style.display = !isAdminAuthorized() && getActiveGuildSlug() ? 'inline-flex' : 'none';
+}
+function openSiege(){
+  if (isAdminAuthorized()) openAdminModal('siege');
+  else openMemberSiege();
+}
+$('#btnTopSiege').addEventListener('click', openSiege);
+$('#btnViewGuildSiege').addEventListener('click', () => { closeSync(); openSiege(); });
+$('#siegeClose').addEventListener('click', closeMemberSiege);
+$('#siegeModal').addEventListener('click', e => { if (e.target.id === 'siegeModal') closeMemberSiege(); });
+
+/* não redesenha com uma lista aberta nem durante a geração da imagem */
+function siegeBusy(){
+  const active = document.activeElement;
+  return (active?.tagName === 'SELECT' && $('#adminTabSiegeContent').contains(active)) || $('#sgExport').dataset.busy === '1';
+}
+function refreshSiegeAdmin(){
+  // sem retângulos na tela: não está aparecendo em nenhuma das duas janelas
+  if (document.visibilityState !== 'visible' || !$('#adminTabSiegeContent').getClientRects().length || siegeBusy()) return;
+  loadSiegeAdmin(true);
+}
+setInterval(refreshSiegeAdmin, 20000);
+document.addEventListener('visibilitychange', refreshSiegeAdmin);
 
 function siegeTeamHTML(ids){
   return `<div class="sg-team">${ids.map(id => {
@@ -6980,6 +7077,7 @@ async function siegeCanvas(){
 async function downloadSiegeImage(){
   const button = $('#sgExport');
   button.disabled = true;
+  button.dataset.busy = '1';
   try {
     const canvas = await siegeCanvas();
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
@@ -6999,17 +7097,34 @@ async function downloadSiegeImage(){
     toast('✕ Não foi possível gerar a imagem');
   } finally {
     button.disabled = false;
+    delete button.dataset.busy;
   }
 }
 
 $('#btnAdminTabSiege').addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('siege'); });
 $('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'', open:'' }); loadSiegeAdmin(); });
 $('#sgScope').addEventListener('change', e => { Object.assign(siegeView, { scope: e.target.value, open:'' }); renderSiegeAdmin(); });
-$('#sgRefresh').addEventListener('click', loadSiegeAdmin);
+$('#sgRefresh').addEventListener('click', () => loadSiegeAdmin());
 $('#sgExport').addEventListener('click', downloadSiegeImage);
 $$('#sgSub button').forEach(b => b.addEventListener('click', () => { siegeView.view = b.dataset.v; renderSiegeAdmin(); }));
 
 /* ---------- init ---------- */
+// a guilda CD8 foi removida em 30/11/2026: o aparelho que a tinha salva a esquece,
+// para não gravar de novo na nuvem uma cópia guardada aqui
+(function forgetRemovedGuild(){
+  try {
+    if (localStorage.getItem('siege_cd8_removed')) return;
+    localStorage.setItem('siege_cd8_removed', '1');
+    if (getActiveGuildSlug() === 'cd8'){
+      localStorage.removeItem('siege_active_guild_slug');
+      localStorage.removeItem('siege_active_guild_name');
+    }
+    if ((localStorage.getItem(ROOM_KEY) || '').toLowerCase() === 'cd8') localStorage.setItem(ROOM_KEY, userNick() || '');
+    [roomStoreKey('cd8'), roomBackupKey('cd8'), roomCodeKey('cd8'), guildRegisteredKey('cd8'), 'siege_guild_leader_cd8'].forEach(k => localStorage.removeItem(k));
+    removeKnownRoom('cd8');
+    if (roomName().toLowerCase() !== 'cd8') entries = loadForRoom();
+  } catch (err){ console.warn('Erro ao esquecer a guilda removida:', err); }
+})();
 const initGuildSlug = getActiveGuildSlug();
 const curInit = (roomName() || '').toLowerCase();
 if (curInit && ((initGuildSlug && curInit === initGuildSlug) || curInit === 'cd8') && !isGuildUnlocked(curInit)){
@@ -7327,7 +7442,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Crie um perfil exclusivo na nuvem para a sua guilda com código de 4 números. Os membros da sua guilda poderão acessar esse perfil em específico digitando o código em','Create a cloud profile for your guild with a 4-digit code. Your guild members can open that profile by typing the code in'],
     ['"Nome ou código da guilda"','"Guild name or code"'],
     ['Nome da Guilda:','Guild name:'],
-    ['Ex: CD8, Elite, Guardiões...','E.g.: CD8, Elite, Guardians...'],
+    ['Ex: Elite, Guardiões...','E.g.: Elite, Guardians...'],
     ['Código de Acesso da Guilda (4 números):','Guild access code (4 digits):'],
     ['Ex: 5566','E.g.: 5566'],
     ['Gerar código aleatório de 4 números','Generate a random 4-digit code'],
@@ -7473,7 +7588,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['🏰 Membros das Guildas','🏰 Guild members'],
     ['📋 Perfis na Nuvem','📋 Cloud profiles'],
     ['Importar / Abrir perfil','Import / Open profile'],
-    ['Nome do perfil ou código (ex: cd8)','Profile name or code (e.g.: cd8)'],
+    ['Nome do perfil ou código (ex: 7834)','Profile name or code (e.g.: 7834)'],
     ['Importar e abrir este perfil no app','Import and open this profile'],
     ['Abrir','Open'],
     ['Copiar counters de outro código para o perfil ativo:','Copy counters from another code into the active profile:'],
@@ -7606,6 +7721,10 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
 
     ['👥 Membros da guilda','👥 Guild members'], ['Carregando membros...','Loading members...'],
     ['Não foi possível carregar os membros.','Could not load the members.'],
+
+    ['Código da guilda','Guild code'], ['Código #{n}','Code #{0}'],
+
+    ['Ver o desempenho da siege','View siege performance'],
 
     // backup, limpeza, instalação
     ['Nada para exportar nesta sala','Nothing to export in this profile'],
