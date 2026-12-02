@@ -3204,7 +3204,23 @@ async function adminLinkGameNick(member, guild){
 /* 2º despertar (dezena 3) é o mesmo monstro do despertar (dezena 1) */
 const baseMonId = id => Math.floor(Number(id) / 10) % 10 === 3 ? Number(id) - 20 : Number(id);
 const appMonId = id => BY_ID.has(String(id)) ? String(id) : (BY_ID.has(String(baseMonId(id))) ? String(baseMonId(id)) : null);
-const matchupKey = (atk, def) => [atk, def].map(t => t.map(baseMonId).sort((a, b) => a - b).join('.')).join('x');
+/* Monstros de colaboração que são o mesmo boneco de um monstro do jogo (Ciri dark = Fiona dark,
+   Geralt = Anders...). A base cita o nome do gêmeo em "alt"; vale o mesmo elemento, estrelas e
+   velocidade, em família diferente. A forma do jogo base é a que representa os dois. */
+const TWIN = (() => {
+  const byName = new Map(), twin = new Map();
+  for (const m of window.MONSTERS || []){
+    const key = m.name + '|' + m.el;
+    byName.set(key, [...(byName.get(key) || []), m]);
+  }
+  for (const m of window.MONSTERS || [])
+    for (const name of m.alt || [])
+      for (const o of byName.get(name + '|' + m.el) || [])
+        if (o.id.slice(0, 3) !== m.id.slice(0, 3) && o.nat === m.nat && o.spd === m.spd && !twin.has(o.id)) twin.set(o.id, m.id);
+  return twin;
+})();
+const canonMonId = id => { const base = baseMonId(id); return Number(TWIN.get(String(base)) || base); };
+const matchupKey = (atk, def) => [atk, def].map(t => t.map(canonMonId).sort((a, b) => a - b).join('.')).join('x');
 
 /* número da luta no histórico da siege (partida_registro); o replay usa outros formatos */
 const logId = id => /^\d+_\d+$/.test(String(id || '')) ? String(id) : '';
@@ -3337,7 +3353,7 @@ function planImport(found, list, history){
     const options = list.filter(e => matchupKey(e.atk || [], e.def || []) === key);
     if (options.length){
       // havendo counters repetidos, prefere o de mesmos líderes
-      const entry = options.find(e => baseMonId(e.atk[0]) === baseMonId(b.atk[0]) && baseMonId(e.def[0]) === baseMonId(b.def[0])) || options[0];
+      const entry = options.find(e => canonMonId(e.atk[0]) === canonMonId(b.atk[0]) && canonMonId(e.def[0]) === canonMonId(b.def[0])) || options[0];
       if (!matched.has(entry.id)) matched.set(entry.id, { entry, items: [] });
       matched.get(entry.id).items.push(b);
     } else {
