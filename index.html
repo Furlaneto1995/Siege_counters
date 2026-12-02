@@ -2398,8 +2398,8 @@ function markPickingSlot(){
 function defenseFrequency(picked){
   const count = new Map();
   for (const e of entries){
-    const def = (e.def || []).map(fixId);
-    if (!picked.every(id => def.includes(fixId(id)))) continue;
+    const def = (e.def || []).map(canonMonId);
+    if (!picked.every(id => def.includes(canonMonId(id)))) continue;
     for (const id of new Set(def)) count.set(id, (count.get(id) || 0) + 1);
   }
   return count;
@@ -2438,7 +2438,7 @@ function renderGrid(showMore = false){
   if (defenseFirst){
     const picked = query.filter((id, i) => id && i !== picking.index);
     const freq = defenseFrequency(picked);
-    const weight = m => (freq.get(m.id) || 0) * (used.has(m.id) ? 0 : 1);
+    const weight = m => (freq.get(canonMonId(m.id)) || 0) * (used.has(m.id) ? 0 : 1);
     // nome digitado por inteiro continua em primeiro; o resto segue a frequência
     const exact = m => q && m._normName === q ? 1 : 0;
     list = list.slice().sort((a, b) => exact(b) - exact(a) || weight(b) - weight(a));
@@ -6496,7 +6496,11 @@ function renderQueryResults(picked){
   }
 
   // só entra quem tem na defesa TODOS os monstros buscados
-  const hits = entries.filter(e => picked.every(id => (e.def || []).includes(id))).sort(compareCounters);
+  // (monstros de colaboração iguais ao do jogo contam como o mesmo: Bayek = Shahat)
+  const hits = entries.filter(e => {
+    const def = (e.def || []).map(canonMonId);
+    return picked.every(id => def.includes(canonMonId(id)));
+  }).sort(compareCounters);
   foundCount = hits.length;
   updateCounts();
 
