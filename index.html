@@ -1046,6 +1046,10 @@ button, select, input, .slot, .mon {
 .card-team.right{justify-content:center}
 .card-meta{min-width:0}
 .card-tags{justify-content:flex-end}
+/* computador: o autor fica sempre numa linha acima do placar e do Histórico (no celular não muda) */
+@media (min-width:861px){
+  html:not(.compact) .card-tags{flex-direction:column;align-items:flex-end;gap:6px}
+}
 .card-score{display:inline-flex;gap:6px;align-items:center}
 .header-list-head-wrap{padding-left:18px;padding-right:18px}
 @media (max-width:860px){
