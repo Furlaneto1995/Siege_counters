@@ -1920,6 +1920,33 @@ const EL_PT = { water:'Água', fire:'Fogo', wind:'Vento', light:'Luz', dark:'Esc
 const norm = s => String(s).toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+/* Monstros de colaboração que são o mesmo boneco de um monstro do jogo (Ciri dark = Fiona dark,
+   Geralt = Anders...). A base cita o nome do gêmeo em "alt"; vale o mesmo elemento, estrelas e
+   velocidade, em família diferente. A forma do jogo base é a que representa os dois. */
+const TWIN = (() => {
+  const byName = new Map(), twin = new Map(), all = window.MONSTERS || [];
+  for (const m of all){
+    const key = m.name + '|' + m.el;
+    byName.set(key, [...(byName.get(key) || []), m]);
+  }
+  for (const m of all)
+    for (const name of m.alt || [])
+      for (const o of byName.get(name + '|' + m.el) || [])
+        if (o.id.slice(0, 3) !== m.id.slice(0, 3) && o.nat === m.nat && o.spd === m.spd && !twin.has(o.id)) twin.set(o.id, m.id);
+  // a busca acha o gêmeo pelos nomes dos dois lados: "fiona" acha a Ciri dark, "ciri" acha a Fiona
+  const byId = new Map(all.map(m => [m.id, m]));
+  for (const [collabId, baseId] of twin){
+    const collab = byId.get(collabId), base = byId.get(baseId);
+    const merge = (m, from) => {
+      const names = [...(m.alt || []), from.name, ...(from.alt || [])];
+      m.alt = [...new Set(names)].filter(n => n !== m.name);
+    };
+    merge(collab, base);
+    merge(base, collab);
+  }
+  return twin;
+})();
+
 const MONS = (window.MONSTERS || []).slice()
   .sort((a, b) => b.nat - a.nat || a.name.localeCompare(b.name, 'pt-BR'));
 
@@ -3204,21 +3231,7 @@ async function adminLinkGameNick(member, guild){
 /* 2º despertar (dezena 3) é o mesmo monstro do despertar (dezena 1) */
 const baseMonId = id => Math.floor(Number(id) / 10) % 10 === 3 ? Number(id) - 20 : Number(id);
 const appMonId = id => BY_ID.has(String(id)) ? String(id) : (BY_ID.has(String(baseMonId(id))) ? String(baseMonId(id)) : null);
-/* Monstros de colaboração que são o mesmo boneco de um monstro do jogo (Ciri dark = Fiona dark,
-   Geralt = Anders...). A base cita o nome do gêmeo em "alt"; vale o mesmo elemento, estrelas e
-   velocidade, em família diferente. A forma do jogo base é a que representa os dois. */
-const TWIN = (() => {
-  const byName = new Map(), twin = new Map();
-  for (const m of window.MONSTERS || []){
-    const key = m.name + '|' + m.el;
-    byName.set(key, [...(byName.get(key) || []), m]);
-  }
-  for (const m of window.MONSTERS || [])
-    for (const name of m.alt || [])
-      for (const o of byName.get(name + '|' + m.el) || [])
-        if (o.id.slice(0, 3) !== m.id.slice(0, 3) && o.nat === m.nat && o.spd === m.spd && !twin.has(o.id)) twin.set(o.id, m.id);
-  return twin;
-})();
+/* gêmeos de colaboração: ver TWIN, no começo do script */
 const canonMonId = id => { const base = baseMonId(id); return Number(TWIN.get(String(base)) || base); };
 const matchupKey = (atk, def) => [atk, def].map(t => t.map(canonMonId).sort((a, b) => a - b).join('.')).join('x');
 
