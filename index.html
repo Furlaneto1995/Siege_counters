@@ -6826,6 +6826,18 @@ function siegeUnits(siege){
   }
   return { players, used: used - leftUsed, max: SG_UNITS * (members - left) };
 }
+/* sieges da seleção que contam monstros: uma defesa isolada de outro dia (sem ataques e sem dados
+   da partida) não abre vaga nova, e duas partes da mesma partida contam uma vez só */
+function unitSieges(){
+  const seen = new Set();
+  return chosenSieges().filter(siege => {
+    const match = matchOf(siege);
+    if (!match && !siege.some(f => f.atk)) return false;
+    if (match && seen.has(match)) return false;
+    if (match) seen.add(match);
+    return true;
+  });
+}
 /* um registro por jogador, com ataques, defesas e monstros usados */
 function siegePlayers(){
   const { attacks, defenses } = siegeScope(), map = new Map();
@@ -6836,7 +6848,7 @@ function siegePlayers(){
   attacks.forEach(f => get(norm(f.player), f.player).attacks.push(f));
   defenses.forEach(f => get(norm(f.player), f.player).defenses.push(f));
   // entram também os jogadores da partida que ainda não lutaram
-  for (const siege of chosenSieges()){
+  for (const siege of unitSieges()){
     for (const [key, p] of siegeUnits(siege).players){
       const row = get(key, p.name);
       row.units += p.used;
@@ -6849,7 +6861,7 @@ function siegePlayers(){
 /* totais da guilda, como no rodapé do jogo */
 function siegeTotals(){
   const { attacks, defenses } = siegeScope();
-  const units = chosenSieges().map(siegeUnits);
+  const units = unitSieges().map(siegeUnits);
   return sgStats({ atkW: sgWins(attacks), attacks, defW: sgWins(defenses), defenses,
     units: units.reduce((n, u) => n + u.used, 0), unitsMax: units.reduce((n, u) => n + u.max, 0) });
 }
