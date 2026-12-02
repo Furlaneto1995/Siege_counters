@@ -1947,6 +1947,14 @@ const TWIN = (() => {
     for (const name of m.alt || [])
       for (const o of byName.get(name + '|' + m.el) || [])
         if (o.id.slice(0, 3) !== m.id.slice(0, 3) && o.nat === m.nat && o.spd === m.spd && !twin.has(o.id)) twin.set(o.id, m.id);
+  // colaborações sem nome do gêmeo na base (conferidas pelas habilidades iguais no SWARFARM):
+  // Jujutsu Kaisen, Tekken e O Senhor dos Anéis. Formato colab:jogo.
+  const EXTRA_TWINS = '30215:30815,30311:30911,30312:30912,30313:30913,30314:30914,30315:30915,30411:31011,30412:31012,30413:31013,30414:31014,30415:31015,30511:31111,30512:31112,30513:31113,30514:31114,30515:31115,30611:31211,30612:31212,30613:31213,30614:31214,30615:31215,33012:33512,33111:33611,33112:33612,33113:33613,33114:33614,33115:33615,33211:33711,33212:33712,33213:33713,33214:33714,33215:33715,33311:33811,33312:33812,33313:33813,33314:33814,33315:33815,33411:33911,33412:33912,33413:33913,33414:33914,33415:33915,34311:34911,34411:35011,34412:35012,34413:35013,34414:35014,34415:35015,34611:35211,34612:35212,34613:35213,34614:35214,34615:35215,34711:35311,34712:35312,34713:35313,34714:35314,34715:35315,34811:35411,34812:35412,34813:35413,34814:35414,34815:35415';
+  const known = new Map(all.map(m => [m.id, m]));
+  for (const pair of EXTRA_TWINS.split(',')){
+    const [collabId, baseId] = pair.split(':');
+    if (known.has(collabId) && known.has(baseId) && !twin.has(collabId)) twin.set(collabId, baseId);
+  }
   // a busca acha o gêmeo pelos nomes dos dois lados: "fiona" acha a Ciri dark, "ciri" acha a Fiona
   const byId = new Map(all.map(m => [m.id, m]));
   for (const [collabId, baseId] of twin){
