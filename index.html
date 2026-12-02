@@ -196,6 +196,20 @@ h1,h2,h3{margin:0}
   font-size:10.5px;font-weight:800;color:#ffeab5;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+/* gêmeos de colaboração: foto dividida na diagonal e os dois nomes */
+.split{position:relative;display:block;width:100%;height:100%}
+.split img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.split .s1{clip-path:polygon(0 0,100% 0,0 100%)}
+.split .s2{clip-path:polygon(100% 0,100% 100%,0 100%)}
+.split::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top left,transparent calc(50% - 1px),rgba(255,215,23,.9) calc(50% - 1px),rgba(255,215,23,.9) calc(50% + 1px),transparent calc(50% + 1px));
+}
+.two{display:flex;flex-direction:column;align-items:stretch;line-height:1.12}
+.two b{display:block;font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mon .mon-name.two{font-size:8px;padding:2px 2px}
+.slot .slot-name.two{font-size:8.5px;padding:3px 2px}
+.mini-label.two{font-size:7px}
 .slot .slot-el{
   position:absolute;left:2px;top:2px;width:21px;height:21px;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.9));
@@ -1967,6 +1981,14 @@ const BY_ID = {
 
 const iconUrl = m => CDN + m.icon;
 
+/* gêmeos de colaboração (ver TWIN): um quadro só, com a foto dividida e os dois nomes */
+const COLLAB_OF = new Map([...TWIN].map(([collab, base]) => [base, collab]));
+const twinOf = m => { const id = TWIN.get(m.id) || COLLAB_OF.get(m.id); return id ? _BY_ID.get(id) : null; };
+const portraitHTML = (m, twin, attrs = '') => twin
+  ? `<span class="split"><img class="s1" src="${iconUrl(m)}" alt="${esc(m.name)}" ${attrs}><img class="s2" src="${iconUrl(twin)}" alt="${esc(twin.name)}" ${attrs}></span>`
+  : `<img src="${iconUrl(m)}" alt="${esc(m.name)}" ${attrs}>`;
+const namesHTML = (m, twin) => twin ? `<b>${esc(m.name)}</b><b>${esc(twin.name)}</b>` : esc(m.name);
+
 
 
 // termos pesquisáveis: nome + não desperto + nome de colab + família
@@ -2395,7 +2417,7 @@ function renderGrid(showMore = false){
     (elFilter === 'all' || m.el === elFilter) &&
     (natFilter === 'all' || m.nat === +natFilter) &&
     (!q || m._normTerms.some(t => t.includes(q)))
-  );
+  ).filter(m => !TWIN.has(m.id)); // o gêmeo de colaboração aparece junto do monstro do jogo, no mesmo quadro
   // ranking: nome exato > nome começa com > apelido exato > apelido começa > resto
   if (q){
     list = list.map(m => {
@@ -2441,7 +2463,11 @@ function renderGrid(showMore = false){
   const totalLength = shown.length;
   const visibleList = shown.slice(0, gridRenderLimit);
 
-  for (const m of visibleList){
+  for (const tile of visibleList){
+    // quadro de gêmeos: na frente fica o monstro cujo nome foi digitado (sem busca, o do jogo)
+    const other = twinOf(tile);
+    const flip = Boolean(q && other && !tile._normName.includes(q) && other._normName.includes(q));
+    const m = flip ? other : tile, twin = flip ? tile : other;
     if (agrupar && m.nat !== ultimaNat){
       ultimaNat = m.nat;
       const h = document.createElement('div');
@@ -2452,17 +2478,16 @@ function renderGrid(showMore = false){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mon';
-    b.title = `${m.name} · ${EL_PT[m.el]} · ${m.nat}★ natural${m.sa ? ' · 2ª Despertar' : ''}`
-      + ((m.alt || []).length ? `\n(${m.alt.join(' · ')})` : '');
-    if (used.has(m.id)) b.style.opacity = .42;
+    b.title = (twin ? `${m.name} / ${twin.name}` : m.name) + ` · ${EL_PT[m.el]} · ${m.nat}★ natural${m.sa ? ' · 2ª Despertar' : ''}`
+      + (!twin && (m.alt || []).length ? `\n(${m.alt.join(' · ')})` : '');
+    if (used.has(m.id) || (twin && used.has(twin.id))) b.style.opacity = .42;
     b.innerHTML =
-      `<img src="${iconUrl(m)}" alt="${esc(m.name)}" width="48" height="48" loading="lazy"` +
-      ` onerror="this.style.visibility='hidden'">` +
+      portraitHTML(m, twin, `width="48" height="48" loading="lazy" onerror="this.style.visibility='hidden'"`) +
       `<span class="mon-el el-${m.el}"></span>` +
       (m.sa ? `<span class="mon-sa">2A</span>` : '') +
       (m.nat ? `<span class="mon-nat">${m.nat}★</span>` : '') +
-      `<span class="mon-name">${esc(m.name)}</span>` +
-      (q && !m._normName.includes(q)
+      `<span class="mon-name${twin ? ' two' : ''}">${namesHTML(m, twin)}</span>` +
+      (q && !twin && !m._normName.includes(q)
         ? `<span class="mon-alt">${esc((m.alt || []).find(a => norm(a).includes(q)) || '')}</span>`
         : '');
     b.addEventListener('click', () => {
@@ -2609,9 +2634,9 @@ function miniHTML(id){
 
   return `<div class="mini-wrap" title="${esc(m.name)} · ${EL_PT[m.el]}\n${tooltip}">
     <div class="mini">
-      <img src="${iconUrl(m)}" alt="${esc(m.name)}" loading="lazy">
+      ${portraitHTML(m, twinOf(m), 'loading="lazy"')}
       <span class="mini-el el-${m.el}"></span>
-      <span class="mini-label">${esc(m.name)}</span>
+      <span class="mini-label${twinOf(m) ? ' two' : ''}">${namesHTML(m, twinOf(m))}</span>
     </div>
     <div class="ticks-badges-v">
       <span class="tick-pill pill-t6" title="Tick 6 (239 total): mín. +${ticks.t6} adicional">T6 +${ticks.t6}</span>
@@ -6422,11 +6447,13 @@ function slotEl(id, onPick, onClear){
                     `Tick 6 (239 total): falta +${ticks.t6} de runas\n` +
                     `Tick 5 (286 total): falta +${ticks.t5} de runas`;
     el.title = `${m.name} · ${EL_PT[m.el]}\n${tooltip}`;
+    const twin = twinOf(m);
+    if (twin) el.title = `${m.name} / ${twin.name} · ${EL_PT[m.el]}\n${tooltip}`;
     el.innerHTML =
-      `<img src="${iconUrl(m)}" alt="${esc(m.name)}" loading="lazy">` +
+      portraitHTML(m, twin, 'loading="lazy"') +
       `<span class="slot-el el-${m.el}" title="${EL_PT[m.el]}"></span>` +
       (m.sa ? `<span class="slot-sa">2A</span>` : '') +
-      `<span class="slot-name">${esc(m.name)}</span>` +
+      `<span class="slot-name${twin ? ' two' : ''}">${namesHTML(m, twin)}</span>` +
       `<div class="slot-ticks-bar"><span class="pill-t6">T6 +${ticks.t6}</span><span class="pill-t5">T5 +${ticks.t5}</span></div>` +
       `<button class="slot-x" type="button" title="Remover">✕</button>`;
     el.querySelector('.slot-x').addEventListener('click', ev => { ev.stopPropagation(); onClear(); });
@@ -6778,6 +6805,17 @@ function splitSieges(fights){
     const last = sieges.at(-1);
     if (last && f.at - last.at(-1).at < 12 * 3600000) last.push(f);
     else sieges.push([f]);
+  }
+  /* uma defesa que o jogo registra no dia seguinte, sem nenhum ataque junto e contra uma guilda da
+     mesma partida, continua sendo daquela siege (não vira uma siege nova) */
+  const rivals = list => new Set(list.map(f => norm(f.oppGuild || '')).filter(Boolean));
+  for (let i = sieges.length - 1; i > 0; i--){
+    const [late, before] = [sieges[i], sieges[i - 1]];
+    if (late.some(f => f.atk) || late[0].at - before.at(-1).at > 36 * 3600000) continue;
+    const known = rivals(before);
+    if (![...rivals(late)].some(r => known.has(r))) continue;
+    before.push(...late);
+    sieges.splice(i, 1);
   }
   return sieges.reverse();
 }
