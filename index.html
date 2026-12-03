@@ -1346,7 +1346,7 @@ html.compact .q-add,html.compact .empty small{display:none}
   <!-- ATAQUES SECRETOS: só aparece para quem está conectado na guilda -->
   <div class="secret-tabs" id="secretTabs" hidden>
     <button class="secret-tab active" id="tabNormal" type="button">⚔️ Counters <b id="tabNormalCount">0</b></button>
-    <button class="secret-tab" id="tabSecret" type="button">🔒 Secretos <b id="tabSecretCount">0</b></button>
+    <button class="secret-tab" id="tabSecret" type="button">🔒 Safe / Secretos <b id="tabSecretCount">0</b></button>
   </div>
 
   <!-- CABEÇALHO DEFESA | ATAQUE FIXO (SEM FRESTAS) -->
@@ -2637,16 +2637,16 @@ function save(){
     // cadastrado na aba Secretos um time que já está na lista normal: leva junto o histórico
     if (editing === null && secretTab && !same.secret){
       if (!isAdminAuthorized()){
-        toast('Esse counter está na lista normal. Só o administrador pode mover para os Secretos');
+        toast('Esse counter está na lista normal. Só o administrador pode mover para Safe / Secretos');
         return;
       }
-      if (!confirm('Esse counter já está na lista normal. Mover para os Secretos, com todo o histórico?')) return;
+      if (!confirm('Esse counter já está na lista normal. Mover para Safe / Secretos, com todo o histórico?')) return;
       same.secret = true;
       same.note = $('#inpNote').value.trim() || same.note;
       moved = true;
     } else {
       toast(same.secret && canSeeSecrets() && !secretTab
-        ? 'Esse counter já está nos Secretos'
+        ? 'Esse counter já está em Safe / Secretos'
         : 'Esse counter já existe: mesmos monstros no ataque e na defesa');
       return;
     }
@@ -2685,7 +2685,7 @@ function save(){
   const activeRoom = roomName();
   if (moved){
     cloudAuto(true);
-    toast('🔒 Counter movido para os Secretos');
+    toast('🔒 Counter movido para Safe / Secretos');
   } else if (activeRoom && cloudOn()){
     cloudAuto(true);
     toast(wasEdit ? `✔ Alterações salvas na nuvem (${activeRoom})` : `✔ Time salvo na nuvem (${activeRoom})`);
@@ -3839,7 +3839,7 @@ function cardEl(e, opts){
   const unsecret = card.querySelector('.unsecret');
   if (unsecret) unsecret.addEventListener('click', () => {
     const entry = entries.find(x => x.id === e.id);
-    if (!entry || !confirm('Tirar dos Secretos e voltar para a lista normal?')) return;
+    if (!entry || !confirm('Tirar de Safe / Secretos e voltar para a lista normal?')) return;
     delete entry.secret;
     persist(true);
     cloudAuto(true);
@@ -3911,7 +3911,7 @@ function renderList(){
       if (!shown.length && q){
         p.textContent = 'Nenhum counter bate com esse filtro.';
       } else if (!shown.length){
-        p.textContent = inSecretTab() ? 'Nenhum ataque secreto registrado ainda.' : 'Nenhum counter registrado ainda.';
+        p.textContent = inSecretTab() ? 'Nenhum ataque safe / secreto registrado ainda.' : 'Nenhum counter registrado ainda.';
       }
     }
   }
@@ -6623,7 +6623,7 @@ function renderQueryResults(picked){
 /* ---------- modal de registro ---------- */
 function setRegMode(){
   const edit = editing !== null;
-  $('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '🔒 Registrar ataque secreto' : '⚔️ Registrar counter';
+  $('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '🔒 Registrar ataque safe / secreto' : '⚔️ Registrar counter';
   $('#btnSave').textContent  = edit ? '💾 Salvar alterações' : '💾 Salvar counter';
   $('#btnClearDraft').textContent = edit ? 'Descartar alterações' : 'Limpar campos';
 }
@@ -6781,7 +6781,7 @@ if (btnClearAll){
     }
     if (!entries.length) return toast(`A lista de "${rName}" já está vazia`);
     const hidden = entries.filter(e => e.secret).length;
-    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.${hidden ? `\n\nInclui ${hidden} da aba Secretos.` : ''}`)){
+    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.${hidden ? `\n\nInclui ${hidden} da aba Safe / Secretos.` : ''}`)){
       removeBattles(roomPath());
       entries = [];
       persist(true);
@@ -7554,17 +7554,17 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['para adicionar o primeiro.','to add the first one.'],
 
     // ataques secretos
-    ['🔒 Secretos','🔒 Secret'],
-    ['🔒 Registrar ataque secreto','🔒 Add secret attack'],
-    ['Nenhum ataque secreto registrado ainda.','No secret attacks saved yet.'],
-    ['Esse counter já está na lista normal. Mover para os Secretos, com todo o histórico?','This counter is already in the normal list. Move it to Secret, with its whole history?'],
-    ['Esse counter já está nos Secretos','This counter is already in Secret'],
-    ['Esse counter está na lista normal. Só o administrador pode mover para os Secretos','This counter is in the normal list. Only the administrator can move it to Secret'],
-    ['🔒 Counter movido para os Secretos','🔒 Counter moved to Secret'],
+    ['🔒 Safe / Secretos','🔒 Safe / Secret'],
+    ['🔒 Registrar ataque safe / secreto','🔒 Add safe / secret attack'],
+    ['Nenhum ataque safe / secreto registrado ainda.','No safe / secret attacks saved yet.'],
+    ['Esse counter já está na lista normal. Mover para Safe / Secretos, com todo o histórico?','This counter is already in the normal list. Move it to Safe / Secret, with its whole history?'],
+    ['Esse counter já está em Safe / Secretos','This counter is already in Safe / Secret'],
+    ['Esse counter está na lista normal. Só o administrador pode mover para Safe / Secretos','This counter is in the normal list. Only the administrator can move it to Safe / Secret'],
+    ['🔒 Counter movido para Safe / Secretos','🔒 Counter moved to Safe / Secret'],
     ['Voltar para a lista normal','Move back to the normal list'],
-    ['Tirar dos Secretos e voltar para a lista normal?','Remove from Secret and move back to the normal list?'],
+    ['Tirar de Safe / Secretos e voltar para a lista normal?','Remove from Safe / Secret and move back to the normal list?'],
     ['Counter voltou para a lista normal','Counter moved back to the normal list'],
-    ['Inclui {n} da aba Secretos.','Includes {0} from the Secret tab.'],
+    ['Inclui {n} da aba Safe / Secretos.','Includes {0} from the Safe / Secret tab.'],
 
     // lista e cartões
     ['Juntar repetidos','Merge duplicates'],
