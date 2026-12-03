@@ -397,8 +397,31 @@ h1,h2,h3{margin:0}
 .secret-tab b{margin-left:4px;color:var(--cream)}
 .secret-tab.active{border-color:var(--gold);color:var(--gold);background:rgba(140,105,35,.22)}
 @media (max-width:560px){ .secret-tabs{padding:0 12px 4px} }
-html.compact .app-header-fixed .secret-tabs{padding:0 7px 5px}
-html.compact .secret-tab{padding:4px 8px;font-size:11.5px}
+/* celular: as abas vão para a linha que já existe (ao lado do + ou da busca no compacto) */
+html.tabs-inline .secret-tabs{flex:1 1 0;min-width:0;max-width:none;margin:0;padding:0;gap:4px}
+html.tabs-inline .secret-tab{min-width:0;display:flex;align-items:center;justify-content:center;padding:2px;font-size:10.5px;line-height:1.2;white-space:nowrap;overflow:hidden}
+html.tabs-inline .secret-tab b{margin:0}
+html.tabs-inline:not(.compact) .secret-tab{flex:1 1 0;flex-direction:column}
+html.tabs-inline:not(.compact) #tabSecret{flex-grow:1.5}
+html.tabs-inline:not(.compact) .topbar .topbar-actions #btnNew{flex:0 0 40px;padding:0}
+html.tabs-inline:not(.compact) #btnNew .add-label{display:none}
+html.tabs-inline:not(.compact) #btnNew .plus{font-size:26px}
+html.tabs-inline:not(.compact) .topbar .topbar-actions #btnInstall:not([hidden]){flex:0 0 32px;padding:0;font-size:0}
+html.tabs-inline:not(.compact) #btnInstall::before{content:'⤓';font-size:18px}
+html.tabs-inline:not(.compact) #btnTopAdmin{flex:0 0 34px;padding:0;justify-content:center}
+html.tabs-inline:not(.compact) #btnTopAdmin .top-adm-label{display:none}
+html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 5px;gap:4px}
+/* telas estreitas: aperta os botões da linha para os nomes das abas caberem */
+@media (max-width:389px){
+  html.tabs-inline:not(.compact) .topbar .topbar-actions{gap:3px}
+  html.tabs-inline:not(.compact) .secret-tab{font-size:9.5px;letter-spacing:-.2px;padding:1px}
+  html.tabs-inline:not(.compact) .topbar .topbar-actions #btnNew{flex-basis:32px}
+  html.tabs-inline:not(.compact) #btnTopAdmin{flex-basis:28px}
+  html.tabs-inline:not(.compact) .topbar .topbar-actions #btnCompactOn{flex-basis:32px}
+  html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 3px;gap:3px;font-size:11px}
+}
+html.compact.tabs-inline .secret-tabs{flex-direction:column;gap:3px;align-self:stretch}
+html.compact.tabs-inline .secret-tab{flex:1;gap:3px;font-size:10px}
 .unsecret{color:#c9a86a}
 .unsecret:hover{color:#ffdf9d;border-color:#7a5c2a;background:rgba(140,105,35,.25)}
 .edit,.del,.unsecret{
@@ -2304,11 +2327,22 @@ const inSecretTab = () => secretView && canSeeSecrets();
 const visibleEntries = () => entries.filter(e => Boolean(e.secret) === inSecretTab());
 
 /* durante a busca, os números mostram quantos counters batem em cada aba */
+/* no celular as abas saem da linha própria: ficam ao lado do + (completo) ou da busca (compacto) */
+function placeSecretTabs(allowed){
+  const bar = $('#secretTabs'), inline = allowed && smallScreen.matches;
+  document.documentElement.classList.toggle('tabs-inline', inline);
+  let parent = $('.app-header-fixed'), before = $('#headerListHead');
+  if (inline && isCompact()){ parent = $('#panelSearch .search-row'); before = $('#btnCompactClear'); }
+  else if (inline){ parent = $('.topbar-actions'); before = $('#btnNew').nextSibling; }
+  if (bar.parentElement !== parent) parent.insertBefore(bar, before);
+}
+
 function updateSecretTabs(){
   const bar = $('#secretTabs');
   const allowed = canSeeSecrets();
   if (!allowed) secretView = false;
   bar.hidden = !allowed;
+  placeSecretTabs(allowed);
   if (!allowed) return;
   const picked = query.filter(Boolean).map(canonMonId);
   const found = entries.filter(e => {
@@ -2451,7 +2485,7 @@ function setCompactMode(on){
   window.scrollTo(0, 0);
 }
 applyCompact();
-smallScreen.addEventListener('change', applyCompact);
+smallScreen.addEventListener('change', () => { applyCompact(); updateSecretTabs(); });
 function markPickingSlot(){
   $$('#qSlots .slot').forEach((el, i) => el.classList.toggle('picking', !!picking && picking.side === 'query' && picking.index === i));
 }
@@ -2627,6 +2661,7 @@ function save(){
     return;
   }
   // o mesmo ataque contra a mesma defesa é um counter só, em qualquer ordem
+  if (editing === null && secretAddBlocked()) return;
   const secretTab = inSecretTab();
   const matches = entries.filter(x => x.id !== editing && matchupKey(x.atk || [], x.def || []) === matchupKey(atk, def));
   const same = matches.find(x => Boolean(x.secret) === secretTab) || matches[0];
@@ -2636,10 +2671,6 @@ function save(){
   if (same && !(current && matchupKey(current.atk || [], current.def || []) === matchupKey(atk, def))){
     // cadastrado na aba Secretos um time que já está na lista normal: leva junto o histórico
     if (editing === null && secretTab && !same.secret){
-      if (!isAdminAuthorized()){
-        toast('Esse counter está na lista normal. Só o administrador pode mover para Safe / Secretos');
-        return;
-      }
       if (!confirm('Esse counter já está na lista normal. Mover para Safe / Secretos, com todo o histórico?')) return;
       same.secret = true;
       same.note = $('#inpNote').value.trim() || same.note;
@@ -6513,6 +6544,7 @@ function exportJSON(){
 }
 
 function importJSON(file){
+  if (secretAddBlocked()) return;
   const r = new FileReader();
   r.onload = () => {
     try {
@@ -6628,7 +6660,15 @@ function setRegMode(){
   $('#btnClearDraft').textContent = edit ? 'Descartar alterações' : 'Limpar campos';
 }
 
+/* na aba Safe / Secretos só o administrador cadastra */
+const secretAddBlocked = () => {
+  const blocked = inSecretTab() && !isAdminAuthorized();
+  if (blocked) toast('Só o administrador cadastra em Safe / Secretos');
+  return blocked;
+};
+
 function openReg(){
+  if (secretAddBlocked()) return;
   editing = null;
   clearDraft();
   setRegMode();
@@ -7559,7 +7599,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Nenhum ataque safe / secreto registrado ainda.','No safe / secret attacks saved yet.'],
     ['Esse counter já está na lista normal. Mover para Safe / Secretos, com todo o histórico?','This counter is already in the normal list. Move it to Safe / Secret, with its whole history?'],
     ['Esse counter já está em Safe / Secretos','This counter is already in Safe / Secret'],
-    ['Esse counter está na lista normal. Só o administrador pode mover para Safe / Secretos','This counter is in the normal list. Only the administrator can move it to Safe / Secret'],
+    ['Só o administrador cadastra em Safe / Secretos','Only the administrator can add to Safe / Secret'],
     ['🔒 Counter movido para Safe / Secretos','🔒 Counter moved to Safe / Secret'],
     ['Voltar para a lista normal','Move back to the normal list'],
     ['Tirar de Safe / Secretos e voltar para a lista normal?','Remove from Safe / Secret and move back to the normal list?'],
