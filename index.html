@@ -390,7 +390,18 @@ h1,h2,h3{margin:0}
   padding-top:9px;margin-top:2px;border-top:1px dashed rgba(120,88,50,.35);
 }
 .card-btns{display:flex;gap:5px;align-items:center}
-.edit,.del{
+/* ataques secretos: abas no cabeçalho, visíveis só para a guilda conectada que tem a aba */
+.secret-tabs{max-width:1180px;margin:0 auto;padding:0 22px 6px;display:flex;gap:6px}
+.secret-tabs[hidden]{display:none}
+.secret-tab{flex:1;padding:6px 10px;border-radius:7px;border:1px solid var(--line2);background:#231710;color:#a89070;font-size:12.5px;font-weight:700;cursor:pointer}
+.secret-tab b{margin-left:4px;color:var(--cream)}
+.secret-tab.active{border-color:var(--gold);color:var(--gold);background:rgba(140,105,35,.22)}
+@media (max-width:560px){ .secret-tabs{padding:0 12px 4px} }
+html.compact .app-header-fixed .secret-tabs{padding:0 7px 5px}
+html.compact .secret-tab{padding:4px 8px;font-size:11.5px}
+.unsecret{color:#c9a86a}
+.unsecret:hover{color:#ffdf9d;border-color:#7a5c2a;background:rgba(140,105,35,.25)}
+.edit,.del,.unsecret{
   font-size:14px;padding:4px 8px;border-radius:4px;line-height:1;
   border:1px solid transparent;transition:.13s;
 }
@@ -1332,6 +1343,12 @@ html.compact .q-add,html.compact .empty small{display:none}
     </section>
   </div>
 
+  <!-- ATAQUES SECRETOS: só aparece para quem está conectado na guilda -->
+  <div class="secret-tabs" id="secretTabs" hidden>
+    <button class="secret-tab active" id="tabNormal" type="button">⚔️ Counters <b id="tabNormalCount">0</b></button>
+    <button class="secret-tab" id="tabSecret" type="button">🔒 Secretos <b id="tabSecretCount">0</b></button>
+  </div>
+
   <!-- CABEÇALHO DEFESA | ATAQUE FIXO (SEM FRESTAS) -->
   <div class="header-list-head-wrap" id="headerListHead">
     <div class="list-head" id="listHead">
@@ -2189,13 +2206,13 @@ function getRoomCountersCount(name){
   const p = roomPath(name);
   if (!p) return 0;
   // Se for a guilda atualmente aberta no app, a contagem real é `entries.length`
-  if (p === roomPath(roomName())) return entries.length;
+  if (p === roomPath(roomName())) return entries.filter(e => !e.secret).length;
   // Caso contrário, lê o que está gravado no armazenamento local deste código
   try {
     const raw = localStorage.getItem(roomStoreKey(p));
     if (raw){
       const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) return arr.length;
+      if (Array.isArray(arr)) return arr.filter(e => !e?.secret).length;
     }
   } catch {}
   return 0;
@@ -2275,6 +2292,41 @@ try {
     }
   });
 } catch {}
+
+/* ---------- ataques secretos ---------- */
+/* Counters com secret:true ficam na mesma lista da guilda (assim as lutas do SWEX continuam
+   somando neles), mas só aparecem na aba Secretos e só para quem está conectado na guilda.
+   É uma separação de tela: não protege o banco de dados. */
+const SECRET_GUILDS = ['fraudylon'];
+let secretView = false;
+const canSeeSecrets = () => SECRET_GUILDS.includes(roomPath()) && getActiveGuildSlug() === roomPath();
+const inSecretTab = () => secretView && canSeeSecrets();
+const visibleEntries = () => entries.filter(e => Boolean(e.secret) === inSecretTab());
+
+/* durante a busca, os números mostram quantos counters batem em cada aba */
+function updateSecretTabs(){
+  const bar = $('#secretTabs');
+  const allowed = canSeeSecrets();
+  if (!allowed) secretView = false;
+  bar.hidden = !allowed;
+  if (!allowed) return;
+  const picked = query.filter(Boolean).map(canonMonId);
+  const found = entries.filter(e => {
+    const def = (e.def || []).map(canonMonId);
+    return picked.every(id => def.includes(id));
+  });
+  const secrets = found.filter(e => e.secret).length;
+  $('#tabNormalCount').textContent = found.length - secrets;
+  $('#tabSecretCount').textContent = secrets;
+  $('#tabNormal').classList.toggle('active', !secretView);
+  $('#tabSecret').classList.toggle('active', secretView);
+}
+function showSecretTab(on){
+  secretView = on;
+  renderList();
+  renderQuery();
+  window.scrollTo(0, 0);
+}
 
 let picking = null;          // {side, index}
 let elFilter = 'all';
@@ -2373,6 +2425,7 @@ function updateCounts(){
   $('#listCountCompact').textContent = `${n} counter${n === 1 ? '' : 's'}`;
   // durante a busca o cabeçalho fica, mesmo sem resultado
   $('#listHead').hidden = foundCount === null && !listedCount;
+  updateSecretTabs();
 }
 var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
 
@@ -2405,7 +2458,7 @@ function markPickingSlot(){
 /* quantas vezes cada monstro aparece nas defesas registradas que têm todos os já escolhidos */
 function defenseFrequency(picked){
   const count = new Map();
-  for (const e of entries){
+  for (const e of visibleEntries()){
     const def = (e.def || []).map(canonMonId);
     if (!picked.every(id => def.includes(canonMonId(id)))) continue;
     for (const id of new Set(def)) count.set(id, (count.get(id) || 0) + 1);
@@ -2574,12 +2627,29 @@ function save(){
     return;
   }
   // o mesmo ataque contra a mesma defesa é um counter só, em qualquer ordem
-  const same = entries.find(x => x.id !== editing && matchupKey(x.atk || [], x.def || []) === matchupKey(atk, def));
+  const secretTab = inSecretTab();
+  const matches = entries.filter(x => x.id !== editing && matchupKey(x.atk || [], x.def || []) === matchupKey(atk, def));
+  const same = matches.find(x => Boolean(x.secret) === secretTab) || matches[0];
   const current = editing !== null && entries.find(x => x.id === editing);
+  let moved = false;
   // repetidos antigos ainda podem ter a observação editada
   if (same && !(current && matchupKey(current.atk || [], current.def || []) === matchupKey(atk, def))){
-    toast('Esse counter já existe: mesmos monstros no ataque e na defesa');
-    return;
+    // cadastrado na aba Secretos um time que já está na lista normal: leva junto o histórico
+    if (editing === null && secretTab && !same.secret){
+      if (!isAdminAuthorized()){
+        toast('Esse counter está na lista normal. Só o administrador pode mover para os Secretos');
+        return;
+      }
+      if (!confirm('Esse counter já está na lista normal. Mover para os Secretos, com todo o histórico?')) return;
+      same.secret = true;
+      same.note = $('#inpNote').value.trim() || same.note;
+      moved = true;
+    } else {
+      toast(same.secret && canSeeSecrets() && !secretTab
+        ? 'Esse counter já está nos Secretos'
+        : 'Esse counter já existe: mesmos monstros no ataque e na defesa');
+      return;
+    }
   }
   const nick = userNick();
   const data = {
@@ -2588,7 +2658,9 @@ function save(){
     note: $('#inpNote').value.trim(),
   };
 
-  if (editing !== null){
+  if (moved){
+    // já alterado acima
+  } else if (editing !== null){
     const old = entries.find(x => x.id === editing);
     const team = t => [...(t || [])].sort().join(',');
     // mudar só a ordem ou a observação mantém o histórico
@@ -2600,7 +2672,7 @@ function save(){
     const i = entries.findIndex(x => x.id === editing);
     if (i !== -1) entries[i] = { ...entries[i], ...data, author: entries[i].author || nick || undefined };
   } else {
-    entries.unshift({ id: Date.now(), ...data, author: nick || undefined });
+    entries.unshift({ id: Date.now(), ...data, author: nick || undefined, ...(secretTab && { secret: true }) });
   }
 
   const wasEdit = editing !== null;
@@ -2611,7 +2683,10 @@ function save(){
   renderQuery();
 
   const activeRoom = roomName();
-  if (activeRoom && cloudOn()){
+  if (moved){
+    cloudAuto(true);
+    toast('🔒 Counter movido para os Secretos');
+  } else if (activeRoom && cloudOn()){
     cloudAuto(true);
     toast(wasEdit ? `✔ Alterações salvas na nuvem (${activeRoom})` : `✔ Time salvo na nuvem (${activeRoom})`);
   } else {
@@ -3396,7 +3471,9 @@ function planImport(found, list, history){
   for (const b of found){
     const key = matchupKey(b.atk, b.def);
     if (keys.has(b.key) || index.has(key, b.record)){ already++; continue; }
-    const options = list.filter(e => matchupKey(e.atk || [], e.def || []) === key);
+    let options = list.filter(e => matchupKey(e.atk || [], e.def || []) === key);
+    // time cadastrado nos Secretos: a luta vai para ele, nunca para um igual da lista normal
+    if (options.some(e => e.secret)) options = options.filter(e => e.secret);
     if (options.length){
       // havendo counters repetidos, prefere o de mesmos líderes
       const entry = options.find(e => canonMonId(e.atk[0]) === canonMonId(b.atk[0]) && canonMonId(e.def[0]) === canonMonId(b.def[0])) || options[0];
@@ -3612,7 +3689,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function duplicateGroups(list){
   const groups = new Map();
   for (const e of list){
-    const key = matchupKey(e.atk || [], e.def || []);
+    // um secreto e um normal iguais não são juntados
+    const key = matchupKey(e.atk || [], e.def || []) + (e.secret ? 's' : '');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(e);
   }
@@ -3716,6 +3794,8 @@ function cardEl(e, opts){
     copyBtnHtml = '<button class="btn-copy-target" type="button" title="Copiar este counter para a guilda ou colega">📋 Copiar para...</button>';
   }
 
+  if (e.secret) copyBtnHtml = ''; // ataque secreto não é copiado para fora
+
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = `
@@ -3738,6 +3818,7 @@ function cardEl(e, opts){
       <div class="card-btns">
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
+        ${(e.secret && isAdminAuthorized()) ? '<button class="unsecret" type="button" title="Voltar para a lista normal">🔓</button>' : ''}
         ${(canDelete && !opts.noDelete) ? '<button class="del" type="button" title="Excluir este counter">🗑</button>' : ''}
       </div>
     </div>
@@ -3754,6 +3835,18 @@ function cardEl(e, opts){
 
   const ed = card.querySelector('.edit');
   if (ed) ed.addEventListener('click', () => openEdit(e.id));
+
+  const unsecret = card.querySelector('.unsecret');
+  if (unsecret) unsecret.addEventListener('click', () => {
+    const entry = entries.find(x => x.id === e.id);
+    if (!entry || !confirm('Tirar dos Secretos e voltar para a lista normal?')) return;
+    delete entry.secret;
+    persist(true);
+    cloudAuto(true);
+    renderList();
+    renderQuery();
+    toast('Counter voltou para a lista normal');
+  });
 
   const btnTarget = card.querySelector('.btn-copy-target');
   if (btnTarget){
@@ -3801,7 +3894,8 @@ function renderList(){
   const filterInput = $('#inpFilter');
   const q = norm(filterInput ? filterInput.value.trim() : '');
   // só a defesa conta: o time de ataque, o autor e a observação ficam de fora
-  const shown = entries.filter(e => !q || (e.def || []).some(id => {
+  updateSecretTabs();
+  const shown = visibleEntries().filter(e => !q || (e.def || []).some(id => {
     const m = BY_ID.get(id);
     return m && m._normTerms.some(t => t.includes(q));
   }));
@@ -3817,7 +3911,7 @@ function renderList(){
       if (!shown.length && q){
         p.textContent = 'Nenhum counter bate com esse filtro.';
       } else if (!shown.length){
-        p.textContent = 'Nenhum counter registrado ainda.';
+        p.textContent = inSecretTab() ? 'Nenhum ataque secreto registrado ainda.' : 'Nenhum counter registrado ainda.';
       }
     }
   }
@@ -4063,7 +4157,7 @@ let copySearchQuery = '';
 function openCopyModal(srcName, candidateList, srcCode){
   copySource = srcName;
   const codeStr = srcCode ? ` (#${srcCode})` : '';
-  copyCandidateList = (candidateList || []).filter(isValidEntry).map(fixEntry);
+  copyCandidateList = (candidateList || []).filter(isValidEntry).map(fixEntry).filter(e => !e.secret);
   copySelectedIndices.clear();
   copySearchQuery = '';
 
@@ -4570,7 +4664,8 @@ function updateBrandRoomPill(){
   const countEl = $('#brandRoomCount');
   const r = roomName();
   if (nameEl) nameEl.textContent = r || 'Sem perfil';
-  if (countEl) countEl.textContent = entries.length;
+  const publicCount = entries.filter(e => !e.secret).length;
+  if (countEl) countEl.textContent = publicCount;
 
   const dispRoom = $('#displayActiveRoom');
   const dispCount = $('#displayActiveRoomCount');
@@ -4589,7 +4684,7 @@ function updateBrandRoomPill(){
       dispCode.textContent = r ? `#${code}` : '----';
     }
   }
-  if (dispCount) dispCount.textContent = `${entries.length} counter${entries.length !== 1 ? 's' : ''}`;
+  if (dispCount) dispCount.textContent = `${publicCount} counter${publicCount !== 1 ? 's' : ''}`;
 
   updateSwitcherState();
 }
@@ -6405,8 +6500,9 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
 /* ---------- import / export ---------- */
 function exportJSON(){
-  if (!entries.length) return toast('Nada para exportar nesta sala');
-  const blob = new Blob([JSON.stringify(entries, null, 2)], { type:'application/json' });
+  const list = visibleEntries(); // exporta a aba aberta: normais e secretos não se misturam
+  if (!list.length) return toast('Nada para exportar nesta sala');
+  const blob = new Blob([JSON.stringify(list, null, 2)], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const tag = roomPath() || 'local';
@@ -6423,7 +6519,9 @@ function importJSON(file){
       const data = JSON.parse(r.result);
       if (!Array.isArray(data)) throw 0;
       const known = new Set(entries.map(e => e.id));
-      const add = data.filter(e => isValidEntry(e) && !known.has(e.id)).map(fixEntry);
+      // entra na aba que está aberta
+      const add = data.filter(e => isValidEntry(e) && !known.has(e.id)).map(fixEntry)
+        .map(({ secret, ...e }) => inSecretTab() ? { ...e, secret: true } : e);
       entries = [...add, ...entries];
       persist();
       renderList();
@@ -6505,7 +6603,7 @@ function renderQueryResults(picked){
 
   // só entra quem tem na defesa TODOS os monstros buscados
   // (monstros de colaboração iguais ao do jogo contam como o mesmo: Bayek = Shahat)
-  const hits = entries.filter(e => {
+  const hits = visibleEntries().filter(e => {
     const def = (e.def || []).map(canonMonId);
     return picked.every(id => def.includes(canonMonId(id)));
   }).sort(compareCounters);
@@ -6525,7 +6623,7 @@ function renderQueryResults(picked){
 /* ---------- modal de registro ---------- */
 function setRegMode(){
   const edit = editing !== null;
-  $('#regTitle').textContent = edit ? '✏️ Editar counter' : '⚔️ Registrar counter';
+  $('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '🔒 Registrar ataque secreto' : '⚔️ Registrar counter';
   $('#btnSave').textContent  = edit ? '💾 Salvar alterações' : '💾 Salvar counter';
   $('#btnClearDraft').textContent = edit ? 'Descartar alterações' : 'Limpar campos';
 }
@@ -6573,6 +6671,8 @@ function clearDraft(){
   renderSlots();
 }
 
+$('#tabNormal').addEventListener('click', () => showSecretTab(false));
+$('#tabSecret').addEventListener('click', () => showSecretTab(true));
 $('#btnNew').addEventListener('click', openReg);
 $('#btnEmptyNew').addEventListener('click', openReg);
 $('#regClose').addEventListener('click', closeReg);
@@ -6680,7 +6780,8 @@ if (btnClearAll){
       return;
     }
     if (!entries.length) return toast(`A lista de "${rName}" já está vazia`);
-    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.`)){
+    const hidden = entries.filter(e => e.secret).length;
+    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.${hidden ? `\n\nInclui ${hidden} da aba Secretos.` : ''}`)){
       removeBattles(roomPath());
       entries = [];
       persist(true);
@@ -7451,6 +7552,19 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['{n}/{n} monstros','{0}/{1} monsters'],
     ['Nenhum counter registrado bate com essa defesa.','No saved counter matches this defense.'],
     ['para adicionar o primeiro.','to add the first one.'],
+
+    // ataques secretos
+    ['🔒 Secretos','🔒 Secret'],
+    ['🔒 Registrar ataque secreto','🔒 Add secret attack'],
+    ['Nenhum ataque secreto registrado ainda.','No secret attacks saved yet.'],
+    ['Esse counter já está na lista normal. Mover para os Secretos, com todo o histórico?','This counter is already in the normal list. Move it to Secret, with its whole history?'],
+    ['Esse counter já está nos Secretos','This counter is already in Secret'],
+    ['Esse counter está na lista normal. Só o administrador pode mover para os Secretos','This counter is in the normal list. Only the administrator can move it to Secret'],
+    ['🔒 Counter movido para os Secretos','🔒 Counter moved to Secret'],
+    ['Voltar para a lista normal','Move back to the normal list'],
+    ['Tirar dos Secretos e voltar para a lista normal?','Remove from Secret and move back to the normal list?'],
+    ['Counter voltou para a lista normal','Counter moved back to the normal list'],
+    ['Inclui {n} da aba Secretos.','Includes {0} from the Secret tab.'],
 
     // lista e cartões
     ['Juntar repetidos','Merge duplicates'],
