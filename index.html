@@ -6970,6 +6970,13 @@ function splitSieges(fights){
     before.push(...late);
     sieges.splice(i, 1);
   }
+  /* a mesma partida pode virar a noite com mais de 12 horas paradas: continua sendo uma siege só */
+  for (let i = sieges.length - 1; i > 0; i--){
+    const match = matchOf(sieges[i]);
+    if (!match || matchOf(sieges[i - 1]) !== match) continue;
+    sieges[i - 1].push(...sieges[i]);
+    sieges.splice(i, 1);
+  }
   return sieges.reverse();
 }
 function siegeLabel(list){
@@ -7034,11 +7041,14 @@ function siegeUnits(siege){
   }
   for (const m of match?.players || []){
     const name = String(m.nick || 'Jogador'), key = norm(name);
-    players.set(key, { name, used: Number(m.used) || 0 }); // o número do jogo é o exato
+    // o número do jogo pode ter sido enviado no meio da siege: vale o maior entre ele e o registrado
+    const recorded = Math.min(SG_UNITS, players.get(key)?.used || 0);
+    players.set(key, { name, used: Math.max(Number(m.used) || 0, recorded) });
   }
   const last = [...siegeView.matches].sort((a, b) => b.start - a.start)[0];
   const members = match?.members || Math.max(last?.members || 0, players.size);
-  const used = match ? match.units : [...players.values()].reduce((n, p) => n + p.used, 0);
+  const sum = [...players.values()].reduce((n, p) => n + p.used, 0);
+  const used = match ? Math.max(match.units, sum) : sum;
   // os totais da partida incluem quem saiu depois: desconta a vaga e os monstros dele
   let left = 0, leftUsed = 0;
   for (const key of leftGuild()){
