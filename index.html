@@ -419,7 +419,7 @@ html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 5px;gap:4px}
   html.tabs-inline:not(.compact) .secret-tab{font-size:9.5px;letter-spacing:-.2px;padding:1px}
   html.tabs-inline:not(.compact) .topbar .topbar-actions #btnNew{flex-basis:32px}
   html.tabs-inline:not(.compact) #btnTopAdmin{flex-basis:28px}
-  html.tabs-inline:not(.compact) .topbar .topbar-actions #btnCompactOn{flex-basis:32px}
+  html.tabs-inline:not(.compact) .topbar .topbar-actions #btnCompactOn{padding:0 4px;font-size:10px}
   html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 3px;gap:3px;font-size:11px}
 }
 html.compact.tabs-inline .secret-tabs{flex-direction:column;gap:3px;align-self:stretch}
@@ -1077,7 +1077,7 @@ button, select, input, .slot, .mon {
   .topbar .topbar-actions{width:100%;display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px}
   .topbar .topbar-actions .btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;font-size:12.5px;line-height:1.2}
   .topbar .topbar-actions .btn[hidden]{display:none}
-  .topbar .topbar-actions #btnCompactOn{flex:0 0 40px;padding:0;align-items:center;justify-content:center;color:var(--gold)}
+  .topbar .topbar-actions #btnCompactOn{flex:0 0 auto;padding:0 7px;align-items:center;justify-content:center;color:var(--gold);font-size:11px;font-weight:700}
   .topbar .btn-lang{height:auto;min-height:34px;padding:0 8px}
 }
 /* telas estreitas: autor e placar sempre na mesma linha; os botões ficam na linha de baixo */
@@ -1209,7 +1209,14 @@ html.compact .cbtn{
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
 }
 html.compact #btnCompactClear{margin-left:auto}
-html.compact #btnCompactExit{width:38px;color:var(--gold)}
+html.compact #btnCompactExit{padding:0 9px;color:var(--gold);font-size:12px;font-weight:700}
+
+/* tela de uma defesa: sem a busca de monstros; no compacto ficam as abas, o ✕ e o modo */
+html.def-open .header-list-head-wrap{display:none}
+html.def-open:not(.compact) .header-search-wrap{display:none}
+html.compact.def-open .app-header-fixed #qSlots{display:none}
+html.compact.tabs-inline.def-open .secret-tabs{flex-direction:row;align-self:center}
+html.compact.tabs-inline.def-open .secret-tab{height:38px;font-size:11px}
 
 /* faixa que diz qual lado é o ataque e qual é a defesa */
 html.compact .app-header-fixed .header-list-head-wrap{padding:0 7px 5px}
@@ -1390,12 +1397,12 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     <div class="topbar-actions">
       <button class="btn btn-ghost" id="btnInstall" type="button" hidden title="Instalar como aplicativo">⤓ Instalar</button>
       <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
-        <span>👑</span><span class="top-adm-label">Membros ADM</span>
+        <span>ADM</span>
       </button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
-      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto" aria-label="Modo compacto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M10 14l-7 7M20 10h-6V4M14 10l7-7"/></svg></button>
+      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto" aria-label="Modo compacto">Reduzido</button>
       <button class="btn-lang" id="btnLang" type="button"></button>
     </div>
   </div>
@@ -1420,7 +1427,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         </div>
 
         <button class="cbtn" id="btnCompactClear" type="button" title="Limpar busca" aria-label="Limpar busca">✕</button>
-        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções" aria-label="Modo completo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções" aria-label="Modo completo">Completo</button>
       </div>
     </section>
   </div>
@@ -1642,7 +1649,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <div class="guild-section-box" id="adminMenuSection" style="display:none; border-color:rgba(218,165,32,0.45); background:linear-gradient(135deg, rgba(32,18,8,0.92), rgba(18,10,4,0.96)); padding:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:20px;">👑</span>
             <div>
               <span style="font-size:13px; font-weight:800; color:var(--gold);">Área do Administrador</span>
               <span style="font-size:11px; color:#c8a878; display:block;">Controle de membros e guildas</span>
@@ -1822,7 +1828,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   <div class="modal modal-admin">
     <div class="modal-head">
       <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-size:22px;">👑</span>
         <div>
           <h3 style="font-size:16px; margin:0;">Painel do Administrador</h3>
           <span style="font-size:11px; color:#c8a878;">Membros participantes das guildas e perfis na nuvem</span>
@@ -4035,6 +4040,11 @@ function openDefScreen(key){
   window.scrollTo(0, 0);
 }
 
+function leaveDefScreen(){
+  if (history.state?.siegeDef) history.back();
+  else closeDefScreen();
+}
+
 function closeDefScreen(){
   openDef = '';
   renderList();
@@ -4053,10 +4063,7 @@ function defScreenEl(group){
       <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     </div>
     <div class="def-label atk">⚔️ ATAQUE</div>`;
-  screen.querySelector('.def-back').addEventListener('click', () => {
-    if (history.state?.siegeDef) history.back();
-    else closeDefScreen();
-  });
+  screen.querySelector('.def-back').addEventListener('click', leaveDefScreen);
   for (const e of [...group.items].sort(compareCounters)){
     const card = cardEl(e);
     card.classList.add('atk-only'); // a defesa já está no alto da tela
@@ -4130,6 +4137,7 @@ function renderList(){
     host.innerHTML = '';
     const groups = groupByDefense(shown);
     const current = openDef && groups.find(g => g.key === openDef);
+    document.documentElement.classList.toggle('def-open', Boolean(current));
     if (current) host.appendChild(defScreenEl(current));
     else {
       openDef = ''; // a defesa aberta deixou de existir (filtro, sala ou exclusão)
@@ -5593,7 +5601,7 @@ function handlePointerDown(e){
   pressTimer = setTimeout(() => {
     isLongPress = true;
     if (navigator.vibrate) try { navigator.vibrate(60); } catch {}
-    toast('👑 Painel do Administrador');
+    toast('Painel do Administrador');
     openAdminModal();
   }, 2000);
 }
@@ -6926,6 +6934,7 @@ $('#inpFilter').addEventListener('input', () => {
 $('#btnCompactExit').addEventListener('click', () => setCompactMode(false));
 $('#btnCompactOn').addEventListener('click', () => setCompactMode(true));
 $('#btnCompactClear').addEventListener('click', () => {
+  if (openDef) return leaveDefScreen(); // na tela da defesa, o ✕ fecha
   if (picking) closePicker();
   $('#btnQClear').click(); // limpa a defesa buscada
 });
@@ -8077,7 +8086,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
 
     // painel do administrador
     ['Painel do Administrador','Admin panel'],
-    ['👑 Painel do Administrador','👑 Admin panel'],
+    ['Completo','Full'],
+    ['Reduzido','Compact'],
     ['Membros participantes das guildas e perfis na nuvem','Guild members and cloud profiles'],
     ['Bloquear modo administrador neste navegador','Lock admin mode in this browser'],
     ['🔒 Sair do ADM','🔒 Exit admin'],
