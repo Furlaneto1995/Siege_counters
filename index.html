@@ -1453,6 +1453,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   <!-- ============ LISTA DE COUNTERS ============ -->
   <section id="savedSection">
     <div id="dupBar" class="dup-bar" hidden><span id="dupText"></span><button class="btn btn-gold btn-sm" id="btnMergeDup" type="button">Juntar repetidos</button></div>
+    <div id="personalBar" class="dup-bar" hidden><span id="personalText"></span><button class="btn btn-ghost btn-sm" id="btnDeletePersonal" type="button">Apagar de vez</button></div>
     <div id="list" class="list def-grid"></div>
     <div id="empty" class="empty">
       <span class="empty-icon">📜</span>
@@ -2383,7 +2384,63 @@ const SECRET_GUILDS = ['fraudylon'];
 let secretView = false;
 const canSeeSecrets = () => SECRET_GUILDS.includes(roomPath()) && getActiveGuildSlug() === roomPath();
 const inSecretTab = () => secretView && canSeeSecrets();
-const visibleEntries = () => entries.filter(e => Boolean(e.secret) === inSecretTab());
+const visibleEntries = () => isAllGuildsView() ? allGuildEntries
+  : entries.filter(e => Boolean(e.secret) === inSecretTab());
+
+/* ---------- todas as guildas ---------- */
+/* No perfil pessoal deste usuário aparecem os counters de todas as guildas, só para consulta.
+   Os secretos ficam de fora. Os counters pessoais continuam salvos, apenas não aparecem. */
+const ALL_GUILDS_USER = 'furland';
+const isAllGuildsView = () => roomPath() === ALL_GUILDS_USER && roomPath(userNick()) === ALL_GUILDS_USER;
+let allGuildEntries = [], allGuildBattles = {}, allGuildsAt = 0, allGuildsState = 'carregando';
+
+/* o mesmo ataque contra a mesma defesa em guildas diferentes vira um counter só, somando as partidas */
+function mergeGuildRooms(rooms){
+  const team = ids => {
+    const [lead, ...rest] = ids.map(canonMonId);
+    return [lead, ...rest.sort((a, b) => a - b)].join('-');
+  };
+  const merged = new Map(), history = {};
+  for (const room of rooms){
+    for (const e of room.list){
+      if (e.secret || !e.def.length) continue;
+      const id = `todas_${team(e.def)}_${team(e.atk)}`;
+      if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], fromGuilds: true });
+      const m = merged.get(id);
+      if (!m.guilds.includes(room.name)) m.guilds.push(room.name);
+      if (e.note && !m.note.split(' · ').includes(e.note)) m.note = m.note ? `${m.note} · ${e.note}` : e.note;
+      Object.assign(history[id] || (history[id] = {}), room.history[battleKey(e.id)]);
+    }
+  }
+  return { list: [...merged.values()], history };
+}
+
+/* baixa as salas de todas as guildas, no máximo a cada 5 minutos */
+async function loadAllGuilds(){
+  await null; // pode ser chamada no meio do desenho da lista
+  if (Date.now() - allGuildsAt > 300000){
+    allGuildsAt = Date.now();
+    try {
+      const guilds = await fetchGuilds();
+      if (!guilds) throw new Error('sem lista de guildas');
+      const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, ...await fetchRoomFresh(g.slug) })));
+      const { list, history } = mergeGuildRooms(rooms);
+      allGuildEntries = list;
+      allGuildBattles = history;
+      allGuildsState = 'ok';
+    } catch (err){
+      console.warn('Erro ao carregar as guildas:', err);
+      allGuildsAt = 0; // tenta de novo na próxima vez
+      if (allGuildsState !== 'ok'){
+        allGuildsState = 'erro';
+        if (isAllGuildsView()) refreshBattleViews();
+      }
+    }
+  }
+  if (!isAllGuildsView() || allGuildsState !== 'ok' || battles === allGuildBattles) return;
+  battles = allGuildBattles;
+  refreshBattleViews();
+}
 
 /* durante a busca, os números mostram quantos counters batem em cada aba */
 /* no celular as abas saem da linha própria: ficam ao lado do + (completo) ou da busca (compacto) */
@@ -3232,6 +3289,7 @@ function refreshBattleViews(){
 async function loadBattles(){
   const path = roomPath();
   if (!path) return;
+  if (isAllGuildsView()) return loadAllGuilds();
   try {
     const res = await fetch(battleUrl(path), { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -3283,7 +3341,7 @@ function renderBattleHistory(){
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
       <span>${esc(appNickOf(b.nick || 'Jogador'))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}${b.base ? ' · base ' + esc(b.base) : ''}</small>` : ''}</span>
       <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
-      ${isAdminAuthorized() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
+      ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
     if (del){
       del.addEventListener('click', () => {
@@ -3800,10 +3858,41 @@ function duplicateGroups(list){
 }
 
 /* só o administrador vê, porque juntar apaga registros da lista */
+/* na visão de todas as guildas, os counters pessoais ficam escondidos até serem apagados */
+function updatePersonalBar(){
+  const n = isAllGuildsView() ? entries.length : 0;
+  $('#personalBar').hidden = !n;
+  if (n) $('#personalText').textContent = `${n} counter(s) pessoais escondidos`;
+}
+
+async function deletePersonalCounters(){
+  if (!isAllGuildsView() || !entries.length) return;
+  if (!confirm(`Apagar de vez os ${entries.length} counter(s) pessoais e o histórico de partidas deles?\n\nOs counters das guildas não são afetados. Não dá para desfazer; um backup dos counters (sem o histórico) é baixado antes.`)) return;
+  const path = roomPath();
+  const backup = document.createElement('a');
+  backup.href = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], { type:'application/json' }));
+  backup.download = `siege-counters-pessoais-backup-${new Date().toISOString().slice(0,10)}.json`;
+  backup.click();
+  try {
+    const res = await fetch(battleUrl(path), { method: 'DELETE' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+  } catch (err){
+    console.warn('Erro ao apagar o histórico pessoal:', err);
+    return toast('✕ Não foi possível apagar. Tente de novo');
+  }
+  if (roomPath() !== path) return; // trocou de perfil enquanto apagava
+  entries = [];
+  persist(false);
+  try { localStorage.removeItem(roomBackupKey()); } catch {}
+  cloudAuto(true);
+  renderList();
+  toast('Counters pessoais apagados');
+}
+
 function updateDuplicateBar(){
   const bar = $('#dupBar');
   if (!bar) return;
-  const extra = isAdminAuthorized() ? duplicateGroups(entries).reduce((n, g) => n + g.length - 1, 0) : 0;
+  const extra = isAdminAuthorized() && !isAllGuildsView() ? duplicateGroups(entries).reduce((n, g) => n + g.length - 1, 0) : 0;
   bar.hidden = !extra;
   if (extra) $('#dupText').textContent = `${extra} counter(s) repetido(s): mesmos monstros, às vezes em outra ordem.`;
 }
@@ -3886,8 +3975,9 @@ function cardEl(e, opts){
   const curRoom = (roomName() || '').toLowerCase();
   const isGuildRoom = currentGuildSlug && (curRoom === currentGuildSlug || curRoom === 'cd8');
   const isLeader = canManageGuild(currentGuildSlug);
-  const canDelete = !isGuildRoom || isLeader;
-  const canEdit = !isGuildRoom || isLeader;
+  // na visão de todas as guildas é só consulta
+  const canDelete = !e.fromGuilds && (!isGuildRoom || isLeader);
+  const canEdit = !e.fromGuilds && (!isGuildRoom || isLeader);
 
   let copyBtnHtml = '';
   if (isGuildRoom){
@@ -3896,7 +3986,7 @@ function cardEl(e, opts){
     copyBtnHtml = '<button class="btn-copy-target" type="button" title="Copiar este counter para a guilda ou colega">📋 Copiar para...</button>';
   }
 
-  if (e.secret) copyBtnHtml = ''; // ataque secreto não é copiado para fora
+  if (e.secret || e.fromGuilds) copyBtnHtml = ''; // ataque secreto não é copiado para fora
 
   const card = document.createElement('div');
   card.className = 'card';
@@ -3911,6 +4001,7 @@ function cardEl(e, opts){
     <div class="card-meta">
       <div class="card-tags">
         ${e.author ? `<span class="card-author" title="Criado por ${esc(e.author)}">👤 ${esc(e.author)}</span>` : ''}
+        ${e.fromGuilds ? `<span class="card-author">🏰 ${esc(e.guilds.join(', '))}</span>` : ''}
         <span class="card-score">
           <span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
           <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
@@ -4090,8 +4181,10 @@ function appendDefenses(host, groups, from){
 }
 
 function renderList(){
+  ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
   entries = (entries || []).filter(isValidEntry);
   updateDuplicateBar();
+  updatePersonalBar();
   const filterInput = $('#inpFilter');
   const q = norm(filterInput ? filterInput.value.trim() : '');
   // só a defesa conta: o time de ataque, o autor e a observação ficam de fora
@@ -4115,7 +4208,9 @@ function renderList(){
     emptyEl.style.display = shown.length ? 'none' : 'block';
     const p = emptyEl.querySelector('p');
     if (p){
-      if (!shown.length && picked.length){
+      if (!shown.length && isAllGuildsView() && allGuildsState !== 'ok'){
+        p.textContent = allGuildsState === 'erro' ? 'Não foi possível carregar os counters das guildas.' : 'Carregando os counters das guildas...';
+      } else if (!shown.length && picked.length){
         p.textContent = 'Nenhum counter registrado bate com essa defesa.';
       } else if (!shown.length && q){
         p.textContent = 'Nenhum counter bate com esse filtro.';
@@ -6823,6 +6918,7 @@ const secretAddBlocked = () => {
 };
 
 function openReg(){
+  if (isAllGuildsView()) return toast('Para adicionar um counter, entre no perfil da guilda');
   if (secretAddBlocked()) return;
   editing = null;
   clearDraft();
@@ -6939,6 +7035,7 @@ $('#btnCompactClear').addEventListener('click', () => {
   $('#btnQClear').click(); // limpa a defesa buscada
 });
 $('#btnExport').addEventListener('click', exportJSON);
+$('#btnDeletePersonal').addEventListener('click', deletePersonalCounters);
 $('#btnImport').addEventListener('click', () => $('#fileImport').click());
 const restoreBtn = $('#btnRestoreBkp');
 if (restoreBtn){
@@ -8087,6 +8184,12 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     // painel do administrador
     ['Painel do Administrador','Admin panel'],
     ['Completo','Full'],
+    ['Apagar de vez','Delete for good'],
+    ['{n} counter(s) pessoais escondidos','{0} hidden personal counter(s)'],
+    ['Counters pessoais apagados','Personal counters deleted'],
+    ['Para adicionar um counter, entre no perfil da guilda','To add a counter, switch to the guild profile'],
+    ['Carregando os counters das guildas...','Loading guild counters...'],
+    ['Não foi possível carregar os counters das guildas.','Could not load the guild counters.'],
     ['Reduzido','Compact'],
     ['Membros participantes das guildas e perfis na nuvem','Guild members and cloud profiles'],
     ['Bloquear modo administrador neste navegador','Lock admin mode in this browser'],
