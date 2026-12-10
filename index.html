@@ -1264,7 +1264,6 @@ html.compact .q-add,html.compact .empty small{display:none}
   display:flex;flex-direction:column;gap:6px;min-width:0;padding:7px;cursor:pointer;
   border:1px solid var(--line2);border-radius:9px;background:#231710;color:var(--cream);font:inherit;
 }
-.def-tile[aria-expanded="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .def-tile .card-team{display:flex;flex-wrap:nowrap;justify-content:center;gap:3px;width:100%}
 .def-tile .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:56px}
 .def-tile .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
@@ -1272,7 +1271,14 @@ html.compact .q-add,html.compact .empty small{display:none}
 .def-info{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;width:100%;font-size:11px;font-weight:700}
 .def-score{display:flex;gap:4px}
 .def-info .score{font-size:11px;padding:0 6px}
-.def-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;padding:0 0 6px;border-bottom:2px solid var(--gold)}
+.def-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.def-back{align-self:flex-start}
+.def-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:11px;margin-bottom:4px;border:1px solid var(--gold);border-radius:11px;background:#231710}
+.def-hero .card-team{flex-wrap:nowrap;justify-content:center;gap:8px;width:100%}
+.def-hero .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:76px}
+.def-hero .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
+.def-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8dc2f0}
+.def-label.atk{color:#f39a72}
 .def-detail .card.atk-only{grid-template-columns:minmax(0,1fr)}
 .def-detail .card.atk-only > *{grid-column:1;grid-row:auto}
 .def-detail .card.atk-only > .card-vs,
@@ -1408,11 +1414,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 </header>
 
 <main class="wrap">
-
-  <!-- ============ RESULTADOS DA BUSCA ============ -->
-  <section class="q-panel" id="qPanel" hidden>
-    <div id="qResults" class="q-results"></div>
-  </section>
 
   <!-- ============ LISTA DE COUNTERS ============ -->
   <section id="savedSection">
@@ -2477,14 +2478,15 @@ function closePicker(){
 }
 
 let gridRenderLimit = 90; // renderiza inicialmente os 90 primeiros para carregar instantaneamente
-var listedCount = 0, foundCount = null; // o que o filtro por texto e a busca da defesa estão mostrando
+var listedCount = 0; // o que o filtro por texto e a busca da defesa estão mostrando
 function updateCounts(){
-  const n = foundCount ?? listedCount;
+  const n = listedCount;
   $('#listCount').textContent = n;
   $('#listCountCompact').textContent = `${n} counter${n === 1 ? '' : 's'}`;
   // durante a busca o cabeçalho fica, mesmo sem resultado
-  $('#listHead').hidden = foundCount === null && !listedCount;
-  $('#listHead').classList.toggle('defs', foundCount === null); // a lista só tem defesas
+  // durante a busca o cabeçalho fica, mesmo sem resultado
+  $('#listHead').hidden = !listedCount && !query.some(Boolean);
+  $('#listHead').classList.add('defs'); // a lista só tem defesas
   updateSecretTabs();
 }
 var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
@@ -3190,8 +3192,7 @@ function compareCounters(a, b){
 }
 
 function refreshBattleViews(){
-  renderList();
-  renderQuery();
+  renderQuery(); // já redesenha a lista
   if (openHistoryId !== null) renderBattleHistory();
 }
 
@@ -3986,43 +3987,58 @@ function defTileEl(group){
   tile.type = 'button';
   tile.className = 'def-tile';
   tile.dataset.key = group.key;
-  tile.group = group;
   tile.innerHTML = `
     <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     <div class="def-info">
       <span>${n === 1 ? '1 ataque' : `${n} ataques`}</span>
       <span class="def-score"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span>
     </div>`;
-  tile.addEventListener('click', () => {
-    const top = tile.getBoundingClientRect().top;
-    openDef = openDef === group.key ? '' : group.key;
-    placeDefDetail(tile.parentElement);
-    // o quadro tocado não sai do lugar quando outro, acima, se fecha
-    window.scrollBy(0, tile.getBoundingClientRect().top - top);
-  });
+  tile.addEventListener('click', () => openDefScreen(group.key));
   return tile;
 }
 
-/* os ataques entram logo abaixo da linha do quadro aberto, ocupando as duas colunas */
-function placeDefDetail(host){
-  host.querySelector('.def-detail')?.remove();
-  const tiles = [...host.querySelectorAll('.def-tile')];
-  tiles.forEach(t => t.setAttribute('aria-expanded', t.dataset.key === openDef));
-  const i = tiles.findIndex(t => t.dataset.key === openDef);
-  if (i < 0) return;
-  const detail = document.createElement('div');
-  detail.className = 'def-detail';
-  for (const e of [...tiles[i].group.items].sort(compareCounters)){
+/* tela de uma defesa: entra no lugar da grade; o botão voltar do celular também fecha */
+let gridScroll = 0;
+function openDefScreen(key){
+  gridScroll = window.scrollY;
+  openDef = key;
+  history.pushState({ siegeDef: key }, '');
+  renderList();
+  window.scrollTo(0, 0);
+}
+
+function closeDefScreen(){
+  openDef = '';
+  renderList();
+  window.scrollTo(0, gridScroll); // volta para o mesmo ponto da grade
+}
+
+window.addEventListener('popstate', () => { if (openDef) closeDefScreen(); });
+
+function defScreenEl(group){
+  const screen = document.createElement('div');
+  screen.className = 'def-detail';
+  screen.innerHTML = `
+    <button type="button" class="btn btn-ghost def-back">← Voltar</button>
+    <div class="def-hero">
+      <div class="def-label">🛡️ DEFESA</div>
+      <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
+    </div>
+    <div class="def-label atk">⚔️ ATAQUE</div>`;
+  screen.querySelector('.def-back').addEventListener('click', () => {
+    if (history.state?.siegeDef) history.back();
+    else closeDefScreen();
+  });
+  for (const e of [...group.items].sort(compareCounters)){
     const card = cardEl(e);
-    card.classList.add('atk-only'); // a defesa já está no quadro
-    detail.appendChild(card);
+    card.classList.add('atk-only'); // a defesa já está no alto da tela
+    screen.appendChild(card);
   }
-  tiles[Math.min(i | 1, tiles.length - 1)].after(detail);
+  return screen;
 }
 
 function appendDefenses(host, groups, from){
   for (const g of groups.slice(from, listLimit)) host.appendChild(defTileEl(g));
-  placeDefDetail(host);
   const left = groups.length - listLimit;
   if (left <= 0) return;
   const more = document.createElement('button');
@@ -4045,7 +4061,13 @@ function renderList(){
   const q = norm(filterInput ? filterInput.value.trim() : '');
   // só a defesa conta: o time de ataque, o autor e a observação ficam de fora
   updateSecretTabs();
-  const shown = visibleEntries().filter(e => !q || (e.def || []).some(id => {
+  // busca por monstro: a defesa precisa ter TODOS os escolhidos
+  // (monstros de colaboração iguais ao do jogo contam como o mesmo: Bayek = Shahat)
+  const picked = query.filter(Boolean).map(canonMonId);
+  const shown = visibleEntries().filter(e => {
+    const def = (e.def || []).map(canonMonId);
+    return picked.every(id => def.includes(id));
+  }).filter(e => !q || (e.def || []).some(id => {
     const m = BY_ID.get(id);
     return m && m._normTerms.some(t => t.includes(q));
   }));
@@ -4058,7 +4080,9 @@ function renderList(){
     emptyEl.style.display = shown.length ? 'none' : 'block';
     const p = emptyEl.querySelector('p');
     if (p){
-      if (!shown.length && q){
+      if (!shown.length && picked.length){
+        p.textContent = 'Nenhum counter registrado bate com essa defesa.';
+      } else if (!shown.length && q){
         p.textContent = 'Nenhum counter bate com esse filtro.';
       } else if (!shown.length){
         p.textContent = inSecretTab() ? 'Nenhum ataque safe / secreto registrado ainda.' : 'Nenhum counter registrado ainda.';
@@ -4069,14 +4093,21 @@ function renderList(){
   const host = $('#list');
   if (host){
     // outro filtro, sala ou aba volta ao começo; uma atualização mantém o que já foi aberto
-    const view = `${roomPath()}|${inSecretTab()}|${q}`;
+    const view = `${roomPath()}|${inSecretTab()}|${q}|${picked}`;
     if (view !== listView){
       listView = view;
       listLimit = LIST_PAGE;
       openDef = '';
     }
     host.innerHTML = '';
-    appendDefenses(host, groupByDefense(shown), 0);
+    const groups = groupByDefense(shown);
+    const current = openDef && groups.find(g => g.key === openDef);
+    if (current) host.appendChild(defScreenEl(current));
+    else {
+      openDef = ''; // a defesa aberta deixou de existir (filtro, sala ou exclusão)
+      if (history.state?.siegeDef) history.replaceState(null, '');
+      appendDefenses(host, groups, 0);
+    }
   }
 }
 
@@ -6728,14 +6759,6 @@ function slotEl(id, onPick, onClear){
   return el;
 }
 
-function setBuscaAtiva(ativa){
-  // durante a busca, a lista completa some para não competir com o resultado
-  const saved = $('#savedSection');
-  if (saved) saved.hidden = ativa;
-  const qp = $('#qPanel');
-  if (qp) qp.hidden = !ativa;
-}
-
 function renderQuery(){
   const host = $('#qSlots');
   host.innerHTML = '';
@@ -6745,37 +6768,7 @@ function renderQuery(){
     () => { query[i] = null; saveQuery(); renderQuery(); }
   )));
 
-  const picked = query.filter(Boolean);
-  setBuscaAtiva(picked.length > 0);
-  renderQueryResults(picked);
-}
-
-function renderQueryResults(picked){
-  const host = $('#qResults');
-  host.innerHTML = '';
-  if (!picked.length){
-    foundCount = null;
-    updateCounts();
-    return;
-  }
-
-  // só entra quem tem na defesa TODOS os monstros buscados
-  // (monstros de colaboração iguais ao do jogo contam como o mesmo: Bayek = Shahat)
-  const hits = visibleEntries().filter(e => {
-    const def = (e.def || []).map(canonMonId);
-    return picked.every(id => def.includes(canonMonId(id)));
-  }).sort(compareCounters);
-  foundCount = hits.length;
-  updateCounts();
-
-  if (!hits.length){
-    host.innerHTML = `<div class="q-empty">
-      Nenhum counter registrado bate com essa defesa.<span class="q-add"><br>
-      <b>＋ Novo counter</b> para adicionar o primeiro.</span></div>`;
-    return;
-  }
-
-  for (const e of hits) host.appendChild(cardEl(e));
+  renderList(); // a busca filtra a própria grade de defesas
 }
 
 /* ---------- modal de registro ---------- */
@@ -7753,6 +7746,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Ver mais ({n})','Show more ({0})'],
     ['1 ataque','1 attack'],
     ['{n} ataques','{0} attacks'],
+    ['← Voltar','← Back'],
     ['Clique em','Tap'],
     ['＋ Novo counter','＋ New counter'],
     ['para montar a primeira defesa.','to set up the first defense.'],
