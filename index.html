@@ -1279,10 +1279,38 @@ html.compact .q-add,html.compact .empty small{display:none}
 .def-hero .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
 .def-label{font-size:11px;font-weight:700;letter-spacing:.08em;color:#8dc2f0}
 .def-label.atk{color:#f39a72}
-.def-detail .card.atk-only{grid-template-columns:minmax(0,1fr)}
-.def-detail .card.atk-only > *{grid-column:1;grid-row:auto}
-.def-detail .card.atk-only > .card-vs,
-.def-detail .card.atk-only > .card-side + .card-vs + .card-side{display:none}
+/* ataque enxuto: monstros à esquerda, placar e botões ao lado; um toque mostra o resto */
+html .def-detail .card.card.atk-only{
+  grid-template-columns:auto minmax(0,1fr);gap:6px 8px;padding:7px;align-items:center;cursor:pointer;
+  contain-intrinsic-size:auto 76px;
+}
+html .def-detail .card.atk-only > .card-vs,
+html .def-detail .card.atk-only > .card-side + .card-vs + .card-side{display:none}
+html .def-detail .card.atk-only > .card-side{grid-column:1;grid-row:1}
+html .def-detail .card.atk-only .card-team{flex-wrap:nowrap;gap:3px;justify-content:flex-start}
+html .def-detail .card.atk-only .mini-wrap{flex:none;width:46px;max-width:46px}
+html .def-detail .card.atk-only .mini{width:46px;height:46px}
+html .def-detail .card.atk-only > .card-meta{
+  grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;
+  gap:6px;min-width:0;padding:0;border:0;
+}
+html .def-detail .card.atk-only .card-tags{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:100%}
+html .def-detail .card.atk-only .card-score{display:flex;align-items:center;gap:5px}
+html .def-detail .card.atk-only .battle-btn .lbl{display:none}
+html .def-detail .card.atk-only .card-btns{display:flex;width:auto;justify-content:flex-end;gap:6px;padding:0;border:0}
+html .def-detail .card.atk-only .card-btns button{min-width:36px;height:28px;padding:0 8px}
+html .def-detail .card.atk-only .btn-copy-target,
+html .def-detail .card.atk-only .btn-copy-personal{font-size:0}
+html .def-detail .card.atk-only .btn-copy-target::before,
+html .def-detail .card.atk-only .btn-copy-personal::before{content:"📋";font-size:14px}
+html .def-detail .card.atk-only > .card-note{grid-column:1/-1;grid-row:auto}
+html .def-detail .card.atk-only:not(.open) .card-author,
+html .def-detail .card.atk-only:not(.open) .ticks-badges-v,
+html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
+@media (max-width:359px){
+  html .def-detail .card.atk-only .mini-wrap{width:38px;max-width:38px}
+  html .def-detail .card.atk-only .mini{width:38px;height:38px}
+}
 .list-head.defs .lh-atk{display:none}
 .list-head.defs .lh-def{grid-column:1/-1;justify-self:center}
 html.compact .app-header-fixed .list-head.defs .lh-def{grid-column:1;justify-self:start}
@@ -3897,7 +3925,7 @@ function cardEl(e, opts){
   if (e.note) card.classList.add('has-note');
   if (openCards.has(e.id)) card.classList.add('open');
   card.addEventListener('click', ev => {
-    if (!isCompact() || ev.target.closest('button')) return;
+    if ((!isCompact() && !card.classList.contains('atk-only')) || ev.target.closest('button')) return;
     if (card.classList.toggle('open')) openCards.add(e.id);
     else openCards.delete(e.id);
   });
@@ -3990,7 +4018,7 @@ function defTileEl(group){
   tile.innerHTML = `
     <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     <div class="def-info">
-      <span>${n === 1 ? '1 ataque' : `${n} ataques`}</span>
+      <span>${n === 1 ? '1 counter' : `${n} counters`}</span>
       <span class="def-score"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span>
     </div>`;
   tile.addEventListener('click', () => openDefScreen(group.key));
@@ -7744,8 +7772,6 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Nenhum counter registrado ainda.','No counters saved yet.'],
     ['Nenhum counter bate com esse filtro.','No counter matches this filter.'],
     ['Ver mais ({n})','Show more ({0})'],
-    ['1 ataque','1 attack'],
-    ['{n} ataques','{0} attacks'],
     ['← Voltar','← Back'],
     ['Clique em','Tap'],
     ['＋ Novo counter','＋ New counter'],
