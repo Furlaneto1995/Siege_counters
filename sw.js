@@ -1,10 +1,10 @@
 /* Siege Counters — service worker
-   App shell em cache-first; retratos do CDN em stale-while-revalidate. */
+   App shell em cache-first; retratos do CDN em cache-first permanente. */
 'use strict';
 
-const VERSION    = 'v82';
+const VERSION    = 'v83';
 const SHELL      = `siege-shell-${VERSION}`;
-const PORTRAITS  = `siege-portraits-${VERSION}`;
+const PORTRAITS  = 'siege-portraits'; // sem versão: atualizar o app não apaga os retratos
 const CDN        = 'https://raw.githubusercontent.com/swarfarm/swarfarm/';
 
 /* Arquivos do app. O HTML já traz CSS, JS e os ícones de elemento embutidos,
@@ -74,17 +74,20 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  /* 2. Retratos dos monstros (CDN): stale-while-revalidate */
+  /* 2. Retratos dos monstros (CDN): baixa uma vez só.
+     Pede com CORS para saber se deu certo: um erro nunca fica guardado. */
   if (req.url.startsWith(CDN)) {
     event.respondWith((async () => {
-      const cache  = await caches.open(PORTRAITS);
-      const hit    = await cache.match(req);
-      const update = fetch(req).then(res => {
-        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+      const cache = await caches.open(PORTRAITS);
+      const hit   = await cache.match(req.url);
+      if (hit) return hit;
+      try {
+        const res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+        if (res.ok) event.waitUntil(cache.put(req.url, res.clone()).catch(() => {}));
         return res;
-      }).catch(() => null);
-      return hit || (await update) ||
-             new Response('', { status: 504, statusText: 'Portrait offline' });
+      } catch {
+        return new Response('', { status: 504, statusText: 'Portrait offline' });
+      }
     })());
     return;
   }

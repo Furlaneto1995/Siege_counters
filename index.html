@@ -270,6 +270,8 @@ h1,h2,h3{margin:0}
 .list-head .lh-atk{grid-column:1;color:#f39a72}
 .list-head .lh-def{grid-column:3;color:#8dc2f0}
 .list{display:flex;flex-direction:column;gap:11px}
+.list.def-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.list-more{grid-column:1/-1;justify-self:center;margin:4px 0 8px}
 .card{
   display:grid;grid-template-columns:1fr auto 1fr auto;gap:14px;align-items:center;
   padding:13px;border-radius:7px;
@@ -1256,6 +1258,29 @@ html.compact .modal-picker.from-query .grid{grid-column:1/-1;grid-row:2;padding:
 html.compact .modal-picker.from-query .grid-head{display:none}
 
 html.compact .q-add,html.compact .empty small{display:none}
+
+/* grade de defesas */
+.def-tile{
+  display:flex;flex-direction:column;gap:6px;min-width:0;padding:7px;cursor:pointer;
+  border:1px solid var(--line2);border-radius:9px;background:#231710;color:var(--cream);font:inherit;
+}
+.def-tile[aria-expanded="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.def-tile .card-team{display:flex;flex-wrap:nowrap;justify-content:center;gap:3px;width:100%}
+.def-tile .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:56px}
+.def-tile .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
+.def-tile .ticks-badges-v{display:none}
+.def-info{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;width:100%;font-size:11px;font-weight:700}
+.def-score{display:flex;gap:4px}
+.def-info .score{font-size:11px;padding:0 6px}
+.def-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;padding:0 0 6px;border-bottom:2px solid var(--gold)}
+.def-detail .card.atk-only{grid-template-columns:minmax(0,1fr)}
+.def-detail .card.atk-only > *{grid-column:1;grid-row:auto}
+.def-detail .card.atk-only > .card-vs,
+.def-detail .card.atk-only > .card-side + .card-vs + .card-side{display:none}
+.list-head.defs .lh-atk{display:none}
+.list-head.defs .lh-def{grid-column:1/-1;justify-self:center}
+html.compact .app-header-fixed .list-head.defs .lh-def{grid-column:1;justify-self:start}
+html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-self:end}
 @media (max-width:360px){ html.compact .card .card-tags .score{padding:1px 5px} html.compact .card .battle-btn{padding:2px 5px;font-size:10px} html.compact .card .card-author{font-size:10px;padding:2px 5px} }
 
 /* ajustes de tela pequena, valem nos dois modos */
@@ -1392,7 +1417,7 @@ html.compact .q-add,html.compact .empty small{display:none}
   <!-- ============ LISTA DE COUNTERS ============ -->
   <section id="savedSection">
     <div id="dupBar" class="dup-bar" hidden><span id="dupText"></span><button class="btn btn-gold btn-sm" id="btnMergeDup" type="button">Juntar repetidos</button></div>
-    <div id="list" class="list"></div>
+    <div id="list" class="list def-grid"></div>
     <div id="empty" class="empty">
       <span class="empty-icon">📜</span>
       <p>Nenhum counter registrado ainda.</p>
@@ -2459,6 +2484,7 @@ function updateCounts(){
   $('#listCountCompact').textContent = `${n} counter${n === 1 ? '' : 's'}`;
   // durante a busca o cabeçalho fica, mesmo sem resultado
   $('#listHead').hidden = foundCount === null && !listedCount;
+  $('#listHead').classList.toggle('defs', foundCount === null); // a lista só tem defesas
   updateSecretTabs();
 }
 var openCards = new Set(); // cartões abertos continuam abertos quando a lista é redesenhada
@@ -3155,11 +3181,12 @@ function battleScore(id){
   const w = list.filter(b => b.result === 'W').length;
   return { w, l: list.length - w, total: list.length };
 }
-/* ordem da busca: aproveitamento; sem partidas vale 50%; empate pelo número de partidas */
+/* ordem dos ataques: maior saldo (vitórias − derrotas); empate: aproveitamento, depois nº de partidas */
 function compareCounters(a, b){
   const x = battleScore(a.id), y = battleScore(b.id);
+  const saldo = s => s.w - s.l;
   const ratio = s => s.total ? s.w / s.total : 0.5;
-  return ratio(y) - ratio(x) || y.total - x.total;
+  return saldo(y) - saldo(x) || ratio(y) - ratio(x) || y.total - x.total;
 }
 
 function refreshBattleViews(){
@@ -3250,7 +3277,7 @@ $('#battleClose').addEventListener('click', closeBattleHistory);
 $('#battleModal').addEventListener('click', e => { if (e.target.id === 'battleModal') closeBattleHistory(); });
 
 // durante a siege, busca o que os outros registraram enquanto o app está na tela
-setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 20000);
+setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadBattles(); });
 
 /* ---------- nick do jogo e nick do app ---------- */
@@ -3667,13 +3694,23 @@ async function lockInbox(path){
   return put.ok;
 }
 
+/* a lista de guildas muda pouco: a checagem automática reaproveita por 5 minutos */
+let inboxGuildsCache = null, inboxGuildsAt = 0;
+async function inboxGuilds(){
+  if (!inboxGuildsCache || Date.now() - inboxGuildsAt > 300000){
+    inboxGuildsCache = await fetchGuilds();
+    inboxGuildsAt = Date.now();
+  }
+  return inboxGuildsCache;
+}
+
 /* qualquer membro conectado à guilda registra as lutas; roda sozinho com o app na tela */
 async function processInbox(){
   if (inboxBusy || document.visibilityState !== 'visible' || !$('#regModal').hidden) return;
   inboxBusy = true;
   let locked = '';
   try {
-    const guilds = await fetchGuilds();
+    const guilds = await inboxGuilds();
     const path = guilds ? inboxGuild(guilds) : '';
     if (!path) return;
     const room = roomPath(guilds[path].name) === path ? guilds[path].name : path;
@@ -3713,7 +3750,7 @@ async function processInbox(){
   }
 }
 setTimeout(processInbox, 4000);
-setInterval(() => { if (document.visibilityState === 'visible') processInbox(); }, 20000);
+setInterval(() => { if (document.visibilityState === 'visible') processInbox(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') processInbox(); });
 
 /* ---------- counters repetidos ---------- */
@@ -3919,6 +3956,88 @@ function cardEl(e, opts){
   return card;
 }
 
+/* a lista mostra só as defesas, em duas colunas; um toque abre os ataques contra ela.
+   Aparece aos poucos, para não pesar no celular */
+const LIST_PAGE = 24; // par, para fechar as duas colunas
+var listLimit = LIST_PAGE, listView = '', openDef = '';
+
+/* mesma defesa = mesmo líder e os mesmos outros dois, em qualquer ordem */
+function defenseKey(e){
+  const [lead, ...rest] = (e.def || []).map(canonMonId);
+  return [lead, ...rest.sort((a, b) => a - b)].join('-');
+}
+
+function groupByDefense(list){
+  const groups = new Map();
+  for (const e of list){
+    const key = defenseKey(e);
+    if (!groups.has(key)) groups.set(key, { key, items: [] });
+    groups.get(key).items.push(e);
+  }
+  return [...groups.values()];
+}
+
+function defTileEl(group){
+  const scores = group.items.map(e => battleScore(e.id));
+  const w = scores.reduce((n, s) => n + s.w, 0);
+  const l = scores.reduce((n, s) => n + s.l, 0);
+  const n = group.items.length;
+  const tile = document.createElement('button');
+  tile.type = 'button';
+  tile.className = 'def-tile';
+  tile.dataset.key = group.key;
+  tile.group = group;
+  tile.innerHTML = `
+    <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
+    <div class="def-info">
+      <span>${n === 1 ? '1 ataque' : `${n} ataques`}</span>
+      <span class="def-score"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span>
+    </div>`;
+  tile.addEventListener('click', () => {
+    const top = tile.getBoundingClientRect().top;
+    openDef = openDef === group.key ? '' : group.key;
+    placeDefDetail(tile.parentElement);
+    // o quadro tocado não sai do lugar quando outro, acima, se fecha
+    window.scrollBy(0, tile.getBoundingClientRect().top - top);
+  });
+  return tile;
+}
+
+/* os ataques entram logo abaixo da linha do quadro aberto, ocupando as duas colunas */
+function placeDefDetail(host){
+  host.querySelector('.def-detail')?.remove();
+  const tiles = [...host.querySelectorAll('.def-tile')];
+  tiles.forEach(t => t.setAttribute('aria-expanded', t.dataset.key === openDef));
+  const i = tiles.findIndex(t => t.dataset.key === openDef);
+  if (i < 0) return;
+  const detail = document.createElement('div');
+  detail.className = 'def-detail';
+  for (const e of [...tiles[i].group.items].sort(compareCounters)){
+    const card = cardEl(e);
+    card.classList.add('atk-only'); // a defesa já está no quadro
+    detail.appendChild(card);
+  }
+  tiles[Math.min(i | 1, tiles.length - 1)].after(detail);
+}
+
+function appendDefenses(host, groups, from){
+  for (const g of groups.slice(from, listLimit)) host.appendChild(defTileEl(g));
+  placeDefDetail(host);
+  const left = groups.length - listLimit;
+  if (left <= 0) return;
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'btn btn-ghost list-more';
+  more.textContent = `Ver mais (${left})`;
+  more.addEventListener('click', () => {
+    const next = listLimit;
+    listLimit += LIST_PAGE;
+    more.remove();
+    appendDefenses(host, groups, next);
+  });
+  host.appendChild(more);
+}
+
 function renderList(){
   entries = (entries || []).filter(isValidEntry);
   updateDuplicateBar();
@@ -3949,8 +4068,15 @@ function renderList(){
 
   const host = $('#list');
   if (host){
+    // outro filtro, sala ou aba volta ao começo; uma atualização mantém o que já foi aberto
+    const view = `${roomPath()}|${inSecretTab()}|${q}`;
+    if (view !== listView){
+      listView = view;
+      listLimit = LIST_PAGE;
+      openDef = '';
+    }
     host.innerHTML = '';
-    for (const e of shown) host.appendChild(cardEl(e));
+    appendDefenses(host, groupByDefense(shown), 0);
   }
 }
 
@@ -6771,7 +6897,11 @@ $('#starFilters').addEventListener('click', e => {
   renderGrid();
 });
 
-$('#inpFilter').addEventListener('input', renderList);
+let filterTimer;
+$('#inpFilter').addEventListener('input', () => {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(renderList, 200); // espera parar de digitar
+});
 $('#btnCompactExit').addEventListener('click', () => setCompactMode(false));
 $('#btnCompactOn').addEventListener('click', () => setCompactMode(true));
 $('#btnCompactClear').addEventListener('click', () => {
@@ -7620,6 +7750,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Juntar repetidos','Merge duplicates'],
     ['Nenhum counter registrado ainda.','No counters saved yet.'],
     ['Nenhum counter bate com esse filtro.','No counter matches this filter.'],
+    ['Ver mais ({n})','Show more ({0})'],
+    ['1 ataque','1 attack'],
+    ['{n} ataques','{0} attacks'],
     ['Clique em','Tap'],
     ['＋ Novo counter','＋ New counter'],
     ['para montar a primeira defesa.','to set up the first defense.'],
