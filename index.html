@@ -1077,7 +1077,9 @@ button, select, input, .slot, .mon {
   font-weight: 900;
 }
 
-/* botão de idioma, no canto superior do modo completo */
+/* tela Meta: sem Novo counter nem as abas Counters / Safe */
+html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
+/* botão de idioma, dentro do menu */
 .btn-lang{display:inline-flex;align-items:center;gap:6px;flex:none;height:34px;padding:0 9px;border-radius:7px;
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:12px;font-weight:800}
 .btn-lang svg{width:22px;height:15px;border-radius:2px;display:block}
@@ -1405,13 +1407,9 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </div>
     <div class="topbar-actions">
       <button class="btn btn-ghost" id="btnInstall" type="button" hidden title="Instalar como aplicativo">⤓ Instalar</button>
-      <button class="btn-top-admin" id="btnTopAdmin" type="button" title="Painel do Administrador: Ver membros das guildas e perfis" style="display:none;">
-        <span>ADM</span>
-      </button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
-      <button class="btn-lang" id="btnLang" type="button"></button>
     </div>
   </div>
 
@@ -1583,6 +1581,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   <div class="modal modal-sync">
     <div class="modal-head">
       <h3>☁️ Perfis e Sincronização</h3>
+      <button class="btn-lang" id="btnLang" type="button" style="margin-left:auto;margin-right:8px;height:31px"></button>
       <button class="modal-close" id="syncClose" type="button">✕</button>
     </div>
 
@@ -7250,6 +7249,7 @@ function metaTop(groups){
 }
 function setMetaView(on){
   metaView = on;
+  document.documentElement.classList.toggle('meta-open', on);
   updateSwitcherState();
   renderList();
   window.scrollTo(0, 0);
