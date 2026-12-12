@@ -370,6 +370,16 @@ h1,h2,h3{margin:0}
 .score-duo{display:inline-flex;align-items:stretch}
 .score-duo .score-w{border-radius:11px 0 0 11px}
 .score-duo .score-l{border-radius:0 11px 11px 0;border-left-width:0}
+/* janela das defesas meta */
+.meta-list{display:flex;flex-direction:column;gap:6px}
+.meta-row{display:grid;grid-template-columns:24px auto minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;padding:6px 8px;border:1px solid var(--line2);border-radius:9px;background:#1d140d;color:inherit;font:inherit;cursor:pointer}
+.meta-row:hover{border-color:var(--gold)}
+.meta-rank{font-weight:900;color:var(--gold);text-align:center;font-size:13px}
+.meta-row .card-team{gap:3px;flex-wrap:nowrap}
+.meta-row .mini-wrap{flex:none;width:40px;max-width:40px}
+.meta-row .mini{width:40px;height:40px}
+.meta-info{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:11px;color:#a98d63;min-width:0}
+.meta-info b{color:var(--cream);font-size:13px}
 .battle-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .battle-btn{font-size:11px;font-weight:800;padding:5px 9px;border-radius:5px;border:1px solid rgba(140,105,50,.5);color:#dec08a;background:rgba(0,0,0,.35);white-space:nowrap}
 .swex-summary{font-size:12.5px;color:#e0cca8;line-height:1.5}
@@ -1389,6 +1399,10 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
             <span>🏰</span>
             <span class="ps-label" id="labelSwitchCD8">Guilda</span>
           </button>
+          <button class="profile-switch-btn" id="btnMeta" type="button" hidden title="As 20 defesas mais atacadas">
+            <span>🔥</span>
+            <span class="ps-label">Meta</span>
+          </button>
         </div>
       </div>
     </div>
@@ -1691,6 +1705,20 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
           🔒 Entrar como Administrador
         </button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: DEFESAS META ============ -->
+<div class="modal-backdrop" id="metaModal" hidden>
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>🔥 Defesas meta · mais atacadas</h3>
+      <button class="modal-close" id="metaClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body" style="gap:8px; overflow:auto;">
+      <div class="meta-note" id="metaNote" style="font-size:12px; color:#a89070;"></div>
+      <div class="meta-list" id="metaList"></div>
     </div>
   </div>
 </div>
@@ -4189,6 +4217,7 @@ function appendDefenses(host, groups, from){
 }
 
 function renderList(){
+  $('#btnMeta').hidden = roomPath(userNick()) !== ALL_GUILDS_USER; // as defesas meta são só do furland
   ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
   entries = (entries || []).filter(isValidEntry);
   updateDuplicateBar();
@@ -7207,6 +7236,51 @@ $('#btnQClear').addEventListener('click', () => {
     renderList();
   }
 });
+
+/* ---------- defesas meta: as 20 com mais partidas registradas contra elas ---------- */
+const META_TOP = 20;
+function metaDefenses(){
+  return groupByDefense(visibleEntries()).map(group => {
+    let w = 0, l = 0;
+    for (const e of group.items){ const sc = battleScore(e.id); w += sc.w; l += sc.l; }
+    return { group, w, l, total: w + l };
+  }).filter(r => r.total).sort((a, b) => b.total - a.total || b.w - a.w).slice(0, META_TOP);
+}
+function renderMeta(){
+  const rows = metaDefenses();
+  const all = groupByDefense(visibleEntries()).length;
+  $('#metaNote').textContent = rows.length ? `As ${rows.length} defesas com mais ataques registrados, entre ${all} defesas. Toque em uma para ver os ataques.` : 'Ainda não há partidas registradas.';
+  const host = $('#metaList');
+  host.innerHTML = '';
+  rows.forEach((r, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'meta-row';
+    const n = r.group.items.length;
+    btn.innerHTML = `<span class="meta-rank">${i + 1}</span>
+      <div class="card-team">${(r.group.items[0].def || []).map(miniHTML).join('')}</div>
+      <div class="meta-info"><span><b>${r.total}</b> ataques · ${sgPct(r.w, r.total)} vitórias</span>
+        <span class="score-duo"><span class="score score-w" title="Vitórias">W ${r.w}</span><span class="score score-l" title="Derrotas">L ${r.l}</span></span>
+        <span>${n === 1 ? '1 counter' : n + ' counters'}</span></div>`;
+    btn.addEventListener('click', () => {
+      $('#metaModal').hidden = true;
+      query = [...r.group.items[0].def].map(String).slice(0, 3);
+      while (query.length < 3) query.push(null);
+      saveQuery();
+      renderQuery();
+      renderList(); // com a defesa escolhida e uma só igual, os ataques abrem direto
+      window.scrollTo(0, 0);
+    });
+    host.appendChild(btn);
+  });
+}
+$('#btnMeta').addEventListener('click', () => {
+  renderMeta();
+  $('#metaModal').hidden = false;
+  loadBattles().then(() => { if (!$('#metaModal').hidden) renderMeta(); });
+});
+$('#metaClose').addEventListener('click', () => { $('#metaModal').hidden = true; });
+$('#metaModal').addEventListener('click', e => { if (e.target.id === 'metaModal') $('#metaModal').hidden = true; });
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
 const siegeView = { guild:'', scope:'', seasons:[], view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], roster:null, name:'', load:0 };
