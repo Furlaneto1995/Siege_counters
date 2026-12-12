@@ -3339,7 +3339,7 @@ function renderBattleHistory(){
     const row = document.createElement('div');
     row.className = 'battle-row';
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
-      <span>${esc(appNickOf(b.nick || 'Jogador'))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}${b.base ? ' · base ' + esc(b.base) : ''}</small>` : ''}</span>
+      <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
       <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
       ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
@@ -3354,12 +3354,35 @@ function renderBattleHistory(){
   });
 }
 
+/* guilda de cada jogador: os registros novos já trazem; nos antigos ela vem da lista de membros
+   das guildas (pelo nick do app ou do jogo). Sem achar, vale a guilda da própria sala. */
+var guildByPlayer = new Map();
+const guildOfPlayer = nick => guildByPlayer.get(norm(nick || '')) || guildByPlayer.get(norm(appNickOf(nick || ''))) || '';
+async function loadPlayerGuilds(){
+  try {
+    const [guilds, members] = await Promise.all([fetchGuilds(), readCloud('_guild_members')]);
+    const map = new Map();
+    for (const [slug, list] of Object.entries(members || {})){
+      const name = guilds?.[slug]?.name || slug;
+      for (const m of Object.values(list || {})){
+        if (!m?.nick) continue;
+        map.set(norm(m.nick), name);
+        const game = gameNickOf(m.nick);
+        if (game) map.set(norm(game), name);
+      }
+    }
+    guildByPlayer = map;
+  } catch (err){
+    console.warn('Erro ao carregar as guildas dos jogadores:', err);
+  }
+}
+
 function openBattleHistory(id){
   openHistoryId = id;
   renderBattleHistory();
   $('#battleModal').hidden = false;
   loadBattles();
-  loadGameLinks().then(() => { if (openHistoryId !== null) renderBattleHistory(); });
+  Promise.all([loadGameLinks(), loadPlayerGuilds()]).then(() => { if (openHistoryId !== null) renderBattleHistory(); });
 }
 function closeBattleHistory(){
   openHistoryId = null;
@@ -3579,6 +3602,7 @@ async function readSwexFiles(files){
       at: b.time * 1000,
       opp: String(b.opp || ''),
       oppGuild: String(b.oppGuild || ''),
+      ...(b.guild && { guild: String(b.guild) }),
       base: Number(b.base) || 0,
       rid: Number(b.rid) || 0,
       ...(logId(b.id) && { log: logId(b.id) }),
@@ -7424,12 +7448,12 @@ async function loadSiegeAdmin(silent = false){
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
     const player = nick => ({ player: String(nick || 'Jogador') }); // na siege vale o nome do jogo
-    const attack = (b, atk, def) => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
-      oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def });
+    const attack = (b, atk, def, secret = false) => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
+      oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def, ...(secret && { secret: true }) });
     siegeView.attacks = [
       ...room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
         .filter(b => b && (b.result === 'W' || b.result === 'L'))
-        .map(b => attack(b, e.atk || [], e.def || []))),
+        .map(b => attack(b, e.atk || [], e.def || [], Boolean(e.secret)))),
       ...pending.map(b => attack(b.record, b.atk, b.def)),
     ];
     // as defesas chegam do plugin: resultado 1 é vitória de quem defendeu
@@ -7511,7 +7535,7 @@ const sgRes = f => `<b class="sg-res ${f.result === 'W' ? 'w' : 'l'}">${f.result
 const sgWhen = f => `${sgDay(f.at)} ${sgHour(f.at)}${f.base ? ' · base ' + f.base : ''}`;
 function siegeFightHTML(f, showPlayer){
   return `<div class="sg-fight">${sgRes(f)}${siegeTeamHTML(f.atk)}<span class="sg-vs">⚔</span>${siegeTeamHTML(f.def)}
-    <div class="sg-info"><div class="sg-nick">${esc(showPlayer ? f.player : f.opp)}</div><div>${sgWhen(f)}</div></div></div>`;
+    <div class="sg-info"><div class="sg-nick">${f.secret ? '<span title="Counter safe / secreto">🔒</span> ' : ''}${esc(showPlayer ? f.player : f.opp)}</div><div>${sgWhen(f)}</div></div></div>`;
 }
 function siegeDefenseRows(defenses){
   return siegeTeams(defenses).map(l => `<div class="sg-def">${siegeTeamHTML(l[0].def)}<span class="sg-note">${l.length} luta${l.length > 1 ? 's' : ''}</span>
@@ -7653,7 +7677,7 @@ async function siegeCanvas(){
       team(f.atk, PAD + 68, y + 6, 48);
       text('⚔', PAD + 246, y + 31, 20, '#d9a23a', 'center');
       team(f.def, PAD + 268, y + 6, 48);
-      text(f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
+      text((f.secret ? '🔒 ' : '') + f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
       text(`${tr('contra ' + f.opp)}`, PAD + 460, y + 43, 15, '#a98d63', 'left', 250);
       text(sgWhen(f), W - PAD - 14, y + 31, 17, '#a98d63', 'right');
       y += 66;
