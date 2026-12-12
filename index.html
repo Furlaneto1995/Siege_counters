@@ -370,6 +370,13 @@ h1,h2,h3{margin:0}
 .score-duo{display:inline-flex;align-items:stretch}
 .score-duo .score-w{border-radius:11px 0 0 11px}
 .score-duo .score-l{border-radius:0 11px 11px 0;border-left-width:0}
+/* W e L do histórico filtram a lista */
+#battleSummary .score-w,#battleSummary .score-l{cursor:pointer;user-select:none}
+#battleSummary .score.off{opacity:.38}
+#battleSummary .score.on{box-shadow:0 0 0 1px currentColor inset}
+.score-wr{color:#f2c969;border-color:#8a6636;background:rgba(140,105,35,.25)}
+.score-duo .score-l:not(:last-child){border-radius:0}
+.score-duo .score-wr{border-radius:0 11px 11px 0;border-left-width:0}
 /* janela das defesas meta */
 .meta-list{display:flex;flex-direction:column;gap:6px}
 .meta-row{display:grid;grid-template-columns:24px auto minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;padding:6px 8px;border:1px solid var(--line2);border-radius:9px;background:#1d140d;color:inherit;font:inherit;cursor:pointer}
@@ -3280,6 +3287,8 @@ function battleList(id){
     .filter(b => b.result === 'W' || b.result === 'L')
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
+/* taxa de vitórias para mostrar ao lado de W e L; sem partidas, nada */
+const winRateHTML = (w, l) => (w + l) ? `<span class="score score-wr" title="Taxa de vitórias">${Math.round(w / (w + l) * 100)}%</span>` : '';
 function battleScore(id){
   const list = battleList(id);
   const w = list.filter(b => b.result === 'W').length;
@@ -3341,9 +3350,11 @@ function removeBattles(path, counterId){
 /* o histórico vem do arquivo importado; só o administrador apaga registros */
 function renderBattleHistory(){
   const id = openHistoryId;
-  const list = battleList(id);
+  const all = battleList(id);
   const s = battleScore(id);
-  $('#battleSummary').innerHTML = `<span class="score score-w">W ${s.w}</span><span class="score score-l">L ${s.l}</span>`;
+  const list = historyFilter ? all.filter(b => b.result === historyFilter) : all;
+  const cls = r => historyFilter ? (historyFilter === r ? ' on' : ' off') : '';
+  $('#battleSummary').innerHTML = `<span class="score-duo"><span class="score score-w${cls('W')}" data-f="W" title="Mostrar só as vitórias">W ${s.w}</span><span class="score score-l${cls('L')}" data-f="L" title="Mostrar só as derrotas">L ${s.l}</span>${winRateHTML(s.w, s.l)}</span>`;
   const host = $('#battleList');
   host.innerHTML = list.length ? '' : '<div style="font-size:12.5px; color:#a89070; font-style:italic;">Nenhuma partida importada ainda.</div>';
   list.forEach(b => {
@@ -3389,8 +3400,20 @@ async function loadPlayerGuilds(){
   }
 }
 
+var historyFilter = ''; // '', 'W' ou 'L'
+$('#battleSummary').addEventListener('click', ev => {
+  const chip = ev.target.closest('[data-f]');
+  if (!chip || openHistoryId === null) return;
+  const box = $('#battleModal .modal');
+  if (!historyFilter) box.style.minHeight = box.offsetHeight + 'px'; // a janela guarda a altura e não pula de lugar
+  historyFilter = historyFilter === chip.dataset.f ? '' : chip.dataset.f;
+  if (!historyFilter) box.style.minHeight = '';
+  renderBattleHistory();
+});
 function openBattleHistory(id){
   openHistoryId = id;
+  historyFilter = '';
+  $('#battleModal .modal').style.minHeight = '';
   renderBattleHistory();
   $('#battleModal').hidden = false;
   loadBattles();
@@ -3677,7 +3700,7 @@ function swexRowHTML(atk, def, items){
   const names = t => t.map(id => esc(BY_ID.get(String(id))?.name || id)).join(', ');
   const w = items.filter(b => b.record.result === 'W').length;
   return `<span class="swex-teams"><b>${names(atk)}</b><br>contra <i>${names(def)}</i></span>
-    <span class="swex-score"><span class="score score-w">W ${w}</span><span class="score score-l">L ${items.length - w}</span></span>`;
+    <span class="swex-score"><span class="score score-w">W ${w}</span><span class="score score-l">L ${items.length - w}</span>${winRateHTML(w, items.length - w)}</span>`;
 }
 
 const memberKey = nick => encodeURIComponent(String(nick).trim().toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_'));
@@ -4040,7 +4063,7 @@ function cardEl(e, opts){
         <span class="card-score">
           ${e.secretGuilds?.length ? '<span title="Inclui partidas de um counter safe / secreto">🔒</span>' : ''}
           <span class="score-duo"><span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
-          <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span></span>
+          <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>${winRateHTML(battleScore(e.id).w, battleScore(e.id).l)}</span>
           <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
         </span>
       </div>
@@ -4151,7 +4174,7 @@ function defTileEl(group){
     <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     <div class="def-info">
       <span>${n === 1 ? '1 counter' : `${n} counters`}</span>
-      <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span></span>
+      <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span>${winRateHTML(w, l)}</span></span>
     </div>`;
   tile.addEventListener('click', () => openDefScreen(group.key));
   return tile;
@@ -7260,7 +7283,7 @@ function renderMeta(){
     btn.innerHTML = `<span class="meta-rank">${i + 1}</span>
       <div class="card-team">${(r.group.items[0].def || []).map(miniHTML).join('')}</div>
       <div class="meta-info"><span><b>${r.total}</b> ataques · ${sgPct(r.w, r.total)} vitórias</span>
-        <span class="score-duo"><span class="score score-w" title="Vitórias">W ${r.w}</span><span class="score score-l" title="Derrotas">L ${r.l}</span></span>
+        <span class="score-duo"><span class="score score-w" title="Vitórias">W ${r.w}</span><span class="score score-l" title="Derrotas">L ${r.l}</span>${winRateHTML(r.w, r.l)}</span>
         <span>${n === 1 ? '1 counter' : n + ' counters'}</span></div>`;
     btn.addEventListener('click', () => {
       $('#metaModal').hidden = true;
