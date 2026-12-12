@@ -366,6 +366,10 @@ h1,h2,h3{margin:0}
 .score{font-size:13px;font-weight:900;padding:3px 10px;border-radius:11px;border:1px solid;white-space:nowrap}
 .score-w{color:#8cc8ff;border-color:#2f6ea8;background:rgba(40,110,190,.28)}
 .score-l{color:#ff9a94;border-color:#a33c36;background:rgba(170,45,40,.28)}
+/* vitórias e derrotas num cartão só: metade azul, metade vermelha */
+.score-duo{display:inline-flex;align-items:stretch}
+.score-duo .score-w{border-radius:11px 0 0 11px}
+.score-duo .score-l{border-radius:0 11px 11px 0;border-left-width:0}
 .battle-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .battle-btn{font-size:11px;font-weight:800;padding:5px 9px;border-radius:5px;border:1px solid rgba(140,105,50,.5);color:#dec08a;background:rgba(0,0,0,.35);white-space:nowrap}
 .swex-summary{font-size:12.5px;color:#e0cca8;line-height:1.5}
@@ -419,7 +423,6 @@ html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 5px;gap:4px}
   html.tabs-inline:not(.compact) .secret-tab{font-size:9.5px;letter-spacing:-.2px;padding:1px}
   html.tabs-inline:not(.compact) .topbar .topbar-actions #btnNew{flex-basis:32px}
   html.tabs-inline:not(.compact) #btnTopAdmin{flex-basis:28px}
-  html.tabs-inline:not(.compact) .topbar .topbar-actions #btnCompactOn{padding:0 4px;font-size:10px}
   html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 3px;gap:3px;font-size:11px}
 }
 html.compact.tabs-inline .secret-tabs{flex-direction:column;gap:3px;align-self:stretch}
@@ -1077,7 +1080,6 @@ button, select, input, .slot, .mon {
   .topbar .topbar-actions{width:100%;display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px}
   .topbar .topbar-actions .btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;font-size:12.5px;line-height:1.2}
   .topbar .topbar-actions .btn[hidden]{display:none}
-  .topbar .topbar-actions #btnCompactOn{flex:0 0 auto;padding:0 7px;align-items:center;justify-content:center;color:var(--gold);font-size:11px;font-weight:700}
   .topbar .btn-lang{height:auto;min-height:34px;padding:0 8px}
 }
 /* telas estreitas: autor e placar sempre na mesma linha; os botões ficam na linha de baixo */
@@ -1188,8 +1190,7 @@ button, select, input, .slot, .mon {
 @media (max-width:420px){ .sg-team img{width:27px;height:27px} .sg-fight{gap:3px} .sg-def .sg-team img{width:32px;height:32px} }
 
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
-.cbtn,#btnCompactOn,.lh-count{display:none}
-html.small-screen:not(.compact) #btnCompactOn{display:inline-flex}
+.cbtn,.lh-count{display:none}
 
 /* topo em uma faixa; o restante fica no modo completo */
 html.compact .app-header-fixed .topbar,
@@ -1208,8 +1209,6 @@ html.compact .cbtn{
   display:grid;place-items:center;flex:none;height:38px;min-width:38px;border-radius:7px;
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:16px;
 }
-html.compact #btnCompactClear{margin-left:auto}
-html.compact #btnCompactExit{padding:0 9px;color:var(--gold);font-size:12px;font-weight:700}
 
 /* tela de uma defesa: sem a busca de monstros; no compacto ficam as abas, o ✕ e o modo */
 html.def-open .header-list-head-wrap{display:none}
@@ -1303,7 +1302,6 @@ html .def-detail .card.atk-only > .card-meta{
 }
 html .def-detail .card.atk-only .card-tags{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:100%}
 html .def-detail .card.atk-only .card-score{display:flex;align-items:center;gap:5px}
-html .def-detail .card.atk-only .battle-btn .lbl{display:none}
 html .def-detail .card.atk-only .card-btns{display:flex;width:auto;justify-content:flex-end;gap:6px;padding:0;border:0}
 html .def-detail .card.atk-only .card-btns button{min-width:36px;height:28px;padding:0 8px}
 html .def-detail .card.atk-only .btn-copy-target,
@@ -1402,7 +1400,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
-      <button class="btn btn-ghost" id="btnCompactOn" type="button" title="Voltar ao modo compacto" aria-label="Modo compacto">Reduzido</button>
       <button class="btn-lang" id="btnLang" type="button"></button>
     </div>
   </div>
@@ -1426,8 +1423,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
           <button class="btn btn-ghost btn-sm" id="btnQClear" type="button">Limpar busca</button>
         </div>
 
-        <button class="cbtn" id="btnCompactClear" type="button" title="Limpar busca" aria-label="Limpar busca">✕</button>
-        <button class="cbtn" id="btnCompactExit" type="button" title="Sair do modo compacto: perfil, filtro, novo counter e demais opções" aria-label="Modo completo">Completo</button>
       </div>
     </section>
   </div>
@@ -2389,7 +2384,7 @@ const visibleEntries = () => isAllGuildsView() ? allGuildEntries
 
 /* ---------- todas as guildas ---------- */
 /* No perfil pessoal deste usuário aparecem os counters de todas as guildas, só para consulta.
-   Os secretos ficam de fora. Os counters pessoais continuam salvos, apenas não aparecem. */
+   Os secretos entram com as partidas somadas e a guilda marcada com 🔒. Os counters pessoais continuam salvos, apenas não aparecem. */
 const ALL_GUILDS_USER = 'furland';
 const isAllGuildsView = () => roomPath() === ALL_GUILDS_USER && roomPath(userNick()) === ALL_GUILDS_USER;
 let allGuildEntries = [], allGuildBattles = {}, allGuildsAt = 0, allGuildsState = 'carregando';
@@ -2403,13 +2398,15 @@ function mergeGuildRooms(rooms){
   const merged = new Map(), history = {};
   for (const room of rooms){
     for (const e of room.list){
-      if (e.secret || !e.def.length) continue;
+      if (!e.def.length) continue; // os secretos entram também: as partidas somam e a guilda leva 🔒
       const id = `todas_${team(e.def)}_${team(e.atk)}`;
-      if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], fromGuilds: true });
+      if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], secretGuilds: [], fromGuilds: true });
       const m = merged.get(id);
       if (!m.guilds.includes(room.name)) m.guilds.push(room.name);
+      if (e.secret && !m.secretGuilds.includes(room.name)) m.secretGuilds.push(room.name);
       if (e.note && !m.note.split(' · ').includes(e.note)) m.note = m.note ? `${m.note} · ${e.note}` : e.note;
-      Object.assign(history[id] || (history[id] = {}), room.history[battleKey(e.id)]);
+      // cada partida guarda de que guilda veio e se era de um counter secreto
+      for (const [key, b] of Object.entries(room.history[battleKey(e.id)] || {})) (history[id] || (history[id] = {}))[key] = { ...b, guild: b.guild || room.name, ...(e.secret && { secret: true }) };
     }
   }
   return { list: [...merged.values()], history };
@@ -2448,8 +2445,7 @@ function placeSecretTabs(allowed){
   const bar = $('#secretTabs'), inline = allowed && smallScreen.matches;
   document.documentElement.classList.toggle('tabs-inline', inline);
   let parent = $('.app-header-fixed'), before = $('#headerListHead');
-  if (inline && isCompact()){ parent = $('#panelSearch .search-row'); before = $('#btnCompactClear'); }
-  else if (inline){ parent = $('.topbar-actions'); before = $('#btnNew').nextSibling; }
+  if (inline){ parent = $('.topbar-actions'); before = $('#btnNew').nextSibling; }
   if (bar.parentElement !== parent) parent.insertBefore(bar, before);
 }
 
@@ -2584,23 +2580,11 @@ var openCards = new Set(); // cartões abertos continuam abertos quando a lista 
 /* ---------- modo compacto (mesma largura usada no CSS) ---------- */
 // ligado por padrão em tela pequena; a escolha do usuário fica guardada no aparelho
 const smallScreen = window.matchMedia('(max-width:540px)');
-function isCompact(){ return document.documentElement.classList.contains('compact'); }
+function isCompact(){ return false; } // o modo compacto foi removido: o app é sempre completo
 function applyCompact(){
-  let full = false;
-  try { full = localStorage.getItem('siege_modo') === 'completo'; } catch {}
   const root = document.documentElement;
   root.classList.toggle('small-screen', smallScreen.matches);
-  root.classList.toggle('compact', smallScreen.matches && !full);
-}
-function setCompactMode(on){
-  try { localStorage.setItem('siege_modo', on ? 'compacto' : 'completo'); } catch {}
-  if (picking) closePicker();
-  applyCompact();
-  // o filtro por texto não aparece no compacto: não pode continuar escondendo counters
-  if (isCompact()) $('#inpFilter').value = '';
-  renderList();
-  renderQuery();
-  window.scrollTo(0, 0);
+  root.classList.remove('compact');
 }
 applyCompact();
 smallScreen.addEventListener('change', () => { applyCompact(); updateSecretTabs(); });
@@ -3339,7 +3323,7 @@ function renderBattleHistory(){
     const row = document.createElement('div');
     row.className = 'battle-row';
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
-      <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
+      <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? '🔒 ' : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
       <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
       ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
@@ -4000,7 +3984,7 @@ function cardEl(e, opts){
   const isGuildRoom = currentGuildSlug && (curRoom === currentGuildSlug || curRoom === 'cd8');
   const isLeader = canManageGuild(currentGuildSlug);
   // na visão de todas as guildas é só consulta
-  const canDelete = !e.fromGuilds && (!isGuildRoom || isLeader);
+  const canDelete = !e.fromGuilds && !isGuildRoom; // nas guildas não há lixeira
   const canEdit = !e.fromGuilds && (!isGuildRoom || isLeader);
 
   let copyBtnHtml = '';
@@ -4025,10 +4009,10 @@ function cardEl(e, opts){
     <div class="card-meta">
       <div class="card-tags">
         ${e.author ? `<span class="card-author" title="Criado por ${esc(e.author)}">👤 ${esc(e.author)}</span>` : ''}
-        ${e.fromGuilds ? `<span class="card-author">🏰 ${esc(e.guilds.join(', '))}</span>` : ''}
         <span class="card-score">
-          <span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
-          <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>
+          ${e.secretGuilds?.length ? '<span title="Inclui partidas de um counter safe / secreto">🔒</span>' : ''}
+          <span class="score-duo"><span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
+          <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span></span>
           <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
         </span>
       </div>
@@ -4108,7 +4092,7 @@ function cardEl(e, opts){
 /* a lista mostra só as defesas, em duas colunas; um toque abre os ataques contra ela.
    Aparece aos poucos, para não pesar no celular */
 const LIST_PAGE = 24; // par, para fechar as duas colunas
-var listLimit = LIST_PAGE, listView = '', openDef = '';
+var listLimit = LIST_PAGE, listView = '', openDef = '', autoOpenDef = false;
 
 /* mesma defesa = mesmo líder e os mesmos outros dois, em qualquer ordem */
 function defenseKey(e){
@@ -4139,7 +4123,7 @@ function defTileEl(group){
     <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     <div class="def-info">
       <span>${n === 1 ? '1 counter' : `${n} counters`}</span>
-      <span class="def-score"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span>
+      <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span></span></span>
     </div>`;
   tile.addEventListener('click', () => openDefScreen(group.key));
   return tile;
@@ -4250,11 +4234,21 @@ function renderList(){
     const view = `${roomPath()}|${inSecretTab()}|${q}|${picked}`;
     if (view !== listView){
       listView = view;
+      autoOpenDef = true; // busca nova: se sobrar uma defesa só, ela abre sozinha
       listLimit = LIST_PAGE;
       openDef = '';
     }
     host.innerHTML = '';
     const groups = groupByDefense(shown);
+    if (autoOpenDef && shown.length){
+      autoOpenDef = false;
+      // os 3 monstros da defesa escolhidos e só uma defesa idêntica: abre direto os ataques
+      if (picked.length === 3 && groups.length === 1 && !openDef){
+        gridScroll = window.scrollY;
+        openDef = groups[0].key;
+        history.pushState({ siegeDef: openDef }, '');
+      }
+    }
     const current = openDef && groups.find(g => g.key === openDef);
     document.documentElement.classList.toggle('def-open', Boolean(current));
     if (current) host.appendChild(defScreenEl(current));
@@ -7050,13 +7044,6 @@ let filterTimer;
 $('#inpFilter').addEventListener('input', () => {
   clearTimeout(filterTimer);
   filterTimer = setTimeout(renderList, 200); // espera parar de digitar
-});
-$('#btnCompactExit').addEventListener('click', () => setCompactMode(false));
-$('#btnCompactOn').addEventListener('click', () => setCompactMode(true));
-$('#btnCompactClear').addEventListener('click', () => {
-  if (openDef) return leaveDefScreen(); // na tela da defesa, o ✕ fecha
-  if (picking) closePicker();
-  $('#btnQClear').click(); // limpa a defesa buscada
 });
 $('#btnExport').addEventListener('click', exportJSON);
 $('#btnDeletePersonal').addEventListener('click', deletePersonalCounters);
