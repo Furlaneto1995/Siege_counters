@@ -434,6 +434,11 @@ html.tabs-inline:not(.compact) .topbar .btn-lang{padding:0 5px;gap:4px}
 }
 html.compact.tabs-inline .secret-tabs{flex-direction:column;gap:3px;align-self:stretch}
 html.compact.tabs-inline .secret-tab{flex:1;gap:3px;font-size:10px}
+.kind-menu{position:absolute;z-index:200;display:flex;flex-direction:column;min-width:130px;padding:4px;border-radius:8px;
+  border:1px solid var(--line2);background:#2a1c12;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.kind-menu button{text-align:left;padding:7px 10px;border-radius:5px;font-size:13px;color:var(--cream);background:none;border:0;cursor:pointer}
+.kind-menu button:hover{background:rgba(140,105,35,.3)}
+.kind-menu button.on{color:var(--gold);font-weight:800}
 .unsecret{color:#c9a86a}
 .unsecret:hover{color:#ffdf9d;border-color:#7a5c2a;background:rgba(140,105,35,.25)}
 .edit,.del,.unsecret{
@@ -1436,10 +1441,10 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </section>
   </div>
 
-  <!-- ATAQUES SECRETOS: só aparece para quem está conectado na guilda -->
+  <!-- ATAQUES SAFE / SECRETOS: só aparece para quem está conectado na guilda -->
   <div class="secret-tabs" id="secretTabs" hidden>
     <button class="secret-tab active" id="tabNormal" type="button">⚔️ Counters <b id="tabNormalCount">0</b></button>
-    <button class="secret-tab" id="tabSecret" type="button">🔒 Safe / Secretos <b id="tabSecretCount">0</b></button>
+    <button class="secret-tab" id="tabSecret" type="button">🔒🛡️ Safe / Secretos <b id="tabSecretCount">0</b></button>
   </div>
 
   <!-- CABEÇALHO DEFESA | ATAQUE FIXO (SEM FRESTAS) -->
@@ -1504,6 +1509,14 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         <label class="field field-grow">
           <span>Observações (ordem de turno, runas, etc.)</span>
           <input type="text" id="inpNote" placeholder="Ex.: Lushen precisa de 190+ SPD para agir antes do Chloe">
+        </label>
+        <label class="field" id="regKindWrap" hidden>
+          <span>Tipo</span>
+          <select id="inpKind">
+            <option value="">Normal</option>
+            <option value="secret">🔒 Secret (só quem é da guilda vê)</option>
+            <option value="safe">🛡️ Safe (counter confiável, só quem é da guilda vê)</option>
+          </select>
         </label>
       </div>
     </div>
@@ -2388,9 +2401,63 @@ try {
 const SECRET_GUILDS = ['fraudylon'];
 let secretView = false;
 const canSeeSecrets = () => SECRET_GUILDS.includes(roomPath()) && getActiveGuildSlug() === roomPath();
+/* Safe e secret aparecem na aba Counters junto com os outros (e sozinhos na aba Safe / Secretos), para quem está conectado na guilda.
+   secret:true esconde de quem não é da guilda; safe:true (junto com secret:true) só muda o símbolo: 🔒 secret, 🛡️ safe.
+   No perfil furland entram também os counters pessoais dele, junto com os das guildas. */
+/* os pessoais só entram se nenhuma guilda já tiver o mesmo time (senão apareceria repetido) */
+const personalOnly = () => {
+  const have = new Set(allGuildEntries.map(e => matchupKey(e.atk || [], e.def || [])));
+  return entries.filter(e => !have.has(matchupKey(e.atk || [], e.def || [])));
+};
+const kindOf = e => !e.secret ? '' : e.safe ? 'safe' : 'secret';
 const inSecretTab = () => secretView && canSeeSecrets();
-const visibleEntries = () => isAllGuildsView() ? allGuildEntries
-  : entries.filter(e => Boolean(e.secret) === inSecretTab());
+/* aba Counters: todos juntos (os safe / secretos com o símbolo); aba Safe / Secretos: só eles */
+const visibleEntries = () => isAllGuildsView() ? [...allGuildEntries, ...personalOnly()]
+  : !canSeeSecrets() ? entries.filter(e => !e.secret)
+  : inSecretTab() ? entries.filter(e => e.secret)
+  : entries;
+/* menu do administrador: marca o counter como normal, secret 🔒 ou safe 🛡️ */
+function setKind(id, kind){
+  const entry = entries.find(x => x.id === id);
+  if (!entry) return;
+  delete entry.secret; delete entry.safe;
+  if (kind) entry.secret = true;
+  if (kind === 'safe') entry.safe = true;
+  persist(true);
+  cloudAuto(true);
+  renderList();
+  renderQuery();
+  toast(kind === 'secret' ? '🔒 Marcado como secret' : kind === 'safe' ? '🛡️ Marcado como safe' : '🔓 Voltou para normal');
+}
+function openKindMenu(btn, id){
+  document.querySelectorAll('.kind-menu').forEach(m => m.remove());
+  const entry = entries.find(x => x.id === id);
+  if (!entry) return;
+  const menu = document.createElement('div');
+  menu.className = 'kind-menu';
+  menu.innerHTML = [['', '🔓 Normal'], ['secret', '🔒 Secret'], ['safe', '🛡️ Safe']]
+    .map(([k, label]) => `<button type="button" data-k="${k}"${kindOf(entry) === k ? ' class="on"' : ''}>${label}</button>`).join('');
+  document.body.appendChild(menu);
+  const r = btn.getBoundingClientRect();
+  menu.style.top = (window.scrollY + r.bottom + 4) + 'px';
+  menu.style.left = Math.max(8, Math.min(window.scrollX + r.right - menu.offsetWidth, window.scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+  menu.addEventListener('click', ev => {
+    const k = ev.target.closest('button')?.dataset.k;
+    if (k === undefined) return;
+    menu.remove();
+    if (k !== kindOf(entry)) setKind(id, k);
+  });
+  setTimeout(() => document.addEventListener('click', function close(ev){
+    if (!menu.contains(ev.target)) menu.remove();
+    document.removeEventListener('click', close);
+  }), 0);
+}
+/* símbolos de um conjunto de counters (cartão, bloco de defesa) */
+function kindIconsHTML(items){
+  const lock = items.some(e => e.fromGuilds ? (e.secretGuilds?.length || 0) > (e.safeGuilds?.length || 0) : kindOf(e) === 'secret');
+  const shield = items.some(e => e.fromGuilds ? e.safeGuilds?.length : kindOf(e) === 'safe');
+  return (lock ? '<span title="Counter secreto">🔒</span>' : '') + (shield ? '<span title="Counter safe">🛡️</span>' : '');
+}
 
 /* ---------- todas as guildas ---------- */
 /* No perfil pessoal deste usuário aparecem os counters de todas as guildas, só para consulta.
@@ -2410,13 +2477,14 @@ function mergeGuildRooms(rooms){
     for (const e of room.list){
       if (!e.def.length) continue; // os secretos entram também: as partidas somam e a guilda leva 🔒
       const id = `todas_${team(e.def)}_${team(e.atk)}`;
-      if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], secretGuilds: [], fromGuilds: true });
+      if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], secretGuilds: [], safeGuilds: [], fromGuilds: true });
       const m = merged.get(id);
       if (!m.guilds.includes(room.name)) m.guilds.push(room.name);
       if (e.secret && !m.secretGuilds.includes(room.name)) m.secretGuilds.push(room.name);
+      if (e.secret && e.safe && !m.safeGuilds.includes(room.name)) m.safeGuilds.push(room.name);
       if (e.note && !m.note.split(' · ').includes(e.note)) m.note = m.note ? `${m.note} · ${e.note}` : e.note;
       // cada partida guarda de que guilda veio e se era de um counter secreto
-      for (const [key, b] of Object.entries(room.history[battleKey(e.id)] || {})) (history[id] || (history[id] = {}))[key] = { ...b, guild: b.guild || room.name, ...(e.secret && { secret: true }) };
+      for (const [key, b] of Object.entries(room.history[battleKey(e.id)] || {})) (history[id] || (history[id] = {}))[key] = { ...b, guild: b.guild || room.name, ...(e.secret && { secret: true, ...(e.safe && { safe: true }) }) };
     }
   }
   return { list: [...merged.values()], history };
@@ -2449,8 +2517,7 @@ async function loadAllGuilds(){
   refreshBattleViews();
 }
 
-/* durante a busca, os números mostram quantos counters batem em cada aba */
-/* no celular as abas saem da linha própria: ficam ao lado do + (completo) ou da busca (compacto) */
+/* no celular as abas saem da linha própria: ficam ao lado do + */
 function placeSecretTabs(allowed){
   const bar = $('#secretTabs'), inline = allowed && smallScreen.matches;
   document.documentElement.classList.toggle('tabs-inline', inline);
@@ -2459,6 +2526,7 @@ function placeSecretTabs(allowed){
   if (bar.parentElement !== parent) parent.insertBefore(bar, before);
 }
 
+/* durante a busca, os números mostram quantos counters batem em cada aba */
 function updateSecretTabs(){
   const bar = $('#secretTabs');
   const allowed = canSeeSecrets();
@@ -2471,9 +2539,8 @@ function updateSecretTabs(){
     const def = (e.def || []).map(canonMonId);
     return picked.every(id => def.includes(id));
   });
-  const secrets = found.filter(e => e.secret).length;
-  $('#tabNormalCount').textContent = found.length - secrets;
-  $('#tabSecretCount').textContent = secrets;
+  $('#tabNormalCount').textContent = found.length; // a aba Counters mostra todos, safe e secretos inclusos
+  $('#tabSecretCount').textContent = found.filter(e => e.secret).length;
   $('#tabNormal').classList.toggle('active', !secretView);
   $('#tabSecret').classList.toggle('active', secretView);
 }
@@ -2773,27 +2840,19 @@ function save(){
     return;
   }
   // o mesmo ataque contra a mesma defesa é um counter só, em qualquer ordem
-  if (editing === null && secretAddBlocked()) return;
-  const secretTab = inSecretTab();
   const matches = entries.filter(x => x.id !== editing && matchupKey(x.atk || [], x.def || []) === matchupKey(atk, def));
-  const same = matches.find(x => Boolean(x.secret) === secretTab) || matches[0];
+  const same = matches[0];
   const current = editing !== null && entries.find(x => x.id === editing);
-  let moved = false;
+  const moved = false;
   // repetidos antigos ainda podem ter a observação editada
   if (same && !(current && matchupKey(current.atk || [], current.def || []) === matchupKey(atk, def))){
-    // cadastrado na aba Secretos um time que já está na lista normal: leva junto o histórico
-    if (editing === null && secretTab && !same.secret){
-      if (!confirm('Esse counter já está na lista normal. Mover para Safe / Secretos, com todo o histórico?')) return;
-      same.secret = true;
-      same.note = $('#inpNote').value.trim() || same.note;
-      moved = true;
-    } else {
-      toast(same.secret && canSeeSecrets() && !secretTab
-        ? 'Esse counter já está em Safe / Secretos'
-        : 'Esse counter já existe: mesmos monstros no ataque e na defesa');
-      return;
-    }
+    toast(same.secret && canSeeSecrets()
+      ? `Esse counter já existe como ${same.safe ? 'safe 🛡️' : 'secret 🔒'}: edite-o em vez de criar outro`
+      : 'Esse counter já existe: mesmos monstros no ataque e na defesa');
+    return;
   }
+  const kindSel = $('#regKindWrap').hidden ? null : $('#inpKind').value; // null: quem salva não escolhe o tipo
+  const flags = k => k === 'secret' ? { secret: true } : k === 'safe' ? { secret: true, safe: true } : {};
   const nick = userNick();
   const data = {
     def, atk,
@@ -2813,9 +2872,13 @@ function save(){
       removeBattles(roomPath(), editing);
     }
     const i = entries.findIndex(x => x.id === editing);
-    if (i !== -1) entries[i] = { ...entries[i], ...data, author: entries[i].author || nick || undefined };
+    if (i !== -1){
+      const upd = { ...entries[i], ...data, author: entries[i].author || nick || undefined };
+      if (kindSel !== null){ delete upd.secret; delete upd.safe; Object.assign(upd, flags(kindSel)); }
+      entries[i] = upd;
+    }
   } else {
-    entries.unshift({ id: Date.now(), ...data, author: nick || undefined, ...(secretTab && { secret: true }) });
+    entries.unshift({ id: Date.now(), ...data, author: nick || undefined, ...flags(kindSel) });
   }
 
   const wasEdit = editing !== null;
@@ -3337,7 +3400,7 @@ function renderBattleHistory(){
     const row = document.createElement('div');
     row.className = 'battle-row';
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
-      <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? '🔒 ' : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
+      <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? (b.safe ? '🛡️ ' : '🔒 ') : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
       <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
       ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
@@ -3894,9 +3957,7 @@ function duplicateGroups(list){
 /* só o administrador vê, porque juntar apaga registros da lista */
 /* na visão de todas as guildas, os counters pessoais ficam escondidos até serem apagados */
 function updatePersonalBar(){
-  const n = isAllGuildsView() ? entries.length : 0;
-  $('#personalBar').hidden = !n;
-  if (n) $('#personalText').textContent = `${n} counter(s) pessoais escondidos`;
+  $('#personalBar').hidden = true; // os pessoais agora aparecem na lista do furland
 }
 
 async function deletePersonalCounters(){
@@ -4036,7 +4097,7 @@ function cardEl(e, opts){
       <div class="card-tags">
         ${e.author ? `<span class="card-author" title="Criado por ${esc(e.author)}">👤 ${esc(e.author)}</span>` : ''}
         <span class="card-score">
-          ${e.secretGuilds?.length ? '<span title="Inclui partidas de um counter safe / secreto">🔒</span>' : ''}
+          ${kindIconsHTML([e])}
           <span class="score-duo"><span class="score score-w" title="Vitórias">W ${battleScore(e.id).w}</span>
           <span class="score score-l" title="Derrotas">L ${battleScore(e.id).l}</span>${winRateHTML(battleScore(e.id).w, battleScore(e.id).l)}</span>
           <button class="battle-btn history" type="button" title="Ver quem registrou cada partida" aria-label="Histórico">🕘<span class="lbl"> Histórico</span></button>
@@ -4045,7 +4106,7 @@ function cardEl(e, opts){
       <div class="card-btns">
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
-        ${(e.secret && isAdminAuthorized()) ? '<button class="unsecret" type="button" title="Voltar para a lista normal">🔓</button>' : ''}
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': '🔓', secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
         ${(canDelete && !opts.noDelete) ? '<button class="del" type="button" title="Excluir este counter">🗑</button>' : ''}
       </div>
     </div>
@@ -4064,16 +4125,7 @@ function cardEl(e, opts){
   if (ed) ed.addEventListener('click', () => openEdit(e.id));
 
   const unsecret = card.querySelector('.unsecret');
-  if (unsecret) unsecret.addEventListener('click', () => {
-    const entry = entries.find(x => x.id === e.id);
-    if (!entry || !confirm('Tirar de Safe / Secretos e voltar para a lista normal?')) return;
-    delete entry.secret;
-    persist(true);
-    cloudAuto(true);
-    renderList();
-    renderQuery();
-    toast('Counter voltou para a lista normal');
-  });
+  if (unsecret) unsecret.addEventListener('click', ev => { ev.stopPropagation(); openKindMenu(unsecret, e.id); });
 
   const btnTarget = card.querySelector('.btn-copy-target');
   if (btnTarget){
@@ -4148,7 +4200,7 @@ function defTileEl(group){
   tile.innerHTML = `
     <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
     <div class="def-info">
-      <span>${n === 1 ? '1 counter' : `${n} counters`}</span>
+      <span>${n === 1 ? '1 counter' : `${n} counters`} ${kindIconsHTML(group.items)}</span>
       <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${w}</span><span class="score score-l" title="Derrotas">L ${l}</span>${winRateHTML(w, l)}</span></span>
     </div>`;
   tile.addEventListener('click', () => openDefScreen(group.key));
@@ -6882,16 +6934,14 @@ function exportJSON(){
 }
 
 function importJSON(file){
-  if (secretAddBlocked()) return;
   const r = new FileReader();
   r.onload = () => {
     try {
       const data = JSON.parse(r.result);
       if (!Array.isArray(data)) throw 0;
       const known = new Set(entries.map(e => e.id));
-      // entra na aba que está aberta
       const add = data.filter(e => isValidEntry(e) && !known.has(e.id)).map(fixEntry)
-        .map(({ secret, ...e }) => inSecretTab() ? { ...e, secret: true } : e);
+        .map(({ secret, safe, ...e }) => e);
       entries = [...add, ...entries];
       persist();
       renderList();
@@ -6955,21 +7005,17 @@ function renderQuery(){
 /* ---------- modal de registro ---------- */
 function setRegMode(){
   const edit = editing !== null;
-  $('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '🔒 Registrar ataque safe / secreto' : '⚔️ Registrar counter';
+$('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '🔒 Registrar ataque safe / secreto' : '⚔️ Registrar counter';
   $('#btnSave').textContent  = edit ? '💾 Salvar alterações' : '💾 Salvar counter';
   $('#btnClearDraft').textContent = edit ? 'Descartar alterações' : 'Limpar campos';
+  // o tipo (normal, secret ou safe) é escolhido pelo administrador, na guilda que tem esses counters
+  const old = edit && entries.find(x => x.id === editing);
+  $('#regKindWrap').hidden = !(canSeeSecrets() && isAdminAuthorized());
+  $('#inpKind').value = old ? kindOf(old) : inSecretTab() ? 'secret' : '';
 }
-
-/* na aba Safe / Secretos só o administrador cadastra */
-const secretAddBlocked = () => {
-  const blocked = inSecretTab() && !isAdminAuthorized();
-  if (blocked) toast('Só o administrador cadastra em Safe / Secretos');
-  return blocked;
-};
 
 function openReg(){
   if (isAllGuildsView()) return toast('Para adicionar um counter, entre no perfil da guilda');
-  if (secretAddBlocked()) return;
   editing = null;
   clearDraft();
   setRegMode();
@@ -7121,7 +7167,7 @@ if (btnClearAll){
     }
     if (!entries.length) return toast(`A lista de "${rName}" já está vazia`);
     const hidden = entries.filter(e => e.secret).length;
-    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.${hidden ? `\n\nInclui ${hidden} da aba Safe / Secretos.` : ''}`)){
+    if (confirm(`Apagar todos os ${entries.length} counters do perfil "${rName}"? Isso não afetará outros perfis.${hidden ? `\n\nInclui ${hidden} safe / secretos.` : ''}`)){
       removeBattles(roomPath());
       entries = [];
       persist(true);
@@ -7249,6 +7295,7 @@ function metaTop(groups){
 }
 function setMetaView(on){
   metaView = on;
+  if (on) secretView = false;
   document.documentElement.classList.toggle('meta-open', on);
   updateSwitcherState();
   renderList();
@@ -7484,12 +7531,12 @@ async function loadSiegeAdmin(silent = false){
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
     const player = nick => ({ player: String(nick || 'Jogador') }); // na siege vale o nome do jogo
-    const attack = (b, atk, def, secret = false) => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
-      oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def, ...(secret && { secret: true }) });
+    const attack = (b, atk, def, kind = '') => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
+      oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def, ...(kind && { secret: true, ...(kind === 'safe' && { safe: true }) }) });
     siegeView.attacks = [
       ...room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
         .filter(b => b && (b.result === 'W' || b.result === 'L'))
-        .map(b => attack(b, e.atk || [], e.def || [], Boolean(e.secret)))),
+        .map(b => attack(b, e.atk || [], e.def || [], kindOf(e)))),
       ...pending.map(b => attack(b.record, b.atk, b.def)),
     ];
     // as defesas chegam do plugin: resultado 1 é vitória de quem defendeu
@@ -7571,7 +7618,7 @@ const sgRes = f => `<b class="sg-res ${f.result === 'W' ? 'w' : 'l'}">${f.result
 const sgWhen = f => `${sgDay(f.at)} ${sgHour(f.at)}${f.base ? ' · base ' + f.base : ''}`;
 function siegeFightHTML(f, showPlayer){
   return `<div class="sg-fight">${sgRes(f)}${siegeTeamHTML(f.atk)}<span class="sg-vs">⚔</span>${siegeTeamHTML(f.def)}
-    <div class="sg-info"><div class="sg-nick">${f.secret ? '<span title="Counter safe / secreto">🔒</span> ' : ''}${esc(showPlayer ? f.player : f.opp)}</div><div>${sgWhen(f)}</div></div></div>`;
+    <div class="sg-info"><div class="sg-nick">${f.secret ? (f.safe ? '<span title="Counter safe">🛡️</span> ' : '<span title="Counter secreto">🔒</span> ') : ''}${esc(showPlayer ? f.player : f.opp)}</div><div>${sgWhen(f)}</div></div></div>`;
 }
 function siegeDefenseRows(defenses){
   return siegeTeams(defenses).map(l => `<div class="sg-def">${siegeTeamHTML(l[0].def)}<span class="sg-note">${l.length} luta${l.length > 1 ? 's' : ''}</span>
@@ -7713,7 +7760,7 @@ async function siegeCanvas(){
       team(f.atk, PAD + 68, y + 6, 48);
       text('⚔', PAD + 246, y + 31, 20, '#d9a23a', 'center');
       team(f.def, PAD + 268, y + 6, 48);
-      text((f.secret ? '🔒 ' : '') + f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
+      text((f.secret ? (f.safe ? '🛡️ ' : '🔒 ') : '') + f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
       text(`${tr('contra ' + f.opp)}`, PAD + 460, y + 43, 15, '#a98d63', 'left', 250);
       text(sgWhen(f), W - PAD - 14, y + 31, 17, '#a98d63', 'right');
       y += 66;
