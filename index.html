@@ -439,6 +439,10 @@ html.compact.tabs-inline .secret-tab{flex:1;gap:3px;font-size:10px}
 .kind-menu button{text-align:left;padding:7px 10px;border-radius:5px;font-size:13px;color:var(--cream);background:none;border:0;cursor:pointer}
 .kind-menu button:hover{background:rgba(140,105,35,.3)}
 .kind-menu button.on{color:var(--gold);font-weight:800}
+/* cartão enxuto: o símbolo sai da linha do placar (que não tem espaço no celular) e vai para a dos botões */
+.kind-ic-b{display:none}
+html .def-detail .card.atk-only .card-score .kind-ic{display:none}
+html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-items:center;font-size:16px;padding:0 6px}
 .unsecret{color:#c9a86a}
 .unsecret:hover{color:#ffdf9d;border-color:#7a5c2a;background:rgba(140,105,35,.25)}
 .edit,.del,.unsecret{
@@ -1315,7 +1319,7 @@ html .def-detail .card.atk-only > .card-meta{
   gap:6px;min-width:0;padding:0;border:0;
 }
 html .def-detail .card.atk-only .card-tags{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:100%}
-html .def-detail .card.atk-only .card-score{display:flex;align-items:center;gap:5px}
+html .def-detail .card.atk-only .card-score{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;max-width:100%}
 html .def-detail .card.atk-only .card-btns{display:flex;width:auto;justify-content:flex-end;gap:6px;padding:0;border:0}
 html .def-detail .card.atk-only .card-btns button{min-width:36px;height:28px;padding:0 8px}
 html .def-detail .card.atk-only .btn-copy-target,
@@ -2456,7 +2460,7 @@ function openKindMenu(btn, id){
 function kindIconsHTML(items){
   const lock = items.some(e => e.fromGuilds ? (e.secretGuilds?.length || 0) > (e.safeGuilds?.length || 0) : kindOf(e) === 'secret');
   const shield = items.some(e => e.fromGuilds ? e.safeGuilds?.length : kindOf(e) === 'safe');
-  return (lock ? '<span title="Counter secreto">🔒</span>' : '') + (shield ? '<span title="Counter safe">🛡️</span>' : '');
+  return (lock ? '<span class="kind-ic" title="Counter secreto">🔒</span>' : '') + (shield ? '<span class="kind-ic" title="Counter safe">🛡️</span>' : '');
 }
 
 /* ---------- todas as guildas ---------- */
@@ -4104,6 +4108,7 @@ function cardEl(e, opts){
         </span>
       </div>
       <div class="card-btns">
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? '' : kindIconsHTML([e]).replace('class="kind-ic"', 'class="kind-ic kind-ic-b"')}
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
         ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': '🔓', secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
