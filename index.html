@@ -3897,15 +3897,31 @@ async function inboxGuilds(){
   return inboxGuildsCache;
 }
 
+/* guildas cuja fila este aparelho recebe: o administrador cuida de todas, sem precisar entrar em
+   cada uma; os demais membros, só da própria */
+function inboxPaths(guilds){
+  const first = inboxGuild(guilds);
+  if (!isAdminAuthorized()) return first ? [first] : [];
+  return [...new Set([first, ...Object.keys(guilds)].filter(p => p && guilds[p]))];
+}
+
 /* qualquer membro conectado à guilda registra as lutas; roda sozinho com o app na tela */
 async function processInbox(){
   if (inboxBusy || document.visibilityState !== 'visible' || !$('#regModal').hidden) return;
   inboxBusy = true;
-  let locked = '';
   try {
     const guilds = await inboxGuilds();
-    const path = guilds ? inboxGuild(guilds) : '';
-    if (!path) return;
+    for (const path of guilds ? inboxPaths(guilds) : []) await processInboxOf(path, guilds);
+  } catch (err){
+    console.warn('Erro ao receber lutas do SWEX:', err);
+  } finally {
+    inboxBusy = false;
+  }
+}
+
+async function processInboxOf(path, guilds){
+  let locked = '';
+  try {
     const room = roomPath(guilds[path].name) === path ? guilds[path].name : path;
     if (!(await readCloud(`_inbox/${path}`)) || !(await lockInbox(path))) return;
     locked = path;
@@ -3926,10 +3942,11 @@ async function processInbox(){
       plan.members = await planMembers(path, all);
       const { count, failed, missed } = await applyImport(plan, all, plan.members.auto);
       if (failed) return; // tenta de novo na próxima vez
+      if (isAllGuildsView()) allGuildsAt = 0; // a visão de todas as guildas relê já, sem esperar os 5 minutos
       await loadBattles();
       refreshBattleViews();
       const people = plan.members.auto.length && !missed.length ? ` e ${plan.members.auto.length} membro(s) novo(s)` : '';
-      toast(`📥 ${count} luta(s) recebida(s) do SWEX${people}`);
+      toast(`📥 ${count} luta(s) recebida(s) do SWEX${people}${path !== roomPath() ? ' · ' + room : ''}`);
       refreshSiegeAdmin();
     }
     // apaga da fila de uma vez só o que foi tratado
@@ -3939,7 +3956,6 @@ async function processInbox(){
     console.warn('Erro ao receber lutas do SWEX:', err);
   } finally {
     if (locked) await fetch(inboxLockUrl(locked), { method: 'DELETE' }).catch(() => {});
-    inboxBusy = false;
   }
 }
 setTimeout(processInbox, 4000);
