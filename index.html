@@ -1151,13 +1151,14 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 }
 /* celular: o botão de limpar fica na mesma linha, só com o ícone (economiza uma linha) */
 @media (max-width:540px){
-  .panel-search .search-row{flex-wrap:nowrap}
-  .panel-search .search-brand{flex:none;gap:5px}
+  .panel-search .search-row{flex-wrap:nowrap;justify-content:flex-start;gap:6px}
+  .panel-search .search-brand{flex:none;gap:5px;margin-right:auto}
   .panel-search .search-brand h2{white-space:nowrap;font-size:12.5px}
   .panel-search .search-brand .badge{flex:none;font-size:12px;padding:1px 6px}
   .panel-search .search-actions{order:0;width:auto;flex:none}
-  #btnQClear{font-size:0;padding:0;width:30px;height:30px;display:grid;place-items:center}
-  #btnQClear::before{content:"✕";font-size:14px;line-height:1}
+  .panel-search .search-actions{display:flex;align-items:center;justify-content:center}
+  #btnQClear{font-size:0;padding:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  #btnQClear::before{content:"✕";font-size:15px;line-height:1;display:block;transform:translateY(-.5px)}
 }
 @media (max-width:420px){
   .list-head{gap:5px;padding-left:9px;padding-right:9px}
@@ -1589,6 +1590,20 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   #adminModal .modal-body{flex:1;min-height:0;padding:8px}
   #adminModal .modal-body > *{flex-shrink:0}
   #adminModal .admin-profiles-list{max-height:none!important;overflow:visible}
+}
+/* celular: o título fica sempre na mesma linha da logo; os botões de perfil descem só se não couberem */
+@media (max-width:560px){
+  .topbar .brand{flex-wrap:wrap;row-gap:5px;column-gap:8px;align-items:center}
+  .topbar .brand-title-row{display:contents}
+  .topbar .brand h1{white-space:nowrap;flex:none}
+  .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0}
+  /* grade de defesas: "N counters", escudo/cadeado, W, L e % numa linha só */
+  .def-tile{padding:6px 5px;gap:5px}
+  .def-info{flex-wrap:nowrap;gap:3px;font-size:10px;letter-spacing:-.1px}
+  .def-info > span:first-child{white-space:nowrap;min-width:0}
+  .def-score{gap:2px;flex:none}
+  .def-info .score-duo{gap:2px;flex-wrap:nowrap}
+  .def-info .score{font-size:10px;padding:0 4px;white-space:nowrap}
 }
 </style>
 </head>
@@ -2590,6 +2605,8 @@ const visibleEntries = () => isAllGuildsView() ? [...allGuildEntries, ...persona
   : !canSeeSecrets() ? entries.filter(e => !e.secret)
   : inSecretTab() ? entries.filter(e => e.secret)
   : entries;
+/* cadeado aberto: a haste fica levantada e solta do lado esquerdo (o emoji 🔓 quase não se distingue do fechado) */
+const OPEN_LOCK_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="vertical-align:-3px"><path d="M16.5 10.5V6.5a4.5 4.5 0 0 0-9 0" fill="none" stroke="#d9dde3" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="10.5" width="16" height="11" rx="2.4" fill="#f2b53a" stroke="#8a5a12" stroke-width="1"/><circle cx="12" cy="15.3" r="1.6" fill="#6b430c"/><rect x="11.2" y="15.8" width="1.6" height="3.4" rx=".8" fill="#6b430c"/></svg>';
 /* menu do administrador: marca o counter como normal, secret 🔒 ou safe 🛡️ */
 function setKind(id, kind){
   const entry = entries.find(x => x.id === id);
@@ -2609,7 +2626,7 @@ function openKindMenu(btn, id){
   if (!entry) return;
   const menu = document.createElement('div');
   menu.className = 'kind-menu';
-  menu.innerHTML = [['', '🔓 Normal'], ['secret', '🔒 Secret'], ['safe', '🛡️ Safe']]
+  menu.innerHTML = [['', OPEN_LOCK_SVG + ' Normal'], ['secret', '🔒 Secret'], ['safe', '🛡️ Safe']]
     .map(([k, label]) => `<button type="button" data-k="${k}"${kindOf(entry) === k ? ' class="on"' : ''}>${label}</button>`).join('');
   document.body.appendChild(menu);
   const r = btn.getBoundingClientRect();
@@ -2667,6 +2684,7 @@ function mergeGuildRooms(rooms){
 /* baixa as salas de todas as guildas, no máximo a cada 5 minutos */
 async function loadAllGuilds(){
   await null; // pode ser chamada no meio do desenho da lista
+  if (window.__pvLock) return;
   if (Date.now() - allGuildsAt > 300000){
     allGuildsAt = Date.now();
     try {
@@ -3543,7 +3561,7 @@ function refreshBattleViews(){
 
 async function loadBattles(){
   const path = roomPath();
-  if (!path) return;
+  if (!path || window.__pvLock) return;
   if (isAllGuildsView()) return loadAllGuilds();
   try {
     const data = (await cloudJson(battleUrl(path))) || {};
@@ -3621,7 +3639,7 @@ function renderBattleHistory(){
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
       <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? (b.safe ? '🛡️ ' : '🔒 ') : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
       <time>${leagueHTML(b)}${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
-      ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
+      ${isAdminAuthorized() && !isAllGuildsView() && !window.__pvLock ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
     if (del){
       del.addEventListener('click', () => {
@@ -4304,7 +4322,7 @@ function cardEl(e, opts){
         ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? '' : kindIconsHTML([e]).replace('class="kind-ic"', 'class="kind-ic kind-ic-b"')}
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
-        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': '🔓', secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': OPEN_LOCK_SVG, secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
         ${(canDelete && !opts.noDelete) ? '<button class="del" type="button" title="Excluir este counter">🗑</button>' : ''}
       </div>
     </div>
@@ -6121,10 +6139,12 @@ function requireAdminAuth(onSuccess){
     if (typeof onSuccess === 'function') onSuccess();
     return;
   }
-  const pass = prompt('🔒 Acesso Restrito ao Administrador:\nDigite a senha do Administrador para acessar:');
-  if (!pass) return;
-  const clean = pass.trim().toLowerCase();
-  if (ADMIN_PASSWORDS.includes(clean)){
+  // o administrador (nick Furland) entra sem senha; os demais precisam dela
+  const isOwner = ADMIN_NICKS.includes((userNick() || '').toLowerCase().trim());
+  const pass = isOwner ? '' : prompt('🔒 Acesso Restrito ao Administrador:\nDigite a senha do Administrador para acessar:');
+  if (!isOwner && !pass) return;
+  const clean = isOwner ? '' : pass.trim().toLowerCase();
+  if (isOwner || ADMIN_PASSWORDS.includes(clean)){
     window.__isAdminAuth = true;
     try {
       localStorage.setItem('siege_admin_auth', '1');
@@ -6681,16 +6701,36 @@ async function openProfileViewer(name, path){
     </div>
     <div class="pv-body" id="pvBody"></div>`;
   document.body.appendChild(ov);
-  ov.querySelector('#pvBack').addEventListener('click', () => ov.remove());
+  const saved = { b: battles, r: battlesRoom, k: battlesReady };
+  $('#battleModal').style.zIndex = 450; // o histórico abre por cima desta tela
+  const close = () => { ov.remove(); $('#battleModal').style.zIndex = ''; window.__pvLock = false; battles = saved.b; battlesRoom = saved.r; battlesReady = saved.k; if (openHistoryId !== null) closeBattleHistory(); refreshBattleViews(); };
+  ov.querySelector('#pvBack').addEventListener('click', close);
   const sub = ov.querySelector('#pvSub'), body = ov.querySelector('#pvBody');
   try {
-    const [data, hist] = await Promise.all([cloudJson(`${dbUrl()}/rooms/${path}.json`), cloudJson(battleUrl(path)).catch(() => ({}))]);
-    const list = (data ? extractEntries(data) : []).filter(e => (e.def || []).length).map(e => ({ ...e, fromGuilds: true })); // fromGuilds: só consulta, sem editar nem apagar
-    const total = e => Object.values((hist || {})[battleKey(e.id)] || {}).filter(x => x.result === 'W' || x.result === 'L').length;
+    await loadGameLinks();
+    const guilds = (await fetchGuilds()) || {};
+    const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, ...await fetchRoomFresh(g.slug) })));
+    const me = norm(name);
+    const mine = b => norm(b.nick || '') === me || norm(appNickOf(b.nick || '')) === me;
+    // só os ataques dele: cada sala fica com as partidas que ele fez, e os counters sem partida dele saem
+    const mineRooms = rooms.map(r => {
+      const history = {};
+      for (const [counter, recs] of Object.entries(r.history)){
+        const f = Object.fromEntries(Object.entries(recs || {}).filter(([, b]) => (b.result === 'W' || b.result === 'L') && mine(b)));
+        if (Object.keys(f).length) history[counter] = f;
+      }
+      return { name: r.name, history, list: r.list.filter(e => history[battleKey(e.id)]) };
+    });
+    const { list, history: hist } = mergeGuildRooms(mineRooms);
+    const total = e => Object.keys(hist[e.id] || {}).length;
     const groups = groupByDefense(list).map(g => ({ ...g, n: g.items.reduce((s, e) => s + total(e), 0) }))
       .sort((x, y) => y.n - x.n || y.items.length - x.items.length);
-    sub.textContent = `${list.length} counter${list.length === 1 ? '' : 's'} · ${groups.length} defesa${groups.length === 1 ? '' : 's'} · só leitura`;
-    if (!groups.length){ body.innerHTML = '<div style="padding:20px;text-align:center;color:#c8a878">Este perfil não tem counters.</div>'; return; }
+    const fights = groups.reduce((s, g) => s + g.n, 0);
+    sub.textContent = `${fights} ataque${fights === 1 ? '' : 's'} nas sieges · ${list.length} counter${list.length === 1 ? '' : 's'} · ${groups.length} defesa${groups.length === 1 ? '' : 's'}`;
+    if (!groups.length){ body.innerHTML = '<div style="padding:20px;text-align:center;color:#c8a878">Nenhum ataque deste jogador foi registrado nas sieges.</div>'; return; }
+    // o histórico de cada counter (tela principal) passa a mostrar só os ataques dele enquanto esta tela estiver aberta
+    window.__pvLock = true; battles = hist; battlesRoom = roomPath(); battlesReady = roomPath();
+    Promise.all([loadSiegeRatings(), loadPlayerGuilds()]).catch(() => {});
 
     const grid = document.createElement('div');
     grid.className = 'list def-grid';
@@ -6703,7 +6743,7 @@ async function openProfileViewer(name, path){
     const showGrid = () => { detail.style.display = 'none'; detail.innerHTML = ''; grid.style.display = ''; };
     const openGroup = g => {
       detail.innerHTML = '';
-      const screen = withBattles(hist, () => defScreenEl(g));
+      const screen = defScreenEl(g);
       const back = screen.querySelector('.def-back');
       const nb = back.cloneNode(true); back.replaceWith(nb);
       nb.addEventListener('click', showGrid);
@@ -6713,7 +6753,7 @@ async function openProfileViewer(name, path){
     };
     const draw = () => {
       for (const g of groups.slice(shown, shown + 30)){
-        const tile = withBattles(hist, () => defTileEl(g)).cloneNode(true); // cópia sem o clique da tela principal
+        const tile = defTileEl(g).cloneNode(true); // cópia sem o clique da tela principal
         tile.addEventListener('click', () => openGroup(g));
         grid.insertBefore(tile, more);
       }
@@ -6725,8 +6765,8 @@ async function openProfileViewer(name, path){
     grid.appendChild(more);
     draw();
   } catch (err){
-    console.warn('Erro ao visualizar o perfil:', err);
-    sub.textContent = 'Não foi possível carregar este perfil.';
+    console.warn('Erro ao visualizar o jogador:', err);
+    sub.textContent = 'Não foi possível carregar os ataques deste jogador.';
   }
 }
 async function loadAdminProfilesList(){
@@ -6803,7 +6843,7 @@ async function loadAdminProfilesList(){
           <div class="admin-profile-title">
             <span style="display:inline-flex; align-items:center; gap:5px;">
               ${iconHtml}
-              <strong>${esc(p.name)}</strong>
+              <strong>${esc(isGuildProf ? (guildsMap[slug].name || p.name) : p.name)}</strong>
             </span>
             <span class="user-code-badge" style="font-size:10px; padding:1px 6px;">#${pCode}</span>
             ${isCur ? '<span style="font-size:10px;background:rgba(242,201,105,.25);color:var(--gold);padding:1px 6px;border-radius:6px;font-weight:700;">Ativo</span>' : ''}
@@ -6813,9 +6853,9 @@ async function loadAdminProfilesList(){
           </div>
         </div>
         <div class="admin-profile-actions">
-          ${isGuildProf ? '' : '<button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Ver os counters deste perfil (só leitura)">Abrir</button>'}
+          ${isGuildProf ? '' : '<button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Ver os counters que este jogador usou nas sieges">Ver</button>'}
           ${isGuildProf ? '<button class="btn btn-ghost btn-sm btn-admin-members" type="button" title="Ver membros que participam desta guilda">👥 Membros</button>' : ''}
-          <button class="btn btn-ghost btn-sm btn-admin-ren" type="button" title="Renomear este perfil (sem duplicar)">✏️</button>
+          ${isGuildProf ? '' : '<button class="btn btn-ghost btn-sm btn-admin-ren" type="button" title="Renomear este perfil (sem duplicar)">✏️</button>'}
           <button class="btn btn-ghost btn-sm btn-admin-code" type="button" title="Alterar código de 4 números deste usuário">🔢</button>
           <button class="btn btn-ghost btn-sm btn-danger btn-admin-del" type="button" title="Excluir este perfil da nuvem">🗑</button>
         </div>
@@ -6828,7 +6868,7 @@ async function loadAdminProfilesList(){
         btnMem.addEventListener('click', () => openGuildMembersPane(slug));
       }
 
-      card.querySelector('.btn-admin-ren').addEventListener('click', async () => {
+      card.querySelector('.btn-admin-ren')?.addEventListener('click', async () => {
         if (!isAdminAuthorized()){
           toast('✕ Apenas o administrador pode renomear perfis.');
           return;
@@ -9029,6 +9069,63 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Código da guilda','Guild code'], ['Código #{n}','Code #{0}'],
 
     ['Ver o desempenho da siege','View siege performance'],
+    ['← Voltar às guildas','← Back to guilds'],
+    ['Taxa de vitórias','Win rate'],
+    ['Variação de pontos da temporada','Season points change'],
+    ['As 20 defesas mais atacadas','The 20 most attacked defenses'],
+    ['🔒 Secret (só quem é da guilda vê)','🔒 Secret (only guild members see it)'],
+    ['🛡️ Safe (counter confiável, só quem é da guilda vê)','🛡️ Safe (reliable counter, only guild members see it)'],
+    ['Guildas com membros, e players','Guilds with members, and players'],
+    ['Copiar de outro código','Copy from another code'],
+    ['🔍 Filtrar por nick ou código #...','🔍 Filter by nick or code #...'],
+    ['Guildas, membros e players na nuvem','Guilds, members and players in the cloud'],
+    ['🔓 Voltou para normal','🔓 Back to normal'],
+    ['Normal','Normal'],
+    ['Esse counter já existe como {x}: edite-o em vez de criar outro','This counter already exists as {x}: edit it instead of creating another'],
+    ['Apagar a {t} registrada por {x}?','Delete the {0} recorded by {1}?'],
+    ['vitória','win'],
+    ['derrota','loss'],
+    ['Carregando os counters...','Loading counters...'],
+    ['Carregando...','Loading...'],
+    ['{n} selecionado{s} de {n}','{0} selected of {2}'],
+    ['Trocar de guilda','Switch guild'],
+    ['✕ Não foi possível carregar as guildas','✕ Could not load the guilds'],
+    ['🔓 Sair do modo administrador','🔓 Leave admin mode'],
+    ['Líder','Leader'],
+    ['Líderes','Leaders'],
+    ['Toque num código # para copiar','Tap a # code to copy it'],
+    ['Alterar o código de 4 números desta guilda','Change this guild\'s 4-digit code'],
+    ['🔢 Código','🔢 Code'],
+    ['Para adicionar um counter, entre no seu perfil pessoal','To add a counter, switch to your personal profile'],
+    ['Na aba da guilda os counters vêm do SWGT. Adicione pelo perfil pessoal.','In the guild tab the counters come from SWGT. Add them from your personal profile.'],
+    ['Apagar todos os {n} counters do perfil "{x}"? Isso não afetará outros perfis.','Delete all {0} counters of profile "{1}"? This will not affect other profiles.'],
+    ['Inclui {n} safe / secretos.','Includes {0} safe / secret.'],
+    ['Ataque','Attack'],
+    ['Defesa','Defense'],
+    ['{n} vitórias','{0} wins'],
+    ['{n} derrotas','{0} losses'],
+    ['{n} defesas vencidas','{0} defenses won'],
+    ['{n} perdidas','{0} lost'],
+    ['{n} jogadores · média de {x} monstros por jogador','{0} players · average of {1} monsters per player'],
+    ['⚔ {n} ataques · win rate indisponível','⚔ {0} attacks · win rate unavailable'],
+    ['Os times de cada luta só estão registrados para a sua guilda.','Each fight\'s teams are only recorded for your own guild.'],
+    ['Sem lutas registradas deste jogador.','No fights recorded for this player.'],
+    ['Sem lutas registradas desta partida.','No fights recorded for this match.'],
+    ['⚔ Ataque','⚔ Attack'],
+    ['🛡 Defesa','🛡 Defense'],
+    ['Abra a Info de Batalha desta partida no jogo (com o plugin do SWEX ligado) para ver os detalhes.','Open this match\'s Battle Info in the game (with the SWEX plugin on) to see the details.'],
+    ['Abra a Info de Batalha desta partida no jogo para ver os jogadores.','Open this match\'s Battle Info in the game to see the players.'],
+    ['Monstros que restaram','Monsters left'],
+    ['Informações','Info'],
+    ['Ainda não há placar das partidas desta seleção.','No match scores for this selection yet.'],
+    ['Sem placar da partida','No match score'],
+    ['Ver','View'],
+    ['Ver os counters que este jogador usou nas sieges','See the counters this player used in the sieges'],
+    ['{n} ataque{s} nas sieges · {n} counter{s} · {n} defesa{s}','{0} attack{1} in sieges · {2} counter{3} · {4} defense{5}'],
+    ['Nenhum ataque deste jogador foi registrado nas sieges.','No attacks by this player were recorded in the sieges.'],
+    ['Não foi possível carregar os ataques deste jogador.','Could not load this player\'s attacks.'],
+    ['✕ Falha ao salvar: {x}','✕ Failed to save: {x}'],
+    ['✕ Falha ao buscar counters: {x}','✕ Failed to fetch counters: {x}'],
     ['Info da temporada','Season info'], ['Info da siege','Siege info'], ['Info da temporada ›','Season info ›'], ['Info da siege ›','Siege info ›'],
     ['saiu da guilda','left the guild'], ['⬇ Imagem','⬇ Image'], ['Ver o desempenho de todos os membros','See every member\'s performance'],
     ['Baixar esta tela como imagem (PNG)','Download this screen as an image (PNG)'], ['Sem jogadores nesta seleção.','No players in this selection.'],
