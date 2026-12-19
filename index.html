@@ -3617,7 +3617,7 @@ function battleList(id){
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 /* taxa de vitórias para mostrar ao lado de W e L; sem partidas, nada */
-const winRateHTML = (w, l) => (w + l) ? `<span class="score score-wr" title="Taxa de vitórias">${Math.round(w / (w + l) * 100)}%</span>` : '';
+const winRateHTML = (w, l) => `<span class="score score-wr" title="Taxa de vitórias">${(w + l) ? Math.round(w / (w + l) * 100) : 0}%</span>`; // sem partidas: 0%
 function battleScore(id){
   const list = battleList(id);
   const w = list.filter(b => b.result === 'W').length;
