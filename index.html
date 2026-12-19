@@ -1630,7 +1630,8 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   .topbar .brand-title-row{display:contents}
   .topbar .brand h1{display:none}
   .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0;margin:0 auto}
-  .topbar:has(#btnTopSiege:not([hidden])) .brand{padding-right:84px;box-sizing:border-box}
+  /* o espaço do Siege fica sempre reservado: os botões de perfil não mudam de lugar ao trocar de perfil */
+  .topbar .brand{padding-right:84px;box-sizing:border-box}
   .topbar .topbar-actions .btn-siege-top{top:8px}
   .topbar .brand .profile-switch-btn{padding:3px 6px;gap:3px;white-space:nowrap}
   #syncModal{padding:0;place-items:stretch}
@@ -1642,7 +1643,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 }
 @media (max-width:350px){
   /* janela estreita: o botão Siege vira só o ícone */
-  .topbar:has(#btnTopSiege:not([hidden])) .brand{padding-right:42px}
+  .topbar .brand{padding-right:42px}
   .topbar .topbar-actions .btn-siege-top .add-label{display:none}
   .topbar .topbar-actions .btn-siege-top{padding:5px 9px}
 }
@@ -9135,6 +9136,17 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Ver o desempenho da siege','View siege performance'],
     ['← Voltar às guildas','← Back to guilds'],
     ['Taxa de vitórias','Win rate'],
+    ['🏰 Guildas','🏰 Guilds'],
+    ['Tipo: {x}. Clique para mudar','Type: {x}. Click to change'],
+    ['Mostrar só as vitórias','Show wins only'],
+    ['Mostrar só as derrotas','Show losses only'],
+    ['Guildas','Guilds'],
+    ['Participantes','Members'],
+    ['Perfis na Nuvem','Cloud profiles'],
+    ['＋ Adicionar','＋ Add'],
+    ['Fechar o menu','Close menu'],
+    ['Bloquear o modo administrador neste dispositivo','Lock admin mode on this device'],
+    ['🏰 Guildas ({n})','🏰 Guilds ({0})'],
     ['Variação de pontos da temporada','Season points change'],
     ['As 20 defesas mais atacadas','The 20 most attacked defenses'],
     ['🔒 Secret (só quem é da guilda vê)','🔒 Secret (only guild members see it)'],
