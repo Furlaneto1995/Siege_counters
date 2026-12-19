@@ -2752,7 +2752,13 @@ function kindIconsHTML(items){
 /* No perfil pessoal deste usuário aparecem os counters de todas as guildas, só para consulta.
    Os secretos entram com as partidas somadas e a guilda marcada com 🔒. Os counters pessoais continuam salvos, apenas não aparecem. */
 const ALL_GUILDS_USER = 'furland';
-const isAllGuildsView = () => roomPath() === ALL_GUILDS_USER && roomPath(userNick()) === ALL_GUILDS_USER;
+/* jogadores só com consulta: veem os counters de qualquer guilda pela lista de guildas, sem nenhum poder de administrador
+   (nick do app; Puniisher no jogo = Vinicius S) */
+const VIEWER_NICKS = ['vinicius s'];
+const isViewer = () => VIEWER_NICKS.includes((userNick() || '').toLowerCase().trim());
+const canPickAnyGuild = () => roomPath(userNick()) === ALL_GUILDS_USER || isViewer();
+const isAllGuildsView = () => (roomPath() === ALL_GUILDS_USER && roomPath(userNick()) === ALL_GUILDS_USER)
+  || (isViewer() && metaView && roomPath() === roomPath(userNick())); // quem só consulta: o Meta soma todas as guildas
 let allGuildEntries = [], allGuildBattles = {}, allGuildsAt = 0, allGuildsState = 'carregando';
 
 /* o mesmo ataque contra a mesma defesa em guildas diferentes vira um counter só, somando as partidas */
@@ -3622,8 +3628,9 @@ const battleUrl = (path, rest = '') => `${dbUrl()}/rooms/_battles/${path}${rest}
 /* troca de sala: esquece o placar anterior e busca o da nova */
 function ensureBattles(){
   const path = roomPath();
-  if (path === battlesRoom) return;
-  battlesRoom = path;
+  const bkey = path + (isAllGuildsView() ? '|todas' : '');
+  if (bkey === battlesRoom) return;
+  battlesRoom = bkey;
   battles = {};
   battlesReady = '';
   if (path && !isAllGuildsView()){ const c = cloudCached(battleUrl(path)); if (c){ battles = c; battlesReady = path; } } // mostra o que já está guardado; a nuvem só manda se mudou
@@ -4600,7 +4607,8 @@ function appendDefenses(host, groups, from){
 function renderList(){
   document.documentElement.classList.toggle('guild-tab', inGuildTab());
   updateTopSiegeBtn();
-  $('#btnMeta').hidden = roomPath(userNick()) !== ALL_GUILDS_USER; // as defesas meta são só do furland
+  // Meta: o furland e quem só consulta veem o de todas as guildas; os demais, o da própria guilda
+  $('#btnMeta').hidden = !(canPickAnyGuild() || (getActiveGuildSlug() && isGuildUnlocked(getActiveGuildSlug())));
   ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
   // placar ainda não chegou: não mostra a lista (apareceria com W0 L0 e fora de ordem)
   const loadingB = Boolean(roomPath()) && (isAllGuildsView() ? allGuildsState !== 'erro' && (allGuildsState !== 'ok' || battles !== allGuildBattles) : battlesReady !== roomPath());
@@ -5396,7 +5404,7 @@ function updateSwitcherState(){
   if (labelPers){
     labelPers.textContent = userNick() || 'Pessoal';
   }
-  const isFur = roomPath(userNick()) === ALL_GUILDS_USER; // o furland escolhe qualquer guilda
+  const isFur = canPickAnyGuild(); // o furland (e quem só consulta) escolhe qualquer guilda
   if (labelGuild){
     labelGuild.textContent = (gName || 'Guildas') + (isFur ? ' ▾' : '');
   }
@@ -5739,7 +5747,7 @@ const btnSwitchCD8 = $('#btnSwitchCD8');
 if (btnSwitchCD8){
   btnSwitchCD8.addEventListener('click', async () => {
     // furland: já numa guilda, o toque abre a lista; vindo do Pessoal ou do Meta, abre a guilda escolhida
-    if (roomPath(userNick()) === ALL_GUILDS_USER && (inGuildTab() || !getActiveGuildSlug() || !isGuildUnlocked(getActiveGuildSlug()))){
+    if (canPickAnyGuild() && (inGuildTab() || !getActiveGuildSlug() || !isGuildUnlocked(getActiveGuildSlug()))){
       leaveMeta();
       return openGuildPicker(btnSwitchCD8);
     }
@@ -5755,6 +5763,7 @@ if (btnSwitchCD8){
     }
     if ((roomName() || '').toLowerCase() === gSlug){
       saveProfileState(); // já está na tela: grava a escolha para os outros aparelhos
+      renderList(); updateSwitcherState();
       return;
     }
     await switchRoom(gSlug, true);
@@ -6657,7 +6666,7 @@ async function syncUserGuildAccess(force = false){
   const now = Date.now();
   if (!force && now - lastGuildSyncCheck < 4000) return;
   lastGuildSyncCheck = now;
-  if (roomPath(userNick()) === ALL_GUILDS_USER) return; // o furland escolhe a guilda pela lista, sem vínculo de membro
+  if (canPickAnyGuild()) return; // quem escolhe a guilda pela lista não tem vínculo de membro a sincronizar
   await profileStateReady;
   await guildRegistration;
 
@@ -7727,6 +7736,12 @@ async function setMetaView(on){
   if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
     await switchRoom(userNick(), true);
     saveProfileState();
+  } else if (on && isViewer() && roomPath() !== roomPath(userNick())){
+    await switchRoom(userNick(), true); // quem só consulta: o Meta de todas as guildas é montado no próprio perfil
+    saveProfileState();
+  } else if (on && !canPickAnyGuild() && getActiveGuildSlug() && (roomName() || '').toLowerCase() !== getActiveGuildSlug()){
+    await switchRoom(getActiveGuildSlug(), true); // os demais: o Meta é só o da própria guilda
+    saveProfileState();
   }
   updateSwitcherState();
   renderList();
@@ -8598,7 +8613,7 @@ if (!userNick()){
   // Quem conectou a guilda mas nunca foi gravado como membro é registrado uma única vez,
   // antes da sincronização (senão ela o desconectaria). Removidos pelo admin não voltam.
   const curGuild = getActiveGuildSlug();
-  if (curGuild && isGuildUnlocked(curGuild) && !localStorage.getItem(guildRegisteredKey(curGuild)) && roomPath(userNick()) !== ALL_GUILDS_USER){
+  if (curGuild && isGuildUnlocked(curGuild) && !localStorage.getItem(guildRegisteredKey(curGuild)) && !canPickAnyGuild()){
     registerMembership(curGuild, getActiveGuildName());
   }
   if (roomName()) registerUserInRoom(userNick(), roomName());
