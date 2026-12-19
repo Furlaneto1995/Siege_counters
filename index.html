@@ -1273,6 +1273,25 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 .agm-kinds{display:flex;gap:8px}
 .agm-kinds .agm-btn{flex:1;padding:9px 10px;font-size:13px}
 .agm-btn.on{background:linear-gradient(#7a531f,#4a3012);border-color:#e0b85a;color:#f6e6bf}
+/* visualizar perfil (só leitura) */
+#profView{position:fixed;inset:0;z-index:420;background:#140d08;overflow:auto}
+#profView .pv-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#241810;border-bottom:1px solid rgba(140,105,50,.5)}
+#profView .pv-body{max-width:1180px;margin:0 auto;padding:10px 12px 30px}
+#profView .battle-btn.history{display:none}
+/* membros de uma guilda: lista compacta */
+#adminGuildsPane .agm-summary{display:none}
+#adminGuildsPane .admin-guild-member-section{padding:8px;margin-bottom:8px;border-radius:9px}
+#adminGuildsPane .agm-head{padding-bottom:6px;margin-bottom:6px}
+#adminGuildsPane .agm-crest{width:30px;height:30px;font-size:16px;border-radius:8px}
+#adminGuildsPane .agm-name{font-size:14px}
+#adminGuildsPane .agm-chip{font-size:10px;padding:1px 6px}
+#adminGuildsPane .agm-btn{padding:4px 8px;font-size:11px}
+#adminGuildsPane .agm-grid{grid-template-columns:1fr;gap:4px}
+#adminGuildsPane .agm-card{padding:4px 8px;gap:8px;border-radius:7px}
+#adminGuildsPane .agm-av{width:24px;height:24px;font-size:11px}
+#adminGuildsPane .agm-who{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 8px}
+#adminGuildsPane .agm-line strong{font-size:12.5px}
+#adminGuildsPane .agm-btns .agm-btn{padding:3px 7px}
 /* membros das guildas */
 .agm-summary{display:flex;gap:10px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
 .agm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;padding:9px 14px;border-radius:10px;background:linear-gradient(#3a2a1b,#241810);border:1px solid rgba(140,105,50,.5)}
@@ -1804,7 +1823,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
               <span style="font-size:22px;">🏰</span>
               <div>
                 <div style="font-size:13.5px; font-weight:800; color:var(--gold);" id="guildConnectedName">Guilda Conectada</div>
-                <div style="font-size:11px; color:#85d685;">✔ Acesso liberado no topo ao lado do seu nome</div>
               </div>
             </div>
             <div style="display:flex; gap:6px;">
@@ -1818,8 +1836,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <div class="guild-section-box adm-area" id="adminMenuSection" style="display:none;">
         <div class="adm-area-head"><b>Área do Administrador</b><span class="user-code-badge">PAINEL ADM</span></div>
         <div class="adm-options">
-          <button class="adm-opt" id="btnMenuOpenGuildMembers" type="button"><span class="adm-ic">🏰</span><span><b>Membros das Guildas</b><small>Participantes, códigos e vínculos com o jogo</small></span><i>›</i></button>
-          <button class="adm-opt" id="btnMenuOpenAdminFull" type="button"><span class="adm-ic">📋</span><span><b>Perfis na Nuvem</b><small>Todos os perfis salvos</small></span><i>›</i></button>
+          <button class="adm-opt" id="btnMenuOpenAdminFull" type="button"><span class="adm-ic">📋</span><span><b>Perfis na Nuvem</b><small>Guildas com membros, e players</small></span><i>›</i></button>
         </div>
       </div>
 
@@ -1979,25 +1996,25 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <div style="display:flex; align-items:center; gap:8px;">
         <div>
           <h3 style="font-size:16px; margin:0;">Painel do Administrador</h3>
-          <span style="font-size:11px; color:#c8a878;">Membros participantes das guildas e perfis na nuvem</span>
+          <span style="font-size:11px; color:#c8a878;">Guildas, membros e players na nuvem</span>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button class="btn btn-ghost btn-sm" id="btnAdminLogout" type="button" title="Bloquear modo administrador neste navegador" style="font-size:10.5px; padding:3px 8px; color:#ff9d9d; border-color:rgba(255,120,120,.35);">🔒 Sair do ADM</button>
+        <button class="btn btn-ghost btn-sm" id="btnAdminLogout" type="button" title="Bloquear modo administrador neste navegador" style="display:none;font-size:10.5px; padding:3px 8px; color:#ff9d9d; border-color:rgba(255,120,120,.35);">🔒 Sair do ADM</button>
         <button class="modal-close" id="adminClose" type="button">✕</button>
       </div>
     </div>
 
     <div class="modal-body" style="gap:11px;">
       <!-- Abas de navegação do Administrador -->
-      <div class="admin-tab-nav" style="display:flex; gap:6px; border-bottom:1px solid rgba(140,105,50,.35); padding-bottom:8px;">
+      <div class="admin-tab-nav" style="display:none; gap:6px; border-bottom:1px solid rgba(140,105,50,.35); padding-bottom:8px;">
         <button type="button" class="btn btn-ghost btn-sm admin-tab-btn active" id="btnAdminTabMembers" style="flex:1; justify-content:center; font-weight:800;">
           🏰 Membros das Guildas <span id="adminTotalMembersBadge" class="user-code-badge" style="font-size:10px; margin-left:4px;">...</span>
         </button>
         <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" id="btnAdminTabProfiles" style="flex:1; justify-content:center;">
           📋 Perfis na Nuvem
         </button>
-        <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" id="btnAdminTabSiege" style="flex:1; justify-content:center;">
+        <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" id="btnAdminTabSiege" style="display:none;">
           ⚔️ Siege
         </button>
       </div>
@@ -2019,14 +2036,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 
       <!-- ABA 1: PERFIS NA NUVEM -->
       <div id="adminTabProfilesContent" style="display:flex; flex-direction:column; gap:11px;">
-        <!-- Importar perfil (Exclusivo Admin) -->
-        <label class="field" style="margin:0;">
-          <span>Importar / Abrir perfil</span>
-          <div class="room-input-group">
-            <input type="text" id="inpAdminRoom" placeholder="Nome do perfil ou código (ex: 7834)" autocomplete="off" spellcheck="false">
-            <button class="btn btn-gold btn-sm" id="btnAdminApplyRoom" type="button" title="Importar e abrir este perfil no app">Abrir</button>
-          </div>
-        </label>
 
         <!-- Copiar counters de outro código para o perfil ativo (Exclusivo Admin) -->
         <label class="field" style="margin:0;">
@@ -2047,29 +2056,23 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
           <button class="agm-btn" id="btnProfKindPlayer" type="button">👤 Players</button>
         </div>
 
-        <div class="admin-profiles-list" id="adminProfilesList">
-          <div style="padding:15px; text-align:center; color:#c8a878;">Carregando perfis da nuvem...</div>
-        </div>
-      </div>
-
-      <!-- ABA 2: MEMBROS DAS GUILDAS -->
-      <div id="adminTabMembersContent" style="display:none; flex-direction:column; gap:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <span style="font-size:13px; font-weight:800; color:var(--gold);">Participantes por Guilda</span>
-            <span style="font-size:11px; color:#c8a878; display:block;">Jogadores que inseriram o código de cada guilda</span>
+        <div id="adminPlayersPane">
+          <div class="admin-profiles-list" id="adminProfilesList">
+            <div style="padding:15px; text-align:center; color:#c8a878;">Carregando perfis da nuvem...</div>
           </div>
-          <button class="btn btn-ghost btn-sm" id="btnAdminRefreshMembers" type="button" title="Recarregar membros da nuvem">↺ Atualizar</button>
         </div>
 
-        <div class="copy-filter-row" style="margin:0;">
-          <input type="text" id="inpAdminMemberSearch" placeholder="🔍 Filtrar membro por nick ou código #..." autocomplete="off" spellcheck="false">
-        </div>
-
-        <div class="admin-profiles-list" id="adminGuildMembersList" style="max-height:380px;">
-          <div style="padding:15px; text-align:center; color:#c8a878;">Carregando membros das guildas...</div>
+        <div id="adminGuildsPane" style="display:none; flex-direction:column; gap:10px;">
+          <button class="agm-btn" id="btnGuildBack" type="button" style="align-self:flex-start;">← Voltar às guildas</button>
+          <div class="copy-filter-row" style="margin:0;">
+            <input type="text" id="inpAdminMemberSearch" placeholder="🔍 Filtrar membro por nick ou código #..." autocomplete="off" spellcheck="false">
+          </div>
+          <div class="admin-profiles-list" id="adminGuildMembersList" style="max-height:none;">
+            <div style="padding:15px; text-align:center; color:#c8a878;">Carregando membros das guildas...</div>
+          </div>
         </div>
       </div>
+
     </div>
   </div>
 </div>
@@ -6179,6 +6182,7 @@ function closeAdminModal(){
 }
 
 function switchAdminTab(tab){
+  if (tab === 'members') tab = 'profiles'; // guildas e membros agora ficam na mesma tela
   currentAdminTab = tab;
   const btnProfiles = $('#btnAdminTabProfiles');
   const btnMembers = $('#btnAdminTabMembers');
@@ -6192,7 +6196,7 @@ function switchAdminTab(tab){
   if (contentMembers) contentMembers.style.display = (tab === 'members' ? 'flex' : 'none');
   $('#btnAdminTabSiege').classList.toggle('active', tab === 'siege');
   $('#adminTabSiegeContent').style.display = (tab === 'siege' ? 'flex' : 'none');
-  $('#adminModal').classList.toggle('sg-full', tab === 'siege' || tab === 'members');
+  $('#adminModal').classList.toggle('sg-full', tab === 'siege' || tab === 'profiles');
 
   if (tab === 'siege'){
     showSiegeIn($('#adminModal .modal-body'));
@@ -6201,6 +6205,7 @@ function switchAdminTab(tab){
     loadAdminGuildMembersList(targetedAdminGuildSlug);
   } else {
     targetedAdminGuildSlug = '';
+    adminMembersSlug = '';
     loadAdminProfilesList();
   }
 }
@@ -6220,7 +6225,7 @@ if (inpMemberSearch){
   inpMemberSearch.addEventListener('input', () => {
     clearTimeout(memberSearchTimer);
     memberSearchTimer = setTimeout(() => {
-      loadAdminGuildMembersList(targetedAdminGuildSlug);
+      loadAdminGuildMembersList(adminMembersSlug || targetedAdminGuildSlug);
     }, 120);
   });
 }
@@ -6251,7 +6256,7 @@ if (btnAdminLogout){
 }
 
 const btnAdminRefresh = $('#btnAdminRefresh');
-if (btnAdminRefresh) btnAdminRefresh.addEventListener('click', loadAdminProfilesList);
+if (btnAdminRefresh) btnAdminRefresh.addEventListener('click', () => { loadAdminProfilesList(); if (adminMembersSlug) loadAdminGuildMembersList(adminMembersSlug); });
 
 const btnAdminApply = $('#btnAdminApplyRoom');
 if (btnAdminApply){
@@ -6296,14 +6301,6 @@ if (inpAdminRoom){
 const btnTopAdmin = $('#btnTopAdmin');
 if (btnTopAdmin){
   btnTopAdmin.addEventListener('click', () => {
-    openAdminModal('members');
-  });
-}
-
-const btnMenuOpenGuildMembers = $('#btnMenuOpenGuildMembers');
-if (btnMenuOpenGuildMembers){
-  btnMenuOpenGuildMembers.addEventListener('click', () => {
-    closeSync();
     openAdminModal('members');
   });
 }
@@ -6626,6 +6623,7 @@ async function updateAdminTotalMembersBadge(){
 
 /* perfis na nuvem: guildas e players em listas separadas */
 let profileKind = 'guild';
+let adminMembersSlug = ''; // guilda cujos membros estão abertos ('' = lista de perfis)
 function applyProfileKind(){
   const cards = [...document.querySelectorAll('#adminProfilesList > [data-kind]')];
   const n = kind => cards.filter(c => c.dataset.kind === kind).length;
@@ -6634,17 +6632,84 @@ function applyProfileKind(){
   $('#btnProfKindGuild').classList.toggle('on', profileKind === 'guild');
   $('#btnProfKindPlayer').classList.toggle('on', profileKind === 'player');
   cards.forEach(c => { c.style.display = c.dataset.kind === profileKind ? '' : 'none'; });
-  $('#adminProfilesList .agm-none')?.remove();
-  if (!n(profileKind)){
-    const e = document.createElement('div');
-    e.className = 'agm-none';
-    e.style.cssText = 'padding:15px;text-align:center;color:#c8a878;';
-    e.textContent = profileKind === 'guild' ? 'Nenhuma guilda na nuvem.' : 'Nenhum player na nuvem.';
-    $('#adminProfilesList').appendChild(e);
-  }
+  const open = Boolean(adminMembersSlug);
+  $('#adminGuildsPane').style.display = open ? 'flex' : 'none';
+  $('#adminPlayersPane').style.display = open ? 'none' : 'block';
+  $('#profKindBar').style.display = open ? 'none' : 'flex';
 }
+function openGuildMembersPane(slug){
+  adminMembersSlug = slug;
+  applyProfileKind();
+  $('#inpAdminMemberSearch').value = '';
+  loadAdminGuildMembersList(slug);
+}
+$('#btnGuildBack').addEventListener('click', () => { adminMembersSlug = ''; applyProfileKind(); loadAdminProfilesList(); });
 $('#btnProfKindGuild').addEventListener('click', () => { profileKind = 'guild'; applyProfileKind(); });
 $('#btnProfKindPlayer').addEventListener('click', () => { profileKind = 'player'; applyProfileKind(); });
+/* visualização de um perfil: só leitura, sem trocar o perfil ativo. Usa os mesmos blocos da tela principal (grade de defesas e tela da defesa) */
+function withBattles(hist, fn){
+  const sb = battles, sr = battlesRoom, sk = battlesReady;
+  battles = hist || {}; battlesRoom = roomPath(); battlesReady = roomPath();
+  try { return fn(); } finally { battles = sb; battlesRoom = sr; battlesReady = sk; }
+}
+async function openProfileViewer(name, path){
+  document.getElementById('profView')?.remove();
+  const ov = document.createElement('div');
+  ov.id = 'profView';
+  ov.innerHTML = `<div class="pv-head">
+      <button class="btn btn-ghost btn-sm" id="pvBack" type="button">← Voltar</button>
+      <div style="min-width:0"><b style="color:var(--gold)">👁 ${esc(name)}</b><div id="pvSub" style="font-size:11px;color:#a89070">Carregando...</div></div>
+    </div>
+    <div class="pv-body" id="pvBody"></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('#pvBack').addEventListener('click', () => ov.remove());
+  const sub = ov.querySelector('#pvSub'), body = ov.querySelector('#pvBody');
+  try {
+    const [data, hist] = await Promise.all([cloudJson(`${dbUrl()}/rooms/${path}.json`), cloudJson(battleUrl(path)).catch(() => ({}))]);
+    const list = (data ? extractEntries(data) : []).filter(e => (e.def || []).length).map(e => ({ ...e, fromGuilds: true })); // fromGuilds: só consulta, sem editar nem apagar
+    const total = e => Object.values((hist || {})[battleKey(e.id)] || {}).filter(x => x.result === 'W' || x.result === 'L').length;
+    const groups = groupByDefense(list).map(g => ({ ...g, n: g.items.reduce((s, e) => s + total(e), 0) }))
+      .sort((x, y) => y.n - x.n || y.items.length - x.items.length);
+    sub.textContent = `${list.length} counter${list.length === 1 ? '' : 's'} · ${groups.length} defesa${groups.length === 1 ? '' : 's'} · só leitura`;
+    if (!groups.length){ body.innerHTML = '<div style="padding:20px;text-align:center;color:#c8a878">Este perfil não tem counters.</div>'; return; }
+
+    const grid = document.createElement('div');
+    grid.className = 'list def-grid';
+    const detail = document.createElement('div');
+    detail.style.display = 'none';
+    body.append(grid, detail);
+    let shown = 0;
+    const more = document.createElement('button');
+    more.type = 'button'; more.className = 'btn btn-ghost list-more';
+    const showGrid = () => { detail.style.display = 'none'; detail.innerHTML = ''; grid.style.display = ''; };
+    const openGroup = g => {
+      detail.innerHTML = '';
+      const screen = withBattles(hist, () => defScreenEl(g));
+      const back = screen.querySelector('.def-back');
+      const nb = back.cloneNode(true); back.replaceWith(nb);
+      nb.addEventListener('click', showGrid);
+      detail.appendChild(screen);
+      grid.style.display = 'none'; detail.style.display = '';
+      ov.scrollTo(0, 0);
+    };
+    const draw = () => {
+      for (const g of groups.slice(shown, shown + 30)){
+        const tile = withBattles(hist, () => defTileEl(g)).cloneNode(true); // cópia sem o clique da tela principal
+        tile.addEventListener('click', () => openGroup(g));
+        grid.insertBefore(tile, more);
+      }
+      shown = Math.min(groups.length, shown + 30);
+      more.textContent = `Ver mais (${groups.length - shown})`;
+      more.style.display = shown < groups.length ? '' : 'none';
+    };
+    more.addEventListener('click', draw);
+    grid.appendChild(more);
+    draw();
+  } catch (err){
+    console.warn('Erro ao visualizar o perfil:', err);
+    sub.textContent = 'Não foi possível carregar este perfil.';
+  }
+}
 async function loadAdminProfilesList(){
   const container = $('#adminProfilesList');
   if (!container) return;
@@ -6729,7 +6794,7 @@ async function loadAdminProfilesList(){
           </div>
         </div>
         <div class="admin-profile-actions">
-          <button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Abrir e editar este perfil">Abrir</button>
+          ${isGuildProf ? '' : '<button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Ver os counters deste perfil (só leitura)">Abrir</button>'}
           ${isGuildProf ? '<button class="btn btn-ghost btn-sm btn-admin-members" type="button" title="Ver membros que participam desta guilda">👥 Membros</button>' : ''}
           <button class="btn btn-ghost btn-sm btn-admin-ren" type="button" title="Renomear este perfil (sem duplicar)">✏️</button>
           <button class="btn btn-ghost btn-sm btn-admin-code" type="button" title="Alterar código de 4 números deste usuário">🔢</button>
@@ -6737,19 +6802,11 @@ async function loadAdminProfilesList(){
         </div>
       `;
 
-      card.querySelector('.btn-admin-open').addEventListener('click', async () => {
-        await switchRoom(p.name, true);
-        closeAdminModal();
-        toast(`✔ Perfil "${p.name}" aberto como ativo para edição!`);
-      });
+      card.querySelector('.btn-admin-open')?.addEventListener('click', () => openProfileViewer(p.name, p.path || roomPath(p.name)));
 
       const btnMem = card.querySelector('.btn-admin-members');
       if (btnMem){
-        btnMem.addEventListener('click', () => {
-          targetedAdminGuildSlug = slug;
-          adminGuildLocked = false;
-          switchAdminTab('members');
-        });
+        btnMem.addEventListener('click', () => openGuildMembersPane(slug));
       }
 
       card.querySelector('.btn-admin-ren').addEventListener('click', async () => {
@@ -6920,7 +6977,6 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
       const gHeader = document.createElement('div');
       gHeader.className = 'agm-head';
-      const collapsed = collapsedGuilds.has(gSlug);
       gHeader.innerHTML = `
         <div class="agm-id">
           <span class="agm-crest">🏰</span>
@@ -6934,21 +6990,9 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         </div>
         <div class="agm-actions">
           <button class="agm-btn gold btn-admin-add-member" type="button" title="Adicionar membro nesta guilda por código de 4 números">＋ Adicionar</button>
-          ${filterGuildSlug && !adminGuildLocked ? '<button class="agm-btn btn-admin-clear-filter" type="button">Ver todas</button>' : ''}
-          <button class="agm-btn btn-admin-open-g" type="button">Abrir</button>
-          <button class="agm-btn btn-admin-toggle-g" type="button" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
+          <button class="agm-btn btn-admin-gcode" type="button" title="Alterar o código de 4 números desta guilda">🔢 Código</button>
           <button class="agm-btn danger btn-admin-del-g" type="button" title="Excluir esta guilda">🗑</button>
         </div>`;
-
-      if (filterGuildSlug){
-        const btnClearF = gHeader.querySelector('.btn-admin-clear-filter');
-        if (btnClearF){
-          btnClearF.addEventListener('click', () => {
-            targetedAdminGuildSlug = '';
-            loadAdminGuildMembersList();
-          });
-        }
-      }
 
       const btnAddMem = gHeader.querySelector('.btn-admin-add-member');
       if (btnAddMem){
@@ -7026,14 +7070,6 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         });
       }
 
-      gHeader.querySelector('.btn-admin-open-g').addEventListener('click', async () => {
-        unlockGuild(gSlug, '', gInfo.name); // conecta a guilda, para o topo mostrar onde se está
-        await switchRoom(gSlug, true);
-        saveProfileState();
-        closeAdminModal();
-        toast(`✔ Perfil da guilda "${gInfo.name}" aberto!`);
-      });
-
       gSection.appendChild(gHeader);
 
       if (!membersList.length){
@@ -7106,20 +7142,26 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         gSection.appendChild(membersListEl);
       }
 
-      // minimizar esconde só a lista de membros desta guilda
-      const body = gSection.lastElementChild;
-      body.hidden = collapsed;
-      gSection.classList.toggle('collapsed', collapsed);
-      if (collapsed) body.style.display = 'none';
-      const bodyDisplay = body === gHeader ? '' : (membersList.length ? 'flex' : 'block');
-      gHeader.querySelector('.btn-admin-toggle-g').addEventListener('click', ev => {
-        const hide = !collapsedGuilds.has(gSlug);
-        if (hide) collapsedGuilds.add(gSlug); else collapsedGuilds.delete(gSlug);
-        body.hidden = hide;
-        gSection.classList.toggle('collapsed', hide);
-        body.style.display = hide ? 'none' : bodyDisplay;
-        ev.currentTarget.textContent = hide ? '▸ Mostrar' : '▾ Minimizar';
-        ev.currentTarget.setAttribute('aria-expanded', String(!hide));
+      gHeader.querySelector('.btn-admin-gcode').addEventListener('click', async () => {
+        if (!isAdminAuthorized()) return toast('✕ Apenas o administrador pode alterar códigos.');
+        const curCode = gInfo.code || '';
+        const newCode = prompt(`Novo código de 4 números para "${gInfo.name}":`, curCode);
+        if (!newCode || newCode.trim() === curCode) return;
+        const cleanCode = newCode.trim();
+        if (!/^\d{4}$/.test(cleanCode)) return toast('O código deve conter exatamente 4 números (ex: 1234)');
+        try {
+          const res = await fetch(`${dbUrl()}/rooms/_codes/${cleanCode}.json`);
+          if (res.ok){
+            const data = await res.json();
+            if (data && data.name && data.name.toLowerCase() !== gSlug && data.name.toLowerCase() !== String(gInfo.name).toLowerCase()){
+              toast(`✕ O código #${cleanCode} já está em uso por "${data.name}"!`);
+              return;
+            }
+          }
+        } catch {}
+        await setRoomCode(gSlug, cleanCode);
+        toast(`✔ Código de "${gInfo.name}" alterado para #${cleanCode}!`);
+        loadAdminGuildMembersList(filterGuildSlug);
       });
 
       gHeader.querySelector('.btn-copy-gcode').addEventListener('click', () => {
