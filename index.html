@@ -7616,7 +7616,7 @@ async function loadSiegeAdmin(silent = false){
     const [room, saved, matches, seasons, roster, ranks, standing] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'),
       readCloud(`_guild_roster/${slug}`).catch(() => null), readCloud('_siege_ranking').catch(() => null), readCloud('_siege_standing_log').catch(() => null)]);
     siegeView.standing = standing || {};
-    siegeView.rankings = { ...SIEGE_RANKING_OLD, ...(ranks || {}) };
+    siegeView.rankings = mergeSiegeRankings(SIEGE_RANKING_OLD, ranks || {});
     const pending = await pendingAttacks(queued, room);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
     const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, roster, siegeView.rankings, siegeView.standing]);
@@ -7714,6 +7714,19 @@ function siegeFightHTML(f, showPlayer){
 function siegeDefenseRows(defenses){
   return siegeTeams(defenses).map(l => `<div class="sg-def">${siegeTeamHTML(l[0].def)}<span class="sg-note">${l.length} luta${l.length > 1 ? 's' : ''}</span>
     <span class="sg-score"><b class="w">${sgWins(l)} V</b> <b class="l">${l.length - sgWins(l)} D</b></span></div>`).join('');
+}
+
+/* o que o plugin grava não substitui o que já se sabe: a data vem do mapa da siege, e o registro de lutas
+   (que não tem data) completa só o que faltar */
+function mergeSiegeRankings(old, fresh){
+  const out = { ...old };
+  for (const [id, m] of Object.entries(fresh)){
+    const before = old[id];
+    if (!before){ out[id] = m; continue; }
+    out[id] = { ...before, ...m, start: m.start || before.start, finish: m.finish || before.finish,
+      guilds: (m.guilds || before.guilds).map(g => { const was = (before.guilds || []).find(x => x.id === g.id || x.name === g.name); return { ...was, ...g, rk: g.rk || was?.rk }; }) };
+  }
+  return out;
 }
 
 /* variação de pontos da temporada: 1º +15, 2º +6 e 3º −2 (conferido com 8 partidas e as pontuações antes e depois) */
