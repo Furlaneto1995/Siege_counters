@@ -1592,10 +1592,11 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 }
 /* celular: o título fica sempre na mesma linha da logo; os botões de perfil descem só se não couberem */
 @media (max-width:560px){
-  .topbar .brand{flex-wrap:wrap;row-gap:5px;column-gap:8px;align-items:center}
+  .topbar .brand{flex-wrap:wrap;row-gap:5px;column-gap:8px;align-items:center;justify-content:center}
   .topbar .brand-title-row{display:contents}
   .topbar .brand h1{white-space:nowrap;flex:none}
-  .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0}
+  .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0;max-width:calc(100% - 84px);margin-right:auto}
+  .topbar .topbar-actions .btn-siege-top{top:47px}
   /* grade de defesas: "N counters", escudo/cadeado, W, L e % numa linha só */
   .def-tile{padding:6px 5px;gap:5px}
   .def-info{flex-wrap:nowrap;gap:3px;font-size:10px;letter-spacing:-.1px}
