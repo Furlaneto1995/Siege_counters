@@ -483,7 +483,7 @@ html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-
 #siegeModal .modal-body > *,#adminModal.sg-full .modal-body > *{flex-shrink:0}
 #siegeModal .modal-body > div,#adminModal.sg-full .modal-body > div{width:min(980px,100%);margin-inline:auto}
 /* tela sobreposta das Informações da partida */
-.rk-overlay{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c1e14,#150e09);overflow:auto}
+.rk-overlay{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:100%;box-sizing:border-box;z-index:300;overscroll-behavior:contain;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c1e14,#150e09);overflow:auto}
 .rk-overlay-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(180deg,#4a3423,#2a1c12);border-bottom:1px solid var(--line2)}
 .rk-overlay-head h3{font-size:15px;color:var(--gold);margin:0}
 .rk-overlay-body{width:min(760px,100%);margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -1272,7 +1272,7 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .bi-who{display:flex;flex-direction:column;min-width:0}.bi-who span{font-size:12px;font-weight:700}.bi-who b{font-size:15px;overflow-wrap:anywhere}
 .bi-left{display:flex;align-items:center;gap:6px;font-size:15px}
 .bi-res{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-weight:700}.bi-res b{font-size:14px;color:#2a1608}
-@media(max-width:560px){.bi-row{grid-template-columns:40px minmax(0,1fr) auto;}.bi-left{display:none}.bi-res{grid-column:2/4}}
+@media(max-width:560px){.rk-overlay-body{padding:8px}.bi-tabs{gap:5px}.bi-tab{padding:4px 6px;gap:5px;font-size:12.5px}.bi-flag{width:22px;height:32px}.bi-bar{gap:6px}.bi-bar select{flex:1}.bi-top{gap:8px 12px;font-size:12px}.bi-panel{padding:6px}.bi-item .sg-player{gap:4px 4px}.bi-item .sg-stat{font-size:11px}.bi-item .sg-row{padding:5px}.bi-row{grid-template-columns:40px minmax(0,1fr) auto;}.bi-left{display:none}.bi-res{grid-column:2/4}}
 .rk-gcard{gap:11px;padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.3));border:1px solid rgba(140,105,50,.4)}
 .rk-gcard.me{border-color:#e0b85a;box-shadow:0 0 0 1px rgba(224,184,90,.35)}
 .rk-ghead{display:flex;align-items:center;gap:12px}
@@ -7903,9 +7903,10 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   }
   const rows = cards ? cards : sm && (sm.pl || []).length ? [...sm.pl].sort(sorts[filter] || sorts.all).map(p => `<div class="bi-item"><div class="bi-row${openName === p[0] ? ' open' : ''}" role="button" tabindex="0" data-pl="${esc(p[0])}"><div class="bi-av">${esc(String(p[0]).slice(0, 1).toUpperCase())}</div><div class="bi-who"><span>Lv.${p[1]}</span><b>${esc(p[0])}</b></div><div class="bi-left"><span>🐾</span><b>x${Math.max(0, 30 - p[2])}</b></div><div class="bi-res"><span>⚔ Ataque <b>${p[3]}W ${p[4]}L</b></span><span>🛡 Defesa <b>${p[5]}W ${p[6]}L</b></span></div></div>${openName === p[0] ? detail(p[0]) : ''}</div>`).join('') : '<div class="sg-empty">Abra a Info de Batalha desta partida no jogo (com o plugin do SWEX ligado) para ver os detalhes.</div>';
   const top = sm ? `<span>${BI_ICON.atk} ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>${BI_ICON.def} ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>${BI_ICON.mon} ${sm.uu} / ${sm.max} <small>${pct(sm.uu, sm.max)}</small></span>` : '';
-  closeRkInfo();
-  const box = document.createElement('div');
-  box.className = 'rk-overlay'; box.id = 'rkOverlay';
+  let box = document.getElementById('rkOverlay');
+  const keepTop = box && box.dataset.m === id && box.dataset.g === String(gi) ? box.scrollTop : 0;
+  if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
+  box.dataset.m = id; box.dataset.g = String(gi);
   box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}${stars ? ' · G' + stars : ''}</h3></div>
     <div class="rk-overlay-body">
       <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
@@ -7913,7 +7914,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
         <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'All'], ['atk', 'Attack'], ['def', 'Defense'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
         <div class="bi-list">${rows}</div>
       </div></div>`;
-  document.body.appendChild(box);
+  box.scrollTop = keepTop;
   box.querySelector('.rk-back').addEventListener('click', closeRkInfo);
   box.querySelectorAll('.bi-tab').forEach(b => b.addEventListener('click', () => openRkInfo(id, +b.dataset.gi, filter)));
   box.querySelector('#biFilter').addEventListener('change', ev => openRkInfo(id, gi, ev.target.value));
