@@ -1500,6 +1500,12 @@ html.compact .q-add,html.compact .empty small{display:none}
 .def-info .score{font-size:11px;padding:0 6px}
 .def-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}
 .def-sticky{display:flex;flex-direction:column;gap:8px}
+/* no PC também: Voltar + defesa + ATAQUE ficam fixos embaixo do cabeçalho (mesmo fundo da página, opaco) */
+@media (min-width:561px){
+  .def-sticky{position:sticky;top:calc(var(--hdr-h,0px) - 3px);z-index:6;padding:7px 0 6px;
+    background:radial-gradient(1100px 620px at 50% -12%, #3a2718 0%, transparent 62%) fixed,linear-gradient(180deg,#120c08 0%,#0a0806 100%) fixed,#0a0806}
+  #profView .def-sticky{top:var(--pv-h,52px);background:#140d08}
+}
 .def-back{align-self:flex-start}
 .def-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:11px;margin-bottom:4px;border:1px solid var(--gold);border-radius:11px;background:#231710}
 .def-hero .card-team{flex-wrap:nowrap;justify-content:center;gap:8px;width:100%}
@@ -1668,7 +1674,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   .def-info .score{font-size:10px;padding:0 4px;white-space:nowrap}
   /* escudo/cadeado saem da linha de números (com W/L de 3 dígitos ficava apertado) e vão para o canto da defesa */
   .def-tile{position:relative}
-  .def-info .kind-ic{position:absolute;top:4px;right:5px;z-index:2;font-size:11px;line-height:1;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.6)}
+  .def-info .kind-ic{position:absolute;top:4px;right:5px;z-index:2;font-size:11px;line-height:1;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.88);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.9)}
   .def-info .kind-ic:nth-of-type(2){right:25px}
 }
 </style>
