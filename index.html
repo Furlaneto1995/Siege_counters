@@ -5717,8 +5717,10 @@ async function openGuildPicker(btn){
     .map(g => `<button type="button" data-s="${esc(g.slug)}" data-n="${esc(g.name)}"${cur === String(g.slug).toLowerCase() ? ' class="on"' : ''}>🏰 ${esc(g.name)}</button>`).join('');
   document.body.appendChild(menu);
   const r = btn.getBoundingClientRect();
-  menu.style.top = (window.scrollY + r.bottom + 4) + 'px';
-  menu.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+  // o cabeçalho é fixo: a lista também fica fixa na tela (não rola junto com a página)
+  menu.style.position = 'fixed';
+  menu.style.top = (r.bottom + 4) + 'px';
+  menu.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
   menu.addEventListener('click', async ev => {
     const b = ev.target.closest('button');
     if (!b) return;
@@ -9188,7 +9190,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Ver o desempenho da siege','View siege performance'],
     ['← Voltar às guildas','← Back to guilds'],
     ['Taxa de vitórias','Win rate'],
-  ['Este counter tem observação (toque no ataque para ler)','This counter has a note (tap the attack to read it)'],['Tem observação','Has a note'],
+  ['Este counter tem observação (toque no ataque para ler)','This counter has a note (tap the attack to read it)'],['Tem observação','Has a note'],['Tipo','Type'],
     ['🏰 Guildas','🏰 Guilds'],
     ['Tipo: {x}. Clique para mudar','Type: {x}. Click to change'],
     ['Mostrar só as vitórias','Show wins only'],
