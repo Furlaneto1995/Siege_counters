@@ -1703,7 +1703,51 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   .def-info .kind-ic:nth-of-type(2){right:25px}
 }
 </style>
-</head>
+<style id="sideNavCss">
+/* ===== PC: menu lateral (como em painéis profissionais). No celular e em telas estreitas nada muda. ===== */
+#sideNav,.top-crumb{display:none}
+@media (min-width:1000px){
+  body{padding-left:244px}
+  #sideNav{
+    display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:244px;z-index:45;
+    background:linear-gradient(180deg,#1b120c 0%,#100a06 100%);
+    border-right:1px solid var(--line2);box-shadow:8px 0 26px rgba(0,0,0,.55);
+    padding:14px 12px 12px;box-sizing:border-box;overflow-y:auto;
+  }
+  #sideNav .sn-brand{display:flex;align-items:center;gap:11px;padding:4px 6px 16px;margin-bottom:6px;border-bottom:1px solid rgba(120,88,50,.35)}
+  #sideNav .sn-logo{width:44px;height:34px;flex:none;background:var(--emblem) center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.85))}
+  #sideNav .sn-title{font-size:17px;font-weight:900;letter-spacing:.4px;line-height:1.1;
+    background:linear-gradient(180deg,#ffeaa7,#e0a534);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #sideNav .sn-sub{font-size:10.5px;font-weight:700;letter-spacing:1.2px;color:#8a7148;text-transform:uppercase;margin-top:3px}
+  #sideNav .sn-sec{font-size:10.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:#7d6643;padding:16px 10px 6px}
+  #sideNav .sn-item{
+    position:relative;display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 12px;margin:1px 0;
+    border-radius:8px;border:0;background:none;color:#c9b58f;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;
+    transition:background .12s,color .12s;
+  }
+  #sideNav .sn-item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+  #sideNav .sn-item .sn-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sideNav .sn-item .sn-count{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.07);color:#b99b6c}
+  #sideNav .sn-item:hover{background:rgba(255,255,255,.06);color:#f3e2b8}
+  #sideNav .sn-item.on{background:linear-gradient(90deg,rgba(242,201,105,.17),rgba(242,201,105,.06));color:#ffe6a3}
+  #sideNav .sn-item.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--gold,#f2c969)}
+  #sideNav .sn-item.on .sn-count{background:rgba(242,201,105,.2);color:#ffe6a3}
+  #sideNav .sn-item[hidden]{display:none}
+  #sideNav .sn-grow{flex:1}
+  #sideNav .sn-user{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px;border-radius:10px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(120,88,50,.3)}
+  #sideNav .sn-avatar{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:linear-gradient(160deg,#6b4a24,#3e2a17);border:1px solid var(--gold2,#c99a3a);color:#ffe6a3;font-weight:900;font-size:14px}
+  #sideNav .sn-uname{font-size:13px;font-weight:800;color:#f3e2b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sideNav .sn-urole{font-size:10.5px;font-weight:700;color:#8a7148;letter-spacing:.6px;text-transform:uppercase}
+  /* o cabeçalho vira só a barra da página: título à esquerda, ações à direita */
+  .topbar .brand,.topbar #btnTopSiege,.topbar #btnInstall{display:none !important}
+  .topbar{padding:12px 22px 8px}
+  .topbar .top-crumb{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:900;color:#f3e2b8;letter-spacing:.3px}
+  .topbar .top-crumb .tc-sep{color:#7d6643;font-weight:700}
+  .topbar .top-crumb .tc-sub{color:#b99b6c;font-weight:800;font-size:15px}
+}
+</style></head>
 <body>
 
 <header class="app-header-fixed">
@@ -2686,8 +2730,13 @@ try {
    somando neles), mas só aparecem na aba Secretos e só para quem está conectado na guilda.
    É uma separação de tela: não protege o banco de dados. */
 const SECRET_GUILDS = ['fraudylon'];
+/* jogadores só com consulta: veem os counters de qualquer guilda pela lista de guildas, sem nenhum poder de administrador
+   (nick do app; Puniisher no jogo = Vinicius S). Os safe e secretos só da guilda dele (VIEWER_HOME). */
+const VIEWER_NICKS = ['vinicius s'];
+const VIEWER_HOME = 'fraudylon';
+const isViewer = () => VIEWER_NICKS.includes((userNick() || '').toLowerCase().trim());
 let secretView = false;
-const canSeeSecrets = () => SECRET_GUILDS.includes(roomPath()) && getActiveGuildSlug() === roomPath();
+const canSeeSecrets = () => SECRET_GUILDS.includes(roomPath()) && getActiveGuildSlug() === roomPath() && (!isViewer() || roomPath() === VIEWER_HOME);
 /* Safe e secret aparecem na aba Counters junto com os outros (e sozinhos na aba Safe / Secretos), para quem está conectado na guilda.
    secret:true esconde de quem não é da guilda; safe:true (junto com secret:true) só muda o símbolo: 🔒 secret, 🛡️ safe.
    No perfil furland entram também os counters pessoais dele, junto com os das guildas. */
@@ -2752,10 +2801,6 @@ function kindIconsHTML(items){
 /* No perfil pessoal deste usuário aparecem os counters de todas as guildas, só para consulta.
    Os secretos entram com as partidas somadas e a guilda marcada com 🔒. Os counters pessoais continuam salvos, apenas não aparecem. */
 const ALL_GUILDS_USER = 'furland';
-/* jogadores só com consulta: veem os counters de qualquer guilda pela lista de guildas, sem nenhum poder de administrador
-   (nick do app; Puniisher no jogo = Vinicius S) */
-const VIEWER_NICKS = ['vinicius s'];
-const isViewer = () => VIEWER_NICKS.includes((userNick() || '').toLowerCase().trim());
 const canPickAnyGuild = () => roomPath(userNick()) === ALL_GUILDS_USER || isViewer();
 const isAllGuildsView = () => (roomPath() === ALL_GUILDS_USER && roomPath(userNick()) === ALL_GUILDS_USER)
   || (isViewer() && metaView && roomPath() === roomPath(userNick())); // quem só consulta: o Meta soma todas as guildas
@@ -2770,6 +2815,7 @@ function mergeGuildRooms(rooms){
   const merged = new Map(), history = {};
   for (const room of rooms){
     for (const e of room.list){
+      if (e.secret && isViewer() && String(room.slug || '').toLowerCase() !== VIEWER_HOME) continue; // quem só consulta não vê safe/secretos de outras guildas
       if (!e.def.length) continue; // os secretos entram também: as partidas somam e a guilda leva 🔒
       const id = `todas_${team(e.def)}_${team(e.atk)}`;
       if (!merged.has(id)) merged.set(id, { id, def: e.def, atk: e.atk, note: '', guilds: [], secretGuilds: [], safeGuilds: [], fromGuilds: true });
@@ -2794,7 +2840,7 @@ async function loadAllGuilds(){
     try {
       const guilds = await fetchGuilds();
       if (!guilds) throw new Error('sem lista de guildas');
-      const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, ...await fetchRoomFresh(g.slug) })));
+      const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, slug: g.slug, ...await fetchRoomFresh(g.slug) })));
       const { list, history } = mergeGuildRooms(rooms);
       allGuildEntries = list;
       allGuildBattles = history;
@@ -5724,7 +5770,8 @@ async function openGuildPicker(btn){
   menu.innerHTML = Object.values(guilds).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'))
     .map(g => `<button type="button" data-s="${esc(g.slug)}" data-n="${esc(g.name)}"${cur === String(g.slug).toLowerCase() ? ' class="on"' : ''}>🏰 ${esc(g.name)}</button>`).join('');
   document.body.appendChild(menu);
-  const r = btn.getBoundingClientRect();
+  const anchor = btn.getClientRects().length ? btn : ($('#navGuild') || btn); // no PC o botão original fica escondido: ancora no menu lateral
+  const r = anchor.getBoundingClientRect();
   // o cabeçalho é fixo: a lista também fica fixa na tela (não rola junto com a página)
   menu.style.position = 'fixed';
   menu.style.top = (r.bottom + 4) + 'px';
@@ -6836,7 +6883,7 @@ async function openProfileViewer(name, path){
   try {
     await loadGameLinks();
     const guilds = (await fetchGuilds()) || {};
-    const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, ...await fetchRoomFresh(g.slug) })));
+    const rooms = await Promise.all(Object.values(guilds).map(async g => ({ name: g.name, slug: g.slug, ...await fetchRoomFresh(g.slug) })));
     const me = norm(name);
     const mine = b => norm(b.nick || '') === me || norm(appNickOf(b.nick || '')) === me;
     // só os ataques dele: cada sala fica com as partidas que ele fez, e os counters sem partida dele saem
@@ -9206,6 +9253,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['← Voltar às guildas','← Back to guilds'],
     ['Taxa de vitórias','Win rate'],
   ['Este counter tem observação (toque no ataque para ler)','This counter has a note (tap the attack to read it)'],['Tem observação','Has a note'],['Tipo','Type'],
+  ['Menu principal','Main menu'],['Perfis','Profiles'],['Pessoal','Personal'],['Desempenho da siege','Siege performance'],['Instalar aplicativo','Install app'],['Menu e sincronização','Menu and sync'],['Administrador','Administrator'],['Consulta','View only'],['Membro','Member'],['Sem nick','No nick'],
     ['🏰 Guildas','🏰 Guilds'],
     ['Tipo: {x}. Clique para mudar','Type: {x}. Click to change'],
     ['Mostrar só as vitórias','Show wins only'],
@@ -9398,5 +9446,91 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
   window.siegeTranslate = translate;
 })();
 </script>
-</body>
+<script id="sideNavJs">
+/* menu lateral do PC: cada item só repassa o toque ao botão original (que continua no cabeçalho, escondido) e espelha o estado dele */
+(function(){
+  const $i = id => document.getElementById(id);
+  const IC = {
+    user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+    guild:'<svg viewBox="0 0 24 24"><path d="M3 21V9l3 2V6l3 2V4l3 2 3-2v4l3-2v5l3-2v12z"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/></svg>',
+    meta:'<svg viewBox="0 0 24 24"><path d="M12 3c1 4-4 5-4 10a4 4 0 0 0 8 0c0-2-1-3-1-5 2 1 4 3.500 4 6.500A7 7 0 0 1 5 14C5 9 10 8 12 3z"/></svg>',
+    swords:'<svg viewBox="0 0 24 24"><path d="M14.500 17.500 3 6V3h3l11.500 11.500"/><path d="M13 19l6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.500 6.500 18 3h3v3l-3.500 3.500"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>',
+    lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    chart:'<svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>',
+    menu:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+    globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/></svg>',
+    down:'<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>'
+  };
+  const item = (id, ic, label, extra) => `<button class="sn-item" id="${id}" type="button">${IC[ic]}<span class="sn-label">${label}</span>${extra || ''}</button>`;
+  const nav = document.createElement('aside');
+  nav.id = 'sideNav';
+  nav.setAttribute('aria-label', 'Menu principal');
+  nav.innerHTML = `
+    <div class="sn-brand"><div class="sn-logo"></div><div><div class="sn-title">Siege Counters</div><div class="sn-sub">Summoners War</div></div></div>
+    <div class="sn-sec">Perfis</div>
+    ${item('navPersonal', 'user', 'Pessoal')}
+    ${item('navGuild', 'guild', 'Guilda')}
+    ${item('navMeta', 'meta', 'Meta')}
+    <div class="sn-sec" id="navSecCounters">Counters</div>
+    ${item('navCounters', 'swords', 'Counters', '<span class="sn-count" id="navCountersN"></span>')}
+    ${item('navSecret', 'lock', 'Safe / Secretos', '<span class="sn-count" id="navSecretN"></span>')}
+    <div class="sn-sec" id="navSecSiege">Siege</div>
+    ${item('navSiege', 'chart', 'Desempenho da siege')}
+    <div class="sn-grow"></div>
+    ${item('navInstall', 'down', 'Instalar aplicativo')}
+    ${item('navLang', 'globe', 'Idioma')}
+    ${item('navSync', 'menu', 'Menu e sincronização')}
+    <div class="sn-user"><div class="sn-avatar" id="navAvatar">?</div><div style="min-width:0"><div class="sn-uname" id="navUser">—</div><div class="sn-urole" id="navRole"></div></div></div>`;
+  document.body.prepend(nav);
+
+  const topbar = document.querySelector('.topbar');
+  const crumb = document.createElement('div');
+  crumb.className = 'top-crumb';
+  crumb.id = 'topCrumb';
+  if (topbar) topbar.prepend(crumb);
+
+  const map = { navPersonal: 'btnSwitchPersonal', navGuild: 'btnSwitchCD8', navMeta: 'btnMeta', navCounters: 'tabNormal', navSecret: 'tabSecret', navSiege: 'btnTopSiege', navInstall: 'btnInstall', navLang: 'btnLang', navSync: 'brandBtn' };
+  for (const [nid, rid] of Object.entries(map)) $i(nid).addEventListener('click', () => { const r = $i(rid); if (r) r.click(); });
+
+  const shown = e => e && !e.hidden && e.style.display !== 'none' && getComputedStyle(e).display !== 'none';
+  const txt = (id, fb) => (($i(id) || {}).textContent || fb || '').replace(/\s+/g, ' ').trim();
+  function sync(){
+    const tabsOn = shown($i('secretTabs'));
+    const set = (nid, on) => { $i(nid).hidden = !on; };
+    const mark = (nid, rid) => { const r = $i(rid); $i(nid).classList.toggle('on', Boolean(r && r.classList.contains('active'))); };
+    $i('navPersonal').querySelector('.sn-label').textContent = txt('labelSwitchPersonal', 'Pessoal');
+    $i('navGuild').querySelector('.sn-label').textContent = txt('labelSwitchCD8', 'Guilda');
+    set('navGuild', shown($i('btnSwitchCD8')));
+    set('navMeta', shown($i('btnMeta')));
+    set('navCounters', tabsOn); set('navSecret', tabsOn);
+    $i('navSecCounters').hidden = !tabsOn;
+    $i('navCountersN').textContent = txt('tabNormalCount');
+    $i('navSecretN').textContent = txt('tabSecretCount');
+    const siege = shown($i('btnTopSiege'));
+    set('navSiege', siege); $i('navSecSiege').hidden = !siege;
+    set('navInstall', shown($i('btnInstall')));
+    ['navPersonal:btnSwitchPersonal', 'navGuild:btnSwitchCD8', 'navMeta:btnMeta', 'navCounters:tabNormal', 'navSecret:tabSecret'].forEach(p => mark(...p.split(':')));
+    if ($i('navMeta').classList.contains('on')) { $i('navCounters').classList.remove('on'); $i('navSecret').classList.remove('on'); } // no Meta não há aba selecionada
+    $i('navLang').querySelector('.sn-label').textContent = (($i('btnLang') || {}).textContent || 'Idioma').replace(/\s+/g, ' ').trim() || 'Idioma';
+    let nick = '', role = 'Membro';
+    try { nick = userNick() || ''; role = isAdminAuthorized() ? 'Administrador' : isViewer() ? 'Consulta' : 'Membro'; } catch (e) {}
+    $i('navUser').textContent = nick || 'Sem nick';
+    $i('navAvatar').textContent = (nick || '?').trim().charAt(0).toUpperCase();
+    $i('navRole').textContent = role;
+    // título da página: perfil ativo › aba
+    const prof = ['navMeta', 'navGuild', 'navPersonal'].find(n => $i(n).classList.contains('on') && !$i(n).hidden);
+    const tab = tabsOn && prof !== 'navMeta' ? ['navSecret', 'navCounters'].find(n => $i(n).classList.contains('on')) : null;
+    const parts = [prof ? $i(prof).querySelector('.sn-label').textContent.replace(/\s*▾\s*$/, '') : 'Counters'];
+    const html = `<span>${parts[0].replace(/[<>&]/g, '')}</span>` + (tab ? `<span class="tc-sep">›</span><span class="tc-sub">${$i(tab).querySelector('.sn-label').textContent.replace(/[<>&]/g, '')}</span>` : '');
+    if (crumb.dataset.h !== html) { crumb.dataset.h = html; crumb.innerHTML = html; }
+  }
+  let queued = false;
+  const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; sync(); }); };
+  const hdr = document.querySelector('.app-header-fixed');
+  if (hdr) new MutationObserver(later).observe(hdr, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'hidden', 'style'] });
+  const lm = $i('btnLang'); if (lm) new MutationObserver(later).observe(lm, { childList: true, characterData: true, subtree: true });
+  setInterval(later, 2500); // nick e perfil podem mudar fora do cabeçalho
+  sync();
+})();
+</script></body>
 </html>
