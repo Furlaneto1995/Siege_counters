@@ -1302,7 +1302,6 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 #profView{position:fixed;inset:0;z-index:420;background:#140d08;overflow:auto}
 #profView .pv-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#241810;border-bottom:1px solid rgba(140,105,50,.5)}
 #profView .pv-body{max-width:1180px;margin:0 auto;padding:10px 12px 30px}
-#profView .battle-btn.history{display:none}
 /* membros de uma guilda: lista compacta */
 #adminGuildsPane .agm-summary{display:none}
 #adminGuildsPane .admin-guild-member-section{padding:8px;margin-bottom:8px;border-radius:9px}
@@ -6853,7 +6852,7 @@ async function loadAdminProfilesList(){
           </div>
         </div>
         <div class="admin-profile-actions">
-          ${isGuildProf ? '' : '<button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Ver os counters que este jogador usou nas sieges">Ver</button>'}
+          ${isGuildProf ? '' : '<button class="btn btn-gold btn-sm btn-admin-open" type="button" title="Ver os counters que este jogador usou nas sieges">⚔️ Ver counters</button>'}
           ${isGuildProf ? '<button class="btn btn-ghost btn-sm btn-admin-members" type="button" title="Ver membros que participam desta guilda">👥 Membros</button>' : ''}
           ${isGuildProf ? '' : '<button class="btn btn-ghost btn-sm btn-admin-ren" type="button" title="Renomear este perfil (sem duplicar)">✏️</button>'}
           <button class="btn btn-ghost btn-sm btn-admin-code" type="button" title="Alterar código de 4 números deste usuário">🔢</button>
@@ -7157,12 +7156,13 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
               <div class="agm-line"><strong class="sg-nick">${esc(shownName)}</strong>${m.isLeader ? '<span class="agm-lead">LÍDER</span>' : ''}</div>
               <div class="agm-line">${mCodeBadge}<span class="agm-st${m.gameOnly ? ' off' : ''}">${m.gameOnly ? 'Ainda não conectado ao app' : joinedDate}</span></div>
             </div>
-            <div class="agm-btns" style="display:${m.gameOnly ? 'none' : 'flex'};">
-              <button class="agm-btn btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War">🎮</button>
-              <button class="agm-btn danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda">✕</button>
+            <div class="agm-btns" style="display:flex;">
+              <button class="btn btn-gold btn-sm btn-admin-view" type="button" title="Ver os counters que este jogador usou nas sieges">⚔️ Ver counters</button>
+              ${m.gameOnly ? '' : '<button class="agm-btn btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War">🎮</button><button class="agm-btn danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda">✕</button>'}
             </div>`;
+          mCard.querySelector('.btn-admin-view').addEventListener('click', () => openProfileViewer(shownName, roomPath(m.nick)));
 
-          mCard.querySelector('.btn-admin-link-nick').addEventListener('click', async () => {
+          mCard.querySelector('.btn-admin-link-nick')?.addEventListener('click', async () => {
             if (await adminLinkGameNick(m, gInfo)){
               loadAdminGuildMembersList(filterGuildSlug);
               updateAdminTotalMembersBadge();
@@ -7181,7 +7181,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
             });
           }
 
-          mCard.querySelector('.btn-admin-kick-user').addEventListener('click', async () => {
+          mCard.querySelector('.btn-admin-kick-user')?.addEventListener('click', async () => {
             if (!isAdminAuthorized()){
               toast('✕ Apenas o administrador pode remover membros.');
               return;
@@ -9119,7 +9119,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Informações','Info'],
     ['Ainda não há placar das partidas desta seleção.','No match scores for this selection yet.'],
     ['Sem placar da partida','No match score'],
-    ['Ver','View'],
+    ['Ver counters','View counters'],
+    ['⚔️ Ver counters','⚔️ View counters'],
     ['Ver os counters que este jogador usou nas sieges','See the counters this player used in the sieges'],
     ['{n} ataque{s} nas sieges · {n} counter{s} · {n} defesa{s}','{0} attack{1} in sieges · {2} counter{3} · {4} defense{5}'],
     ['Nenhum ataque deste jogador foi registrado nas sieges.','No attacks by this player were recorded in the sieges.'],
