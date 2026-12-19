@@ -1533,6 +1533,17 @@ html .def-detail .card.atk-only > .card-note{grid-column:1/-1;grid-row:auto}
 html .def-detail .card.atk-only:not(.open) .card-author,
 html .def-detail .card.atk-only:not(.open) .ticks-badges-v,
 html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
+/* celular: cada ataque em 2 linhas fixas. 1ª: monstros + W/L/%. 2ª: escudo/cadeado e botões à esquerda, Histórico à direita */
+@media (max-width:540px){
+  html .def-detail .card.atk-only > .card-meta,
+  html .def-detail .card.atk-only .card-tags,
+  html .def-detail .card.atk-only .card-score{display:contents}
+  html .def-detail .card.atk-only .score-duo{grid-column:2;grid-row:1;justify-self:end;align-self:center}
+  html .def-detail .card.atk-only .card-btns{grid-column:1/-1;grid-row:2;justify-self:start;align-self:center}
+  html .def-detail .card.atk-only .battle-btn.history{grid-column:1/-1;grid-row:2;justify-self:end;align-self:center}
+  html .def-detail .card.atk-only .card-author{grid-column:1/-1;grid-row:3}
+  html .def-detail .card.atk-only > .card-note{grid-row:4}
+}
 @media (max-width:359px){
   html .def-detail .card.atk-only .mini-wrap{width:38px;max-width:38px}
   html .def-detail .card.atk-only .mini{width:38px;height:38px}
@@ -1604,6 +1615,10 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   .def-score{gap:2px;flex:none}
   .def-info .score-duo{gap:2px;flex-wrap:nowrap}
   .def-info .score{font-size:10px;padding:0 4px;white-space:nowrap}
+  /* escudo/cadeado saem da linha de números (com W/L de 3 dígitos ficava apertado) e vão para o canto da defesa */
+  .def-tile{position:relative}
+  .def-info .kind-ic{position:absolute;top:4px;right:5px;z-index:2;font-size:11px;line-height:1;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.6)}
+  .def-info .kind-ic:nth-of-type(2){right:25px}
 }
 </style>
 </head>
