@@ -481,6 +481,7 @@ html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-
 #siegeModal .modal,#adminModal.sg-full .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
 #siegeModal .modal-body,#adminModal.sg-full .modal-body{flex:1;min-height:0;overflow:auto}
 #siegeModal .modal-body > *,#adminModal.sg-full .modal-body > *{flex-shrink:0}
+#adminModal.sg-full .admin-profiles-list{max-height:none!important;overflow:visible}
 #siegeModal .modal-body > div,#adminModal.sg-full .modal-body > div{width:min(980px,100%);margin-inline:auto}
 /* tela sobreposta das Informações da partida */
 .rk-overlay{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:100%;box-sizing:border-box;z-index:300;overscroll-behavior:contain;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c1e14,#150e09);overflow:auto}
@@ -1247,6 +1248,51 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .rk-detail{gap:8px}
 .rk-gd{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.28)}
 .rk-gt{font-weight:800;color:#f1dcae}
+/* área do administrador (menu) */
+.adm-area{border-color:rgba(218,165,32,.45)!important;background:linear-gradient(135deg,rgba(32,18,8,.92),rgba(18,10,4,.96));padding:12px}
+.adm-area-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--gold);font-size:13px}
+.adm-options{display:flex;flex-direction:column;gap:7px}
+.adm-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(140,105,50,.5);background:linear-gradient(#3a2a1b,#241810);color:#f1dcae;cursor:pointer}
+.adm-opt:hover{border-color:#e0b85a;background:linear-gradient(#4a3523,#2e1f13)}
+.adm-opt span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.adm-opt b{font-size:13.5px}.adm-opt small{font-size:11px;color:#a89070}
+.adm-ic{font-size:20px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:rgba(0,0,0,.35)}
+.adm-opt i{font-style:normal;color:#a89070;font-size:18px}
+/* lista de membros da guilda conectada (visão do membro): tela cheia */
+#membersModal{padding:0}
+#membersModal .modal{width:100%;max-width:none!important;height:100%;max-height:100%;border:0;border-radius:0}
+#membersModal .modal-body{flex:1;min-height:0;overflow:auto!important}
+#membersModal .modal-body > *{width:min(980px,100%);margin-inline:auto;flex-shrink:0}
+#membersModal .members-empty{grid-column:1/-1}
+/* membros das guildas */
+.agm-summary{display:flex;gap:10px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
+.agm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;padding:9px 14px;border-radius:10px;background:linear-gradient(#3a2a1b,#241810);border:1px solid rgba(140,105,50,.5)}
+.agm-tile b{font-size:20px;color:var(--gold)}.agm-tile span{font-size:11px;color:#a89070}
+.agm-hint{flex:1;align-self:center;text-align:right;font-size:11px;color:#a89070}
+.admin-guild-member-section{background:linear-gradient(180deg,#2b1d12,#1a110a);border:1px solid rgba(140,105,50,.5);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.agm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(140,105,50,.3)}
+.agm-id{display:flex;align-items:center;gap:12px;min-width:0}
+.agm-crest{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#7a531f,#3a2410);border:1px solid #e0b85a}
+.agm-title{display:flex;flex-direction:column;gap:5px;min-width:0}
+.agm-name{font-size:17px;font-weight:800;color:#f6e6bf;overflow-wrap:anywhere}
+.agm-meta{display:flex;gap:6px;flex-wrap:wrap}
+.agm-chip{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid rgba(140,105,50,.5);color:#d8c3a0}
+.agm-chip.gold{color:#f1dcae;border-color:rgba(224,184,90,.6);background:rgba(224,184,90,.12);cursor:pointer}
+.agm-actions,.agm-btns{display:flex;gap:6px;flex-wrap:wrap}
+.agm-btn{padding:6px 11px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid rgba(140,105,50,.55);background:rgba(0,0,0,.35);color:#d8c3a0;cursor:pointer}
+.agm-btn:hover{border-color:#e0b85a;color:#f6e6bf}
+.agm-btn.gold{background:linear-gradient(#7a531f,#4a3012);border-color:#e0b85a;color:#f6e6bf}
+.agm-btn.danger{color:#ff9a94;border-color:rgba(255,120,120,.4)}
+.agm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.agm-card{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(10,6,3,.55);border:1px solid rgba(140,105,50,.28)}
+.agm-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:16px;color:#2a1a08;background:radial-gradient(circle at 35% 30%,#ffe9b0,#c9964a)}
+.agm-av.leader{box-shadow:0 0 0 2px #e0b85a}
+.agm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.agm-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.agm-line strong{color:#fff;font-size:13.5px;overflow-wrap:anywhere}
+.agm-lead{font-size:9px;font-weight:800;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 4px}
+.agm-st{font-size:10.5px;color:#a89070}.agm-st.off{font-style:italic}
+.agm-btns .agm-btn{padding:5px 8px}
 .rk-overlay-body{width:min(860px,100%)}
 .bi-tabs{display:flex;gap:8px}
 .bi-tab{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 12px 5px 8px;border-radius:9px;border:1px solid #5a4126;background:linear-gradient(#3d2b1b,#2a1c11);color:#a08868;cursor:pointer;font-size:14px;box-shadow:inset 0 1px rgba(255,220,150,.1)}
@@ -1570,7 +1616,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   <!-- ============ LISTA DE COUNTERS ============ -->
   <section id="savedSection">
     <div id="dupBar" class="dup-bar" hidden><span id="dupText"></span><button class="btn btn-gold btn-sm" id="btnMergeDup" type="button">Juntar repetidos</button></div>
-    <div id="personalBar" class="dup-bar" hidden><span id="personalText"></span><button class="btn btn-ghost btn-sm" id="btnDeletePersonal" type="button">Apagar de vez</button></div>
     <div id="list" class="list def-grid"></div>
     <div id="empty" class="empty">
       <span class="empty-icon">📜</span>
@@ -1719,14 +1764,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         </div>
       </label>
 
-      <label class="field">
-        <span>Seu nick no jogo</span>
-        <div class="room-input-group">
-          <input type="text" id="inpGameNick" placeholder="Como aparece no Summoners War" maxlength="40" autocomplete="off" spellcheck="false">
-          <button class="btn btn-gold btn-sm" id="btnSaveGameNick" type="button">Salvar</button>
-        </div>
-      </label>
-
       <!-- SEÇÃO GUILDA: ACESSAR OU CRIAR -->
       <div class="guild-section-box">
         <div class="guild-section-header">
@@ -1773,31 +1810,17 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       </div>
 
       <!-- ============ ÁREA DO ADMINISTRADOR: MEMBROS DAS GUILDAS ============ -->
-      <div class="guild-section-box" id="adminMenuSection" style="display:none; border-color:rgba(218,165,32,0.45); background:linear-gradient(135deg, rgba(32,18,8,0.92), rgba(18,10,4,0.96)); padding:12px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <div>
-              <span style="font-size:13px; font-weight:800; color:var(--gold);">Área do Administrador</span>
-              <span style="font-size:11px; color:#c8a878; display:block;">Controle de membros e guildas</span>
-            </div>
-          </div>
-          <span class="user-code-badge" style="font-size:10px; background:rgba(218,165,32,0.2); border-color:rgba(218,165,32,0.5); color:var(--gold);">PAINEL ADM</span>
-        </div>
-        <p style="font-size:11.5px; color:#e0cca8; margin:0 0 10px 0; line-height:1.4;">
-          Consulte quais membros estão participando de cada guilda, veja os Nicks, códigos de 4 dígitos, datas de acesso e gerencie os participantes.
-        </p>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-gold btn-sm" id="btnMenuOpenGuildMembers" type="button" style="flex:1; justify-content:center; font-weight:800; padding:8px 12px; font-size:12.5px;">
-            🏰 Ver Membros das Guildas
-          </button>
-          <button class="btn btn-ghost btn-sm" id="btnMenuOpenAdminFull" type="button" style="justify-content:center; padding:8px 10px; font-size:12px;" title="Ver todos os perfis salvos na nuvem">
-            📋 Perfis Nuvem
-          </button>
+      <div class="guild-section-box adm-area" id="adminMenuSection" style="display:none;">
+        <div class="adm-area-head"><b>Área do Administrador</b><span class="user-code-badge">PAINEL ADM</span></div>
+        <div class="adm-options">
+          <button class="adm-opt" id="btnMenuOpenGuildMembers" type="button"><span class="adm-ic">🏰</span><span><b>Membros das Guildas</b><small>Participantes, códigos e vínculos com o jogo</small></span><i>›</i></button>
+          <button class="adm-opt" id="btnMenuOpenSiege" type="button"><span class="adm-ic">⚔️</span><span><b>Siege</b><small>Desempenho, partidas e ranking</small></span><i>›</i></button>
+          <button class="adm-opt" id="btnMenuOpenAdminFull" type="button"><span class="adm-ic">📋</span><span><b>Perfis na Nuvem</b><small>Todos os perfis salvos</small></span><i>›</i></button>
         </div>
       </div>
 
       <details class="sync-adv" open style="margin-top:6px;">
-        <summary>Backup e restauração</summary>
+        <summary>Copiar de outro código</summary>
         <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
           <!-- Copiar de outro código -->
           <label class="field" style="margin:0;">
@@ -1808,12 +1831,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
             </div>
           </label>
 
-          <div class="sync-actions" style="margin-top:2px;">
-            <button class="btn btn-ghost btn-sm" id="btnExport" type="button">⬇ Exportar JSON</button>
-            <button class="btn btn-ghost btn-sm" id="btnImport" type="button">⬆ Importar JSON</button>
-            <button class="btn btn-ghost btn-sm" id="btnRestoreBkp" type="button" title="Restaura o último backup salvo neste navegador">↺ Restaurar backup local</button>
-            <input type="file" id="fileImport" accept="application/json" hidden>
-          </div>
         </div>
       </details>
 
@@ -1935,6 +1952,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </div>
     <div class="modal-body" style="gap:8px; overflow:auto;">
       <div class="members-count" id="membersCount"></div>
+      <div class="copy-filter-row" style="margin:0;"><input type="text" id="membersSearch" placeholder="🔍 Filtrar por nick ou código #..." autocomplete="off" spellcheck="false"></div>
       <div class="members-list" id="membersList"></div>
     </div>
   </div>
@@ -3680,20 +3698,15 @@ async function saveGameNick(appNick, gameNick, asAdmin = false){
 
 async function refreshMyGameNick(){
   const input = $('#inpGameNick');
-  if (!input || !userNick()) return;
+  if (!userNick()) return;
   await loadGameLinks();
-  if (document.activeElement !== input) input.value = gameNickOf(userNick());
+  if (input && document.activeElement !== input) input.value = gameNickOf(userNick());
 }
 async function saveMyGameNick(){
   const result = await saveGameNick(userNick(), $('#inpGameNick').value);
   toast(result.message);
   if (result.ok) refreshBattleViews();
 }
-$('#btnSaveGameNick').addEventListener('click', saveMyGameNick);
-$('#inpGameNick').addEventListener('keydown', e => {
-  if (e.key === 'Enter'){ e.preventDefault(); saveMyGameNick(); }
-});
-
 /* painel: o administrador liga um membro ao nick que aparece no jogo */
 async function adminLinkGameNick(member, guild){
   if (!isAdminAuthorized()){
@@ -4112,36 +4125,6 @@ function duplicateGroups(list){
   return [...groups.values()].filter(g => g.length > 1);
 }
 
-/* só o administrador vê, porque juntar apaga registros da lista */
-/* na visão de todas as guildas, os counters pessoais ficam escondidos até serem apagados */
-function updatePersonalBar(){
-  $('#personalBar').hidden = true; // os pessoais agora aparecem na lista do furland
-}
-
-async function deletePersonalCounters(){
-  if (!isAllGuildsView() || !entries.length) return;
-  if (!confirm(`Apagar de vez os ${entries.length} counter(s) pessoais e o histórico de partidas deles?\n\nOs counters das guildas não são afetados. Não dá para desfazer; um backup dos counters (sem o histórico) é baixado antes.`)) return;
-  const path = roomPath();
-  const backup = document.createElement('a');
-  backup.href = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], { type:'application/json' }));
-  backup.download = `siege-counters-pessoais-backup-${new Date().toISOString().slice(0,10)}.json`;
-  backup.click();
-  try {
-    const res = await fetch(battleUrl(path), { method: 'DELETE' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-  } catch (err){
-    console.warn('Erro ao apagar o histórico pessoal:', err);
-    return toast('✕ Não foi possível apagar. Tente de novo');
-  }
-  if (roomPath() !== path) return; // trocou de perfil enquanto apagava
-  entries = [];
-  persist(false);
-  try { localStorage.removeItem(roomBackupKey()); } catch {}
-  cloudAuto(true);
-  renderList();
-  toast('Counters pessoais apagados');
-}
-
 function updateDuplicateBar(){
   const bar = $('#dupBar');
   if (!bar) return;
@@ -4430,7 +4413,6 @@ function renderList(){
   ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
   entries = (entries || []).filter(isValidEntry);
   updateDuplicateBar();
-  updatePersonalBar();
   const filterInput = $('#inpFilter');
   const q = norm(filterInput ? filterInput.value.trim() : '');
   // só a defesa conta: o time de ataque, o autor e a observação ficam de fora
@@ -6057,6 +6039,7 @@ function requireAdminAuth(onSuccess){
       localStorage.removeItem('siege_admin_locked');
     } catch {}
     updateAdminUIState();
+    renderList();
     toast('✔ Acesso de Administrador autenticado com sucesso!');
     if (typeof onSuccess === 'function') onSuccess();
   } else {
@@ -6074,9 +6057,13 @@ function updateAdminUIState(){
   if (adminBox){
     adminBox.style.display = isAdm ? 'block' : 'none';
   }
-  const linkWrap = $('#adminUnlockLinkWrap');
+  const linkWrap = $('#adminUnlockLinkWrap'), linkBtn = $('#btnAdminUnlockLink');
   if (linkWrap){
-    linkWrap.style.display = isAdm ? 'none' : 'block';
+    linkWrap.style.display = 'block';
+    if (linkBtn){
+      linkBtn.textContent = isAdm ? '🔓 Sair do modo administrador' : '🔒 Entrar como Administrador';
+      linkBtn.title = isAdm ? 'Bloquear o modo administrador neste dispositivo' : 'Entrar com a senha mestra do Administrador';
+    }
   }
 }
 
@@ -6129,7 +6116,7 @@ function switchAdminTab(tab){
   if (contentMembers) contentMembers.style.display = (tab === 'members' ? 'flex' : 'none');
   $('#btnAdminTabSiege').classList.toggle('active', tab === 'siege');
   $('#adminTabSiegeContent').style.display = (tab === 'siege' ? 'flex' : 'none');
-  $('#adminModal').classList.toggle('sg-full', tab === 'siege');
+  $('#adminModal').classList.toggle('sg-full', tab === 'siege' || tab === 'members');
 
   if (tab === 'siege'){
     showSiegeIn($('#adminModal .modal-body'));
@@ -6259,7 +6246,7 @@ async function openGuildMembers(slug){
   const ticket = ++membersTicket, list = $('#membersList');
   $('#membersTitle').textContent = '👥 Membros da guilda';
   $('#membersCount').textContent = '';
-  list.innerHTML = '<div class="members-empty">Carregando membros...</div>';
+  list.className = 'members-list'; list.innerHTML = '<div class="members-empty">Carregando membros...</div>';
   $('#membersModal').hidden = false;
   try {
     const [members, guilds] = await Promise.all([readCloud(`_guild_members/${slug}`), fetchGuilds(), loadGameLinks()]);
@@ -6269,22 +6256,27 @@ async function openGuildMembers(slug){
       .sort((a, b) => Boolean(b.isLeader) - Boolean(a.isLeader) || memberName(a.nick).localeCompare(memberName(b.nick), 'pt-BR'));
     if (ticket !== membersTicket) return;
     if (guild) $('#membersTitle').innerHTML = `🏰 <span class="sg-nick">${esc(guild.name)}</span>`;
-    const code = value => value ? `<button class="user-code-badge members-code" type="button" data-code="${esc(value)}" title="Clique para copiar este código de 4 números">#${esc(value)}</button>` : '';
-    $('#membersCount').innerHTML = `<span>${all.length} participante${all.length === 1 ? '' : 's'}</span>${guild?.code ? `<span class="members-guild">Código da guilda ${code(guild.code)}</span>` : ''}`;
-    list.innerHTML = all.length ? all.map(m => {
-      const date = m.joinedAt || m.lastActive;
-      const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
-      return `<div class="members-row"><div class="members-name">
-          <span class="members-head"><span class="sg-nick">${esc(memberName(m.nick))}</span>${code(m.code)}${m.isLeader ? '<span class="members-leader">LÍDER</span>' : ''}</span>
-          <em>${m.gameOnly ? 'Ainda não conectado ao app' : `Conectado: ${when}`}</em>
-        </div></div>`;
-    }).join('') : '<div class="members-empty">Nenhum membro conectado nesta guilda ainda.</div>';
-    $$('#membersModal .members-code').forEach(b => b.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(b.dataset.code);
-        toast(`✔ Código #${b.dataset.code} copiado! Compartilhe com quem quiser.`);
-      } catch { toast(`Código #${b.dataset.code}`); }
-    }));
+    const code = value => value ? `<button class="agm-chip gold members-code" type="button" data-code="${esc(value)}" title="Clique para copiar este código de 4 números">#${esc(value)}</button>` : '';
+    const leaders = all.filter(m => m.isLeader).length, linked = all.filter(m => !m.gameOnly).length;
+    $('#membersCount').innerHTML = `<div class="agm-summary" style="width:100%"><div class="agm-tile"><b>${all.length}</b><span>Participantes</span></div><div class="agm-tile"><b>${linked}</b><span>No app</span></div><div class="agm-tile"><b>${leaders}</b><span>Líder${leaders === 1 ? '' : 'es'}</span></div>${guild?.code ? `<div class="agm-hint">Código da guilda ${code(guild.code)}</div>` : ''}</div>`;
+    const draw = () => {
+      const q = norm($('#membersSearch').value.trim());
+      const shown = q ? all.filter(m => norm(memberName(m.nick)).includes(q) || norm(m.code || '').includes(q)) : all;
+      list.className = 'agm-grid';
+      list.innerHTML = shown.length ? shown.map(m => {
+        const date = m.joinedAt || m.lastActive;
+        const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
+        const name = memberName(m.nick);
+        return `<div class="agm-card"><span class="agm-av${m.isLeader ? ' leader' : ''}">${esc(String(name).trim().slice(0, 1).toUpperCase() || '?')}</span><div class="agm-who"><div class="agm-line"><strong class="sg-nick">${esc(name)}</strong>${m.isLeader ? '<span class="agm-lead">LÍDER</span>' : ''}</div><div class="agm-line">${code(m.code)}<span class="agm-st${m.gameOnly ? ' off' : ''}">${m.gameOnly ? 'Ainda não conectado ao app' : when}</span></div></div></div>`;
+      }).join('') : `<div class="members-empty">${all.length ? 'Nenhum membro encontrado.' : 'Nenhum membro conectado nesta guilda ainda.'}</div>`;
+      $$('#membersModal .members-code').forEach(bt => bt.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(bt.dataset.code); toast(`✔ Código #${bt.dataset.code} copiado! Compartilhe com quem quiser.`); }
+        catch { toast(`Código #${bt.dataset.code}`); }
+      }));
+    };
+    $('#membersSearch').value = '';
+    $('#membersSearch').oninput = draw;
+    draw();
   } catch (err){
     console.warn('Erro ao listar os membros:', err);
     if (ticket === membersTicket) list.innerHTML = '<div class="members-empty">Não foi possível carregar os membros.</div>';
@@ -6309,6 +6301,7 @@ if (btnViewCurGM){
 const btnAdminUnlockLink = $('#btnAdminUnlockLink');
 if (btnAdminUnlockLink){
   btnAdminUnlockLink.addEventListener('click', () => {
+    if (isAdminAuthorized()){ closeSync(); $('#btnAdminLogout').click(); return; }
     requireAdminAuth(() => {
       closeSync();
       openAdminModal('members');
@@ -6805,12 +6798,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
       return;
     }
 
-    container.innerHTML = `
-      <div style="background:rgba(218,165,32,0.08); border:1px solid rgba(218,165,32,0.25); border-radius:6px; padding:8px 12px; font-size:12px; color:#dec08a; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span>👥 Total de participantes: <strong style="color:var(--gold);">${totalMembers}</strong></span>
-        <span style="font-size:11px; color:#a89070;">Toque no código # para copiar</span>
-      </div>
-    `;
+    container.innerHTML = `<div class="agm-summary"><div class="agm-tile"><b>${Object.keys(guildsMap).length}</b><span>Guildas</span></div><div class="agm-tile"><b>${totalMembers}</b><span>Participantes</span></div><div class="agm-hint">Toque num código # para copiar</div></div>`;
 
     guildSlugs.forEach(gSlug => {
       const gInfo = guildsMap[gSlug] || { name: gSlug.toUpperCase(), slug: gSlug };
@@ -6829,34 +6817,29 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
 
       const gSection = document.createElement('div');
       gSection.className = 'admin-guild-member-section';
-      gSection.style.cssText = 'background:rgba(20,12,7,.85); border:1px solid rgba(140,105,50,.45); border-radius:8px; padding:12px; margin-bottom:10px;';
+
 
       const gHeader = document.createElement('div');
-      gHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(140,105,50,.3); padding-bottom:8px; margin-bottom:10px;';
-      gHeader.style.flexWrap = 'wrap';
-      gHeader.style.gap = '8px';
+      gHeader.className = 'agm-head';
       const collapsed = collapsedGuilds.has(gSlug);
       gHeader.innerHTML = `
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:18px;">🏰</span>
-          <div>
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-weight:800; font-size:14px; color:var(--gold);">${esc(gInfo.name || gSlug.toUpperCase())}</span>
-              <span class="user-code-badge" style="font-size:10px;">${membersList.length} participante${membersList.length !== 1 ? 's' : ''}</span>
-              <span class="user-code-badge btn-copy-gcode" style="font-size:10px; cursor:pointer;" title="Código da guilda (clique para copiar)">Código #${esc(gInfo.code || '----')}</span>
-              <button class="btn btn-gold btn-sm btn-admin-add-member" type="button" title="Adicionar membro nesta guilda por código de 4 números" style="padding:2px 7px; font-size:11px; font-weight:800; display:inline-flex; align-items:center; gap:3px;">
-                <span>＋</span><span>Adicionar por código</span>
-              </button>
+        <div class="agm-id">
+          <span class="agm-crest">🏰</span>
+          <div class="agm-title">
+            <span class="agm-name">${esc(gInfo.name || gSlug.toUpperCase())}</span>
+            <div class="agm-meta">
+              <span class="agm-chip">${membersList.length} participante${membersList.length !== 1 ? 's' : ''}</span>
+              <span class="agm-chip gold btn-copy-gcode" title="Código da guilda (clique para copiar)">Código #${esc(gInfo.code || '----')}</span>
             </div>
           </div>
         </div>
-        <div style="display:flex; gap:6px;">
-          ${filterGuildSlug && !adminGuildLocked ? '<button class="btn btn-ghost btn-sm btn-admin-clear-filter" type="button" style="font-size:11px;">Ver Todas</button>' : ''}
-          <button class="btn btn-ghost btn-sm btn-admin-toggle-g" type="button" style="font-size:11px;" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
-          <button class="btn btn-ghost btn-sm btn-admin-open-g" type="button" style="font-size:11px;">Abrir Guilda</button>
-          <button class="btn btn-ghost btn-sm btn-danger btn-admin-del-g" type="button" title="Excluir esta guilda" style="font-size:11px;">🗑 Excluir</button>
-        </div>
-      `;
+        <div class="agm-actions">
+          <button class="agm-btn gold btn-admin-add-member" type="button" title="Adicionar membro nesta guilda por código de 4 números">＋ Adicionar</button>
+          ${filterGuildSlug && !adminGuildLocked ? '<button class="agm-btn btn-admin-clear-filter" type="button">Ver todas</button>' : ''}
+          <button class="agm-btn btn-admin-open-g" type="button">Abrir</button>
+          <button class="agm-btn btn-admin-toggle-g" type="button" aria-expanded="${!collapsed}">${collapsed ? '▸ Mostrar' : '▾ Minimizar'}</button>
+          <button class="agm-btn danger btn-admin-del-g" type="button" title="Excluir esta guilda">🗑</button>
+        </div>`;
 
       if (filterGuildSlug){
         const btnClearF = gHeader.querySelector('.btn-admin-clear-filter');
@@ -6961,37 +6944,29 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
         gSection.appendChild(emptyDiv);
       } else {
         const membersListEl = document.createElement('div');
-        membersListEl.style.cssText = 'display:flex; flex-direction:column; gap:6px;';
+        membersListEl.className = 'agm-grid';
 
         membersList.sort((a,b) => (b.lastActive || b.joinedAt || 0) - (a.lastActive || a.joinedAt || 0));
 
         membersList.forEach(m => {
           const mCard = document.createElement('div');
           mCard.className = 'admin-member';
-          mCard.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center; background:rgba(10,6,3,.65); border:1px solid rgba(140,105,50,.25); border-radius:6px; padding:7px 10px; font-size:12px;';
+          mCard.classList.add('agm-card');
 
           const joinedDate = (m.joinedAt || m.lastActive) ? new Date(m.joinedAt || m.lastActive).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
-          const mCodeBadge = m.code ? `<span class="user-code-badge btn-copy-mcode" data-code="${esc(m.code)}" style="font-size:9.5px; padding:1px 5px; cursor:pointer;" title="Clique para copiar este código de 4 números">#${esc(m.code)}</span>` : '';
+          const mCodeBadge = m.code ? `<span class="agm-chip gold btn-copy-mcode" data-code="${esc(m.code)}" title="Clique para copiar este código de 4 números">#${esc(m.code)}</span>` : '';
 
+          const shownName = memberName(m.nick || 'Jogador');
           mCard.innerHTML = `
-            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-              <span style="color:#5bb2ff; font-size:14px;">👤</span>
-              <div style="display:flex; flex-direction:column;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <strong class="sg-nick" style="color:#fff; font-size:12.5px;">${esc(memberName(m.nick || 'Jogador'))}</strong>
-                  ${mCodeBadge}
-                  ${m.isLeader ? '<span style="font-size:9px; color:var(--gold); border:1px solid var(--gold); border-radius:4px; padding:0 4px; font-weight:700;">LÍDER</span>' : ''}
-                </div>
-                <span style="font-size:10px; color:#a89070;">${m.gameOnly ? 'Ainda não conectado ao app' : `Conectado: ${joinedDate}`}</span>
-              </div>
+            <span class="agm-av${m.isLeader ? ' leader' : ''}">${esc(String(shownName).trim().slice(0, 1).toUpperCase() || '?')}</span>
+            <div class="agm-who">
+              <div class="agm-line"><strong class="sg-nick">${esc(shownName)}</strong>${m.isLeader ? '<span class="agm-lead">LÍDER</span>' : ''}</div>
+              <div class="agm-line">${mCodeBadge}<span class="agm-st${m.gameOnly ? ' off' : ''}">${m.gameOnly ? 'Ainda não conectado ao app' : joinedDate}</span></div>
             </div>
-            <div style="display:${m.gameOnly ? 'none' : 'flex'}; gap:6px; flex:none; margin-left:auto;">
-            <button class="btn btn-ghost btn-sm btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War" style="font-size:10.5px; padding:2px 7px;">🎮 Vincular</button>
-            <button class="btn btn-ghost btn-sm btn-danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda" style="font-size:10.5px; padding:2px 7px;">
-              Remover
-            </button>
-            </div>
-          `;
+            <div class="agm-btns" style="display:${m.gameOnly ? 'none' : 'flex'};">
+              <button class="agm-btn btn-admin-link-nick" type="button" title="Vincular o nick deste jogador no Summoners War">🎮</button>
+              <button class="agm-btn danger btn-admin-kick-user" type="button" title="Desconectar este membro desta guilda">✕</button>
+            </div>`;
 
           mCard.querySelector('.btn-admin-link-nick').addEventListener('click', async () => {
             if (await adminLinkGameNick(m, gInfo)){
@@ -7282,36 +7257,6 @@ let filterTimer;
 $('#inpFilter').addEventListener('input', () => {
   clearTimeout(filterTimer);
   filterTimer = setTimeout(renderList, 200); // espera parar de digitar
-});
-$('#btnExport').addEventListener('click', exportJSON);
-$('#btnDeletePersonal').addEventListener('click', deletePersonalCounters);
-$('#btnImport').addEventListener('click', () => $('#fileImport').click());
-const restoreBtn = $('#btnRestoreBkp');
-if (restoreBtn){
-  restoreBtn.addEventListener('click', () => {
-    try {
-      const bkp = JSON.parse(localStorage.getItem(roomBackupKey()) || localStorage.getItem(roomStoreKey()) || '[]');
-      if (Array.isArray(bkp) && bkp.length > 0){
-        entries = bkp.map(fixEntry);
-        persist(true);
-        if (roomName() && cloudOn()) cloudAuto(true);
-        renderList();
-        renderQuery();
-        syncRefresh();
-        renderRoomsSelect();
-        updateBrandRoomPill();
-        toast(`✔ ${entries.length} counter(s) restaurados!`);
-      } else {
-        toast('Nenhum backup local encontrado para este código');
-      }
-    } catch {
-      toast('✕ Erro ao restaurar backup');
-    }
-  });
-}
-$('#fileImport').addEventListener('change', e => {
-  if (e.target.files[0]) importJSON(e.target.files[0]);
-  e.target.value = '';
 });
 const btnClearAll = $('#btnClearAll');
 if (btnClearAll){
@@ -7753,6 +7698,7 @@ function openSiege(){
   else openMemberSiege();
 }
 $('#btnViewGuildSiege').addEventListener('click', () => { closeSync(); openSiege(); });
+$('#btnMenuOpenSiege').addEventListener('click', () => { closeSync(); openSiege(); });
 $('#siegeClose').addEventListener('click', closeMemberSiege);
 $('#siegeModal').addEventListener('click', e => { if (e.target.id === 'siegeModal') closeMemberSiege(); });
 
