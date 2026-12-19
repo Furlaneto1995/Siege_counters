@@ -444,6 +444,8 @@ html.compact.tabs-inline .secret-tab{flex:1;gap:3px;font-size:10px}
 /* cartão enxuto: o símbolo sai da linha do placar (que não tem espaço no celular) e vai para a dos botões */
 .kind-ic-b{display:none}
 html .def-detail .card.atk-only .card-score .kind-ic{display:none}
+html .def-detail .card.atk-only:not(.open) .card-btns :is(.edit,.btn-copy-target,.btn-copy-personal){display:none}
+html .def-detail .card.atk-only .card-author{display:none}
 html .def-detail .card.atk-only .card-btns .note-ic{display:inline-flex;align-items:center;font-size:14px;padding:0 2px;cursor:help}
 html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-items:center;font-size:16px;padding:0 6px}
 .unsecret{color:#c9a86a}
@@ -655,6 +657,23 @@ html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-
   .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));padding:12px}
   .builder-meta{flex-direction:column;align-items:stretch}
   .builder-meta .btn{width:100%}
+  /* editor do counter: ataque e defesa lado a lado e pequenos, para a observação e o tipo caberem sem rolar */
+  .modal-reg .reg-hint{display:none}
+  .modal-reg .modal-body{padding:10px 12px}
+  .modal-reg .matchup{grid-template-columns:1fr 1fr;gap:8px}
+  .modal-reg .vs{display:none}
+  .modal-reg .side{padding:7px}
+  .modal-reg .side-head{margin-bottom:5px}
+  .modal-reg .slots{gap:4px}
+  .modal-reg .slot{border-width:1px}
+  .modal-reg .slot .slot-name{font-size:8px;padding:2px 1px}
+  .modal-reg .slot .slot-name.two{font-size:6.5px}
+  .modal-reg .slot .slot-el{width:14px;height:14px}
+  .modal-reg .slot .slot-x{width:15px;height:15px;font-size:10px}
+  .modal-reg .builder-meta{margin-top:10px;padding-top:10px;gap:8px}
+  .modal-reg .field,.modal-reg .field-grow{min-width:0;width:100%;box-sizing:border-box}
+  .modal-reg .field input,.modal-reg .field select{width:100%;box-sizing:border-box;min-width:0}
+  .modal-reg .foot-actions{padding:9px 12px}
 }
 
 /* ===== busca por defesa (reverse lookup — dentro do cabeçalho fixo) ===== */
@@ -4402,7 +4421,7 @@ function cardEl(e, opts){
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
         ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? noteIc : ''}
-        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': OPEN_LOCK_SVG, secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds && kindOf(e)) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
         ${(canDelete && !opts.noDelete) ? '<button class="del" type="button" title="Excluir este counter">🗑</button>' : ''}
       </div>
     </div>
