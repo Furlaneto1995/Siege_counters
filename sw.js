@@ -2,7 +2,7 @@
    App shell em cache-first; retratos do CDN em cache-first permanente. */
 'use strict';
 
-const VERSION    = 'v99';
+const VERSION    = 'v100';
 const SHELL      = `siege-shell-${VERSION}`;
 const PORTRAITS  = 'siege-portraits'; // sem versão: atualizar o app não apaga os retratos
 const CDN        = 'https://raw.githubusercontent.com/swarfarm/swarfarm/';
@@ -19,6 +19,9 @@ const SHELL_FILES = [
   './maskable-512.png',
   './apple-touch-icon.png',
   './favicon.ico',
+  './ligas/G1.png',
+  './ligas/G2.png',
+  './ligas/G3.png',
 ];
 
 self.addEventListener('install', event => {

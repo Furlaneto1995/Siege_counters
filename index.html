@@ -397,6 +397,8 @@ h1,h2,h3{margin:0}
 .battle-row span{overflow-wrap:anywhere}
 .battle-row small{display:block;font-size:10.5px;color:#a89070}
 .battle-row time{color:#a89070;font-size:11.5px}
+.battle-row .liga{display:inline-block;margin-right:7px;vertical-align:middle;line-height:0;cursor:help}
+.battle-row .liga img{height:14px;width:auto;display:block}
 
 .card-note{
   grid-column:1/-1;font-size:12.5px;color:#bda17a;font-style:italic;
@@ -1205,6 +1207,36 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .sg-title{font-weight:800;color:var(--gold);font-size:12.5px;margin-bottom:6px}
 .sg-note{font-size:11px;color:#a98d63;margin:0;line-height:1.45}
 .sg-empty{color:#a98d63;text-align:center;padding:18px;font-size:12.5px}
+.rk-card{background:rgba(10,6,3,.65);border:1px solid rgba(140,105,50,.4);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}
+.rk-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:5px;align-items:stretch}
+.rk-g{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:17px 3px 4px;border-radius:7px;background:rgba(60,40,18,.55);border:1px solid rgba(140,105,50,.3);text-align:center;min-width:0}
+.rk-g.me{background:linear-gradient(#6b4a1c,#3b2810);border-color:#e0b85a;box-shadow:0 0 6px rgba(224,184,90,.35)}
+.rk-pos{position:absolute;top:0;left:5px;font-size:11px;font-weight:800;color:#1a1005;background:#e0b85a;padding:1px 6px 3px;border-radius:0 0 6px 6px}
+.rk-g:nth-child(2) .rk-pos{background:#cfd3da}.rk-g:nth-child(3) .rk-pos{background:#d08a4a}
+.rk-name{font-size:11px;font-weight:700;overflow-wrap:anywhere;line-height:1.15}
+.rk-stars{position:relative;display:block;width:39px;height:12px}
+.rk-stars img{position:absolute;left:0;top:0;height:12px;width:auto}
+.rk-stars .off{filter:grayscale(1) brightness(.5);opacity:.8}
+.rk-tabs{display:flex;gap:6px;margin:2px 0 4px}
+.rk-tabs button{flex:1;padding:8px 6px;font-size:12.5px;font-weight:700;border-radius:8px;border:1px solid rgba(140,105,50,.45);background:rgba(10,6,3,.55);color:#bda17a;cursor:pointer}
+.rk-tabs button.on{background:linear-gradient(#7a531f,#4a3012);color:#f6e6bf;border-color:#e0b85a}
+.rk-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+.rk-chips button{padding:6px 10px;font-size:12px;font-weight:700;border-radius:999px;border:1px solid rgba(140,105,50,.45);background:rgba(10,6,3,.55);color:#bda17a;cursor:pointer}
+.rk-chips button.on{background:#7a531f;color:#f6e6bf;border-color:#e0b85a}
+.rk-sec{display:flex;align-items:center;gap:8px;margin:6px 2px 0;font-size:12.5px;font-weight:800;letter-spacing:.4px;color:#e0b85a;text-transform:uppercase}
+.rk-sec::after{content:"";flex:1;height:1px;background:rgba(201,162,74,.35)}
+.rk-sec small{font-weight:600;color:#a89070;text-transform:none;letter-spacing:0}
+.rk-delta{display:flex;align-items:center;justify-content:center;min-width:54px;padding:0 6px;border-radius:7px;background:rgba(0,0,0,.35);border:1px solid rgba(140,105,50,.3);font-size:15px;font-weight:800}
+.rk-delta.up{color:#8cc8ff}.rk-delta.dn{color:#ff9a94}.rk-delta.eq{color:#bda17a}
+.rk-info{align-self:center;font-size:11px;padding:7px 8px;border-radius:7px;background:#7a531f;color:#f6e6bf;border:1px solid #c9a24a;cursor:pointer}
+.rk-rank{font-size:10px;font-weight:700;color:#e0b85a;letter-spacing:.3px}
+.rk-date{font-size:11px;color:#a89070;padding:0 2px}
+.rk-detail{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d8c3a0;padding:2px 4px 4px}
+.rk-detail div{display:flex;justify-content:space-between;gap:8px}
+.rk-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(140,105,50,.4);font-weight:700}
+.rk-foot img{height:14px;width:auto}
+.rk-foot b{margin-left:auto;color:#e0b85a}
+
 @media (max-width:420px){ .sg-team img{width:27px;height:27px} .sg-fight{gap:3px} .sg-def .sg-team img{width:32px;height:32px} }
 
 /* ===== modo compacto: celular e janela flutuante durante o jogo ===== */
@@ -1886,7 +1918,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
           <button class="btn btn-gold btn-sm" id="sgExport" type="button" title="Baixar a visão atual como imagem (PNG)">⬇ Baixar imagem</button>        </div>
         <div class="sg-sub" id="sgSub">
           <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="season">Desempenho</button>
-          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="fights">Partidas</button>
+          <button type="button" class="btn btn-ghost btn-sm admin-tab-btn" data-v="fights">Batalhas</button>
         </div>
         <div class="sg-view" id="sgView"></div>
       </div>
@@ -3390,6 +3422,27 @@ async function deleteBattle(path, key, battleId){
   }
 }
 
+/* liga da siege na hora da luta: 4001, 4002 e 4003 são G1, G2 e G3 (as estrelas vermelhas do jogo, em ligas/).
+   O plugin do SWEX grava a liga de cada partida em _siege_ratings; a tabela abaixo cobre as partidas
+   anteriores, e a partida de cada luta é o começo do campo "log" (número da partida + _ + número da luta). */
+const SIEGE_LEAGUES = { 4001: 1, 4002: 2, 4003: 3 };
+var siegeRatings = {"2026110501000026":4002,"2026110501000102":4001,"2026120101000008":4003,"2026120101000066":4001,"2026120201000036":4001,"2026120201000037":4001,"2026120202000015":4003,"2026120202000024":4002,"2026120301000022":4002,"2026120301000027":4002,"2026120302000011":4003,"2026120302000053":4001};
+async function loadSiegeRatings(){
+  try {
+    const data = await readCloud('_siege_ratings');
+    if (!data) return;
+    const before = JSON.stringify(siegeRatings);
+    Object.assign(siegeRatings, data);
+    if (JSON.stringify(siegeRatings) !== before && openHistoryId !== null) renderBattleHistory();
+  } catch (err){
+    console.warn('Erro ao carregar a liga das partidas:', err);
+  }
+}
+function leagueHTML(b){
+  const stars = SIEGE_LEAGUES[siegeRatings[String(b.log || '').split('_')[0]]];
+  return stars ? `<em class="liga" title="Siege G${stars}"><img src="ligas/G${stars}.png" alt="G${stars}" width="${27 * stars}" height="25"></em>` : '';
+}
+
 /* apaga o histórico de um counter, ou da sala inteira quando não há counterId */
 function removeBattles(path, counterId){
   if (!path) return Promise.resolve();
@@ -3417,7 +3470,7 @@ function renderBattleHistory(){
     row.className = 'battle-row';
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
       <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? (b.safe ? '🛡️ ' : '🔒 ') : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
-      <time>${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
+      <time>${leagueHTML(b)}${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
       ${isAdminAuthorized() && !isAllGuildsView() ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
     if (del){
@@ -3471,6 +3524,7 @@ function openBattleHistory(id){
   renderBattleHistory();
   $('#battleModal').hidden = false;
   loadBattles();
+  loadSiegeRatings();
   Promise.all([loadGameLinks(), loadPlayerGuilds()]).then(() => { if (openHistoryId !== null) renderBattleHistory(); });
 }
 function closeBattleHistory(){
@@ -7338,6 +7392,8 @@ function leaveMeta(){ if (metaView) setMetaView(false); }
 $('#btnMeta').addEventListener('click', () => setMetaView(!metaView));
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
+/* placar das 3 guildas de cada partida (o plugin grava em _siege_ranking); estas são as anteriores ao plugin novo */
+const SIEGE_RANKING_OLD = {"2026110501000102":{"rating":4001,"guilds":[{"id":100167,"name":"OstatniBastion","pos":1,"rank":3,"score":2769,"inc":4,"members":24,"attacks":113,"units":339,"out":0,"defW":20,"defL":96},{"id":479573,"name":"Fraudylon","pos":2,"rank":1,"score":20000,"inc":35,"members":24,"attacks":207,"units":621,"out":0,"defW":99,"defL":88},{"id":453819,"name":"Abyssal Astrya","pos":3,"rank":2,"score":4333,"inc":6,"members":25,"attacks":143,"units":429,"out":0,"defW":19,"defL":117}],"start":1796036400,"finish":1796066891},"2026110501000026":{"rating":4002,"guilds":[{"id":141502,"name":"BrasilianStorm","pos":1,"rank":1,"score":20000,"inc":33,"members":25,"attacks":241,"units":720,"out":0},{"id":28959,"name":"Darkanima","pos":2,"rank":2,"score":13578,"inc":9,"members":25,"attacks":252,"units":750,"out":0},{"id":457881,"name":"Λstralys II","pos":3,"rank":3,"score":9576,"inc":2,"members":25,"attacks":250,"units":750,"out":0}],"start":1796036494,"finish":1796124906},"2026120101000066":{"rating":4001,"guilds":[{"id":183459,"name":"Blue Blossom","pos":1,"rank":3,"score":4075,"inc":7,"members":23,"attacks":135,"units":405,"out":0,"defW":47,"defL":174},{"id":479573,"name":"Fraudylon","pos":2,"rank":1,"score":20000,"inc":26,"members":25,"attacks":228,"units":684,"out":0,"defW":184,"defL":198,"rk":{"rank":191,"t":1796332260}},{"id":446773,"name":"ZeroResistance","pos":3,"rank":2,"score":5937,"inc":7,"members":22,"attacks":160,"units":454,"out":0,"defW":89,"defL":225}],"start":1796295600,"finish":1796331844},"2026120101000008":{"rating":4003,"guilds":[{"id":424289,"name":"First Ørder","pos":1,"rank":1,"score":20000,"inc":34,"members":25,"attacks":246,"units":738,"out":0,"rk":{"rank":15,"t":1796332260}},{"id":164805,"name":"L'équipage","pos":2,"rank":2,"score":11928,"inc":4,"members":25,"attacks":250,"units":750,"out":0,"rk":{"rank":31,"t":1796332260}},{"id":141502,"name":"BrasilianStorm","pos":3,"rank":3,"score":10516,"inc":1,"members":25,"attacks":250,"units":750,"out":0,"rk":{"rank":35,"t":1796332260}}],"start":1796295672,"finish":1796384454},"2026120201000037":{"rating":4001,"guilds":[{"id":167988,"name":"Kuntagious","pos":1,"rank":2,"score":5909,"inc":5,"members":25,"attacks":161,"units":480,"out":0,"defW":125,"defL":321},{"id":119046,"name":"DreamerZ ","pos":2,"rank":3,"score":5031,"inc":12,"members":25,"attacks":172,"units":516,"out":0,"defW":80,"defL":235},{"id":479573,"name":"Fraudylon","pos":3,"rank":1,"score":20000,"inc":29,"members":25,"attacks":219,"units":651,"out":0,"defW":187,"defL":276,"rk":{"rank":108,"t":1796677050}}],"start":1796641200,"finish":1796673836},"2026120201000036":{"rating":4002,"guilds":[{"id":141502,"name":"BrasilianStorm","pos":1,"rank":1,"score":20000,"inc":26,"members":25,"attacks":250,"units":750,"out":0,"rk":{"rank":89,"t":1796685222}},{"id":119615,"name":"Black Blossom","pos":2,"rank":2,"score":15752,"inc":10,"members":25,"attacks":240,"units":720,"out":0},{"id":410100,"name":"[=Wanderers=]","pos":3,"rank":3,"score":12368,"inc":10,"members":25,"attacks":234,"units":702,"out":0}],"start":1796641301,"finish":1796735866},"2026120202000024":{"rating":4002,"guilds":[{"id":479573,"name":"Fraudylon","pos":1,"rank":2,"score":14001,"inc":11,"members":25,"attacks":240,"units":717,"out":0,"defW":188,"defL":358,"rk":{"rank":57,"t":1796947562}},{"id":149559,"name":"Soepkippen","pos":2,"rank":1,"score":20000,"inc":25,"members":25,"attacks":220,"units":660,"out":0,"defW":102,"defL":327,"rk":{"rank":73,"t":1796947562}},{"id":424219,"name":"Poney Squad","pos":3,"rank":3,"score":9085,"inc":10,"members":25,"attacks":238,"units":714,"out":0,"defW":118,"defL":439,"rk":{"rank":73,"t":1796947562}}],"start":1796900400,"finish":1796991298},"2026120202000015":{"rating":4003,"guilds":[{"id":32044,"name":"=PEACE=","pos":1,"rank":3,"score":14358,"inc":10,"members":25,"attacks":250,"units":750,"out":0,"rk":{"rank":37,"t":1796947562}},{"id":282460,"name":"-YggdraChill-","pos":2,"rank":1,"score":20000,"inc":24,"members":25,"attacks":251,"units":750,"out":0,"rk":{"rank":42,"t":1796947562}},{"id":141502,"name":"BrasilianStorm","pos":3,"rank":2,"score":16390,"inc":8,"members":25,"attacks":251,"units":750,"out":0,"rk":{"rank":49,"t":1796947562}}],"start":1796900466,"finish":1796996800},"2026120301000027":{"rating":4002,"guilds":[{"id":479573,"name":"Fraudylon","pos":1,"rank":3,"score":13199,"inc":5,"members":25,"attacks":237,"units":711,"out":0,"defW":196,"defL":428,"rk":{"rank":69,"t":1797282273}},{"id":447421,"name":"Sinless","pos":2,"rank":2,"score":19025,"inc":26,"members":25,"attacks":211,"units":633,"out":0,"defW":210,"defL":542,"rk":{"rank":85,"t":1797282273}},{"id":424867,"name":"-Void-","pos":3,"rank":1,"score":20000,"inc":12,"members":25,"attacks":239,"units":714,"out":0,"defW":68,"defL":352,"rk":{"rank":85,"t":1797282273}}],"start":1797246000,"finish":1797349863},"2026120301000022":{"rating":4002,"guilds":[{"id":400122,"name":"Prøject: Zer0","pos":1,"rank":2,"score":17671,"inc":6,"members":25,"attacks":244,"units":732,"out":0,"rk":{"rank":51,"t":1797282273}},{"id":141502,"name":"BrasilianStorm","pos":2,"rank":1,"score":20000,"inc":26,"members":25,"attacks":250,"units":750,"out":0,"rk":{"rank":57,"t":1797282273}},{"id":355725,"name":"Ancestral’s","pos":3,"rank":3,"score":13705,"inc":24,"members":25,"attacks":225,"units":675,"out":0,"rk":{"rank":69,"t":1797282273}}],"start":1797246091,"finish":1797342258},"2026120302000053":{"rating":4001,"start":1797505200,"finish":1797536781,"guilds":[{"id":479573,"name":"Fraudylon","pos":1,"rank":1,"score":20000,"inc":25,"members":25,"attacks":212,"units":636,"out":0,"defW":269,"defL":493},{"id":107465,"name":"MadeInFood","pos":2,"rank":2,"score":5961,"inc":11,"members":24,"attacks":168,"units":486,"out":0,"defW":217,"defL":551},{"id":201704,"name":"HW|DonFarmics","pos":3,"rank":3,"score":2623,"inc":8,"members":25,"attacks":101,"units":297,"out":0,"defW":220,"defL":436}]},"2026120302000011":{"rating":4003,"guilds":[{"id":139059,"name":"DonLegendz","pos":1,"rank":1,"score":16226.2,"inc":25,"members":25,"attacks":169,"units":507,"out":0,"rk":{"rank":21,"t":1797546930}},{"id":141502,"name":"BrasilianStorm","pos":2,"rank":1,"score":11175.83,"inc":9,"members":25,"attacks":176,"units":528,"out":0,"rk":{"rank":33,"t":1797546930}},{"id":209472,"name":"The Chaotic","pos":3,"rank":1,"score":10802.36,"inc":3,"members":25,"attacks":183,"units":549,"out":0,"rk":{"rank":38,"t":1797546930}}],"start":1797505315,"finish":1797548339}};
 const siegeView = { guild:'', scope:'', seasons:[], view:'season', sort:'attack', open:'', player:'', result:'', attacks:[], defenses:[], sieges:[], matches:[], roster:null, name:'', load:0 };
 const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataques de 3)
 // contribuição do jogo: pontos por ataque vencido e por defesa vencida (conferido com os históricos)
@@ -7553,18 +7609,20 @@ async function loadSiegeAdmin(silent = false){
     const slug = siegeView.guild;
     // a fila é lida antes do histórico: uma luta que mude de um para o outro nesse meio não some
     const queued = await readCloud(`_inbox/${slug}`).catch(() => null);
-    const [room, saved, matches, seasons, roster] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'),
-      readCloud(`_guild_roster/${slug}`).catch(() => null)]);
+    const [room, saved, matches, seasons, roster, ranks, standing] = await Promise.all([fetchRoomFresh(slug), readCloud(`_defenses/${slug}`), readCloud(`_siege_matches/${slug}`), readCloud('_siege_seasons'),
+      readCloud(`_guild_roster/${slug}`).catch(() => null), readCloud('_siege_ranking').catch(() => null), readCloud('_siege_standing_log').catch(() => null)]);
+    siegeView.standing = standing || {};
+    siegeView.rankings = { ...SIEGE_RANKING_OLD, ...(ranks || {}) };
     const pending = await pendingAttacks(queued, room);
     if (ticket !== siegeView.load) return; // outra guilda foi escolhida enquanto carregava
-    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, roster]);
+    const signature = JSON.stringify([slug, guilds, room, pending, saved, matches, seasons, roster, siegeView.rankings, siegeView.standing]);
     if (silent && (signature === siegeView.signature || siegeBusy())) return;
     siegeView.signature = signature;
     const scroller = $('#adminTabSiegeContent').closest('.modal-body'), top = scroller.scrollTop;
     siegeView.name = guilds[slug].name;
     $('#sgGuild').innerHTML = Object.values(guilds).map(g => `<option class="sg-nick" value="${esc(g.slug)}"${g.slug === slug ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
     const player = nick => ({ player: String(nick || 'Jogador') }); // na siege vale o nome do jogo
-    const attack = (b, atk, def, kind = '') => ({ ...player(b.nick), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
+    const attack = (b, atk, def, kind = '') => ({ ...player(b.nick), log: String(b.log || ''), result: b.result, at: Number(b.at) || 0, opp: String(b.opp || ''),
       oppGuild: String(b.oppGuild || ''), base: Number(b.base) || 0, atk, def, ...(kind && { secret: true, ...(kind === 'safe' && { safe: true }) }) });
     siegeView.attacks = [
       ...room.list.flatMap(e => Object.values(room.history[battleKey(e.id)] || {})
@@ -7586,11 +7644,7 @@ async function loadSiegeAdmin(silent = false){
     const choices = [...numbers.map(n => `season:${n}`), ...siegeView.sieges.map((s, i) => String(i))];
     // abre sempre na temporada atual
     if (!choices.includes(siegeView.scope)) siegeView.scope = choices[0] || 'season:0';
-    $('#sgScope').innerHTML = (numbers.length ? numbers : [0]).map(n => {
-      const sieges = siegeView.sieges.map((s, i) => seasonOf(s[0].at) === n ? `<option value="${i}">${esc(siegeLabel(s))}</option>` : '').join('');
-      return `<optgroup label="${seasonName(n)}"><option value="season:${n}">${seasonName(n)}</option>${sieges}</optgroup>`;
-    }).join('');
-    $('#sgScope').value = siegeView.scope;
+    fillSiegeScope();
     renderSiegeAdmin();
     if (silent) scroller.scrollTop = top;
   } catch (err){
@@ -7658,7 +7712,60 @@ function siegeDefenseRows(defenses){
     <span class="sg-score"><b class="w">${sgWins(l)} V</b> <b class="l">${l.length - sgWins(l)} D</b></span></div>`).join('');
 }
 
+/* variação de pontos da temporada: 1º +15, 2º +6 e 3º −2 (conferido com 8 partidas e as pontuações antes e depois) */
+const RK_DELTA = [15, 6, -2];
+const rkOpen = new Set();
+const siegeStandingKey = name => String(name || '').replace(/[.$#\[\]\/]/g, '_');
+/* cartão da partida (1º, 2º e 3º, variação de pontos e liga) que abre cada grupo da lista de batalhas */
+function rkCardHTML(m, mine){
+  const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
+  /* posição de cada guilda durante a partida: só vale uma leitura do ranking feita enquanto ela acontecia (do plugin; antes dele, da tabela antiga). Sem leitura nesse período, não mostra. */
+  const rankOf = g => {
+    const fin = (m.finish || (m.start || 0) + 39600) + 3600, history = siegeView.standing?.[String(g.name).replace(/[.#$[\]\/]/g, '_')] || {};
+    const hit = Object.entries(history).map(([k, v]) => ({ k: Number(k), ...v })).filter(x => x.r > 0 && x.k <= fin && x.k >= (m.start || 0) - 7200).sort((p, q) => q.k - p.k)[0];
+    return hit ? hit.r : (g.rk?.rank || 0);
+  };
+  const stars = SIEGE_LEAGUES[m.rating];
+  const sorted = [...m.guilds].sort((x, y) => y.score - x.score);
+  const me = sorted.findIndex(g => norm(g.name) === mine);
+  const delta = RK_DELTA[me];
+  const cells = sorted.map((g, i) => `<div class="rk-g${i === me ? ' me' : ''}"><span class="rk-pos">${['1st', '2nd', '3rd'][i] || i + 1 + 'th'}</span>${stars ? `<span class="rk-stars" title="Siege G${stars}"><img class="off" src="ligas/G3.png" alt=""><img src="ligas/G${stars}.png" alt="G${stars}"></span>` : ''}<span class="rk-name">${esc(g.name)}</span>${rankOf(g) ? `<span class="rk-rank">RANK ${rankOf(g)}</span>` : ''}</div>`).join('');
+  const detail = rkOpen.has(m.id) ? `<div class="rk-detail">${sorted.map((g, i) => `<div><span>${i + 1}º ${esc(g.name)}</span><span>${Math.round(g.score).toLocaleString('pt-BR')} pts · ⚔ ${g.attacks} ataques · ${g.units} monstros</span></div>`).join('')}</div>` : '';
+  return `<div class="rk-card"><div class="rk-date">${date}${stars ? ' · G' + stars : ''}</div><div class="rk-line">${cells}<div class="rk-delta ${delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq'}" title="Variação de pontos da temporada">${delta > 0 ? '+' : ''}${delta ?? ''}</div><button class="rk-info" type="button" data-m="${esc(m.id)}">Informações</button></div>${detail}</div>`;
+}
+
+/* a que partida (com placar) cada luta pertence: pelo número no registro da luta, ou pelo horário */
+function siegeBattleGroups(fights){
+  const mine = norm(siegeView.name || '');
+  const matches = Object.entries(siegeView.rankings || {}).map(([id, m]) => ({ id, ...m })).filter(m => (m.guilds || []).some(g => norm(g.name) === mine));
+  const byId = new Map(matches.map(m => [m.id, m]));
+  const groups = new Map(), loose = [];
+  for (const f of fights){
+    const m = byId.get(String(f.log || '').split('_')[0])
+      || matches.find(x => x.start && f.at >= x.start * 1000 - 3600000 && f.at <= ((x.finish || x.start + 43200) + 7200) * 1000);
+    if (m){ if (!groups.has(m.id)) groups.set(m.id, { m, list: [] }); groups.get(m.id).list.push(f); } else loose.push(f);
+  }
+  const ordered = [...groups.values()].sort((x, y) => (y.m.start || 0) - (x.m.start || 0) || y.m.id.localeCompare(x.m.id));
+  ordered.forEach(g => g.list.sort((x, y) => y.at - x.at));
+  return { ordered, loose: loose.sort((x, y) => y.at - x.at), mine };
+}
+
+/* o seletor de cima: temporadas e sieges; na aba Guilda do Desempenho, só as temporadas */
+function fillSiegeScope(){
+  const onlySeasons = siegeView.view === 'season' && (siegeView.part || 'jogadores') === 'guilda';
+  const numbers = seasonNumbers();
+  if (onlySeasons && !isSeasonScope()) siegeView.scope = 'season:' + seasonOf(siegeView.sieges[+siegeView.scope]?.[0]?.at || 0);
+  $('#sgScope').innerHTML = (numbers.length ? numbers : [0]).map(n => {
+    if (onlySeasons) return `<option value="season:${n}">${seasonName(n)}</option>`;
+    const sieges = siegeView.sieges.map((s, i) => seasonOf(s[0].at) === n ? `<option value="${i}">${esc(siegeLabel(s))}</option>` : '').join('');
+    return `<optgroup label="${seasonName(n)}"><option value="season:${n}">${seasonName(n)}</option>${sieges}</optgroup>`;
+  }).join('');
+  if (![...$('#sgScope').options].some(x => x.value === siegeView.scope)) siegeView.scope = $('#sgScope').options[0]?.value || 'season:0';
+  $('#sgScope').value = siegeView.scope;
+}
+
 function renderSiegeAdmin(){
+  fillSiegeScope();
   const { attacks, defenses } = siegeScope(), view = $('#sgView');
   $('#sgExport').disabled = !attacks.length && !defenses.length;
   $$('#sgSub button').forEach(b => b.classList.toggle('active', b.dataset.v === siegeView.view));
@@ -7671,17 +7778,20 @@ function renderSiegeAdmin(){
     const ranking = siegeRanking();
     const totals = siegeTotals(), allPoints = siegePoints();
     const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
-    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']]
+    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por"${(siegeView.part || 'jogadores') === 'jogadores' ? '' : ' hidden'}>${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']]
         .map(([v, t]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${noDefense}`
-      + `<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`
-      + ranking.map(p => {
+      + `<div class="rk-tabs">${[['guilda', 'Guilda'], ['jogadores', 'Jogadores']].map(([v, n]) => `<button type="button" class="rk-part${(siegeView.part || 'jogadores') === v ? ' on' : ''}" data-part="${v}">${n}</button>`).join('')}</div>`
+      + ((siegeView.part || 'jogadores') !== 'guilda' ? '' : (() => { const { ordered, mine } = siegeBattleGroups(attacks); return ordered.length ? ordered.map(g => rkCardHTML(g.m, mine)).join('') : '<div class="sg-empty">Ainda não há placar das partidas desta seleção.</div>'; })())
+      + ((siegeView.part || 'jogadores') !== 'jogadores' ? '' : `<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>` + ranking.map(p => {
         const open = siegeView.open === p.key;
         return `<div class="sg-row"><button class="sg-player" type="button" data-p="${esc(p.key)}" aria-expanded="${open}">
             <span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>
             ${sgStats(p).map(stat).join('')}
           </button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
-      }).join('');
+      }).join(''));
+    view.querySelectorAll('.rk-part').forEach(b => b.addEventListener('click', () => { siegeView.part = b.dataset.part; renderSiegeAdmin(); }));
     $('#sgSort').addEventListener('change', e => { siegeView.sort = e.target.value; renderSiegeAdmin(); });
+    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => { rkOpen.has(b.dataset.m) ? rkOpen.delete(b.dataset.m) : rkOpen.add(b.dataset.m); renderSiegeAdmin(); }));
     view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
       siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
       renderSiegeAdmin();
@@ -7693,7 +7803,15 @@ function renderSiegeAdmin(){
     view.innerHTML = `<div class="sg-filters">
         <select id="sgPlayer" aria-label="Jogador"><option value="">Todos os jogadores</option>${players.map(p => `<option class="sg-nick" value="${esc(p.key)}"${p.key === siegeView.player ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
         <select id="sgResult" aria-label="Resultado">${[['', 'Vitórias e derrotas'], ['W', 'Só vitórias'], ['L', 'Só derrotas']].map(([v, t]) => `<option value="${v}"${v === siegeView.result ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      </div><div class="sg-card sg-rows">${shown.length ? [...shown].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, true)).join('') : '<div class="sg-empty">Nenhuma luta com esse filtro.</div>'}</div>`;
+      </div>${(() => {
+        if (!shown.length) return '<div class="sg-card sg-rows"><div class="sg-empty">Nenhuma luta com esse filtro.</div></div>';
+        const rows = list => `<div class="sg-card sg-rows">${list.map(f => siegeFightHTML(f, true)).join('')}</div>`;
+        // temporada toda: só as lutas; o placar aparece quando uma siege está escolhida
+        if (isSeasonScope()) return rows([...shown].sort((a, b) => b.at - a.at));
+        const { ordered, loose, mine } = siegeBattleGroups(shown);
+        return ordered.map(g => rkCardHTML(g.m, mine) + rows(g.list)).join('') + (loose.length ? (ordered.length ? '<div class="rk-date">Sem placar da partida</div>' : '') + rows(loose) : '');
+      })()}`;
+    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => { rkOpen.has(b.dataset.m) ? rkOpen.delete(b.dataset.m) : rkOpen.add(b.dataset.m); renderSiegeAdmin(); }));
     $('#sgPlayer').addEventListener('change', e => { siegeView.player = e.target.value; renderSiegeAdmin(); });
     $('#sgResult').addEventListener('change', e => { siegeView.result = e.target.value; renderSiegeAdmin(); });
   }
@@ -7759,7 +7877,7 @@ async function siegeCanvas(){
 
   c.fillStyle = gradient(0, canvas.height, '#2c1e14', '#120c08');
   c.fillRect(0, 0, W, canvas.height);
-  const title = siegeView.view === 'season' ? recordTitle() : 'Partidas';
+  const title = siegeView.view === 'season' ? recordTitle() : 'Batalhas';
   text(`${tr(title)} · ${siegeView.name}`, W / 2, 42, 34, '#f2c969', 'center', W - 40);
   text(tr(scopeLabel()), W / 2, 84, 20, '#d5c2a3', 'center', W - 40);
   let y = HEAD;
@@ -7813,7 +7931,7 @@ async function downloadSiegeImage(){
     const day = isSeasonScope() ? `temporada-${siegeView.scope.slice(7)}` : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const kind = siegeView.view === 'season' ? 'desempenho' : 'partidas';
+    const kind = siegeView.view === 'season' ? 'desempenho' : 'batalhas';
     a.download = `siege-${siegeView.guild}-${kind}-${day}.png`;
     document.body.appendChild(a);
     a.click();
@@ -8448,7 +8566,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Baixar a visão atual como imagem (PNG)','Download the current view as an image (PNG)'],
     ['⬇ Baixar imagem','⬇ Download image'],
     ['Recarregar as partidas da nuvem','Reload battles'],
-    ['Temporada','Season'], ['Partidas','Battles'], ['Defesas','Defenses'], ['Ataques','Attacks'],
+    ['Temporada','Season'], ['Partidas','Battles'], ['Batalhas','Battles'], ['Defesas','Defenses'], ['Ataques','Attacks'],
     ['Desempenho da temporada','Season record'], ['Desempenho','Performance'], ['Desempenho da siege','Siege record'],
     ['Temporada (todas as sieges)','Season (all sieges)'], ['Temporada {n} (atual)','Season {0} (current)'], ['Temporada {n}','Season {0}'], ['Nenhuma partida registrada nesta seleção.','No battles recorded for this selection.'],
     ['Ordenar por','Sort by'],
