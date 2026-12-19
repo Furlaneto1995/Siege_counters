@@ -2,7 +2,7 @@
    App shell em cache-first; retratos do CDN em cache-first permanente. */
 'use strict';
 
-const VERSION    = 'v103';
+const VERSION    = 'v104';
 const SHELL      = `siege-shell-${VERSION}`;
 const PORTRAITS  = 'siege-portraits'; // sem versão: atualizar o app não apaga os retratos
 const CDN        = 'https://raw.githubusercontent.com/swarfarm/swarfarm/';
