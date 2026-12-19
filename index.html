@@ -1114,6 +1114,8 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
   .topbar .topbar-actions .btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:6px;padding-right:6px;font-size:12.5px;line-height:1.2}
   .topbar .topbar-actions .btn[hidden]{display:none}
   .topbar .btn-lang{height:auto;min-height:34px;padding:0 8px}
+  .topbar{position:relative}
+  .topbar .topbar-actions .btn-siege-top{position:absolute;top:8px;right:12px;flex:none;width:auto;padding:5px 10px;font-size:12px}
 }
 /* telas estreitas: autor e placar sempre na mesma linha; os botões ficam na linha de baixo */
 @media (max-width:860px){
@@ -1268,6 +1270,9 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 /* botão Siege na barra do topo */
 .btn-siege-top{display:inline-flex;align-items:center;gap:6px;color:var(--gold);border-color:rgba(218,165,32,.5)}
 .btn-siege-top[hidden]{display:none}
+.agm-kinds{display:flex;gap:8px}
+.agm-kinds .agm-btn{flex:1;padding:9px 10px;font-size:13px}
+.agm-btn.on{background:linear-gradient(#7a531f,#4a3012);border-color:#e0b85a;color:#f6e6bf}
 /* membros das guildas */
 .agm-summary{display:flex;gap:10px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
 .agm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;padding:9px 14px;border-radius:10px;background:linear-gradient(#3a2a1b,#241810);border:1px solid rgba(140,105,50,.5)}
@@ -1275,6 +1280,7 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 .agm-hint{flex:1;align-self:center;text-align:right;font-size:11px;color:#a89070}
 .admin-guild-member-section{background:linear-gradient(180deg,#2b1d12,#1a110a);border:1px solid rgba(140,105,50,.5);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .agm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(140,105,50,.3)}
+.admin-guild-member-section.collapsed .agm-head{border-bottom:0;margin-bottom:0;padding-bottom:0}
 .agm-id{display:flex;align-items:center;gap:12px;min-width:0}
 .agm-crest{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#7a531f,#3a2410);border:1px solid #e0b85a}
 .agm-title{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -1802,8 +1808,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
               </div>
             </div>
             <div style="display:flex; gap:6px;">
-              <button class="btn btn-ghost btn-sm" id="btnViewGuildSiege" type="button" title="Ver o desempenho da siege" style="font-size:11px; padding:3px 8px; color:var(--gold); border-color:rgba(218,165,32,.4);">⚔️ Siege</button>
-              <button class="btn btn-ghost btn-sm" id="btnViewCurrentGuildMembers" type="button" title="Ver quem está conectado nesta guilda" style="font-size:11px; padding:3px 8px; color:var(--gold); border-color:rgba(218,165,32,.4);">👥 Membros</button>
               <button class="btn btn-ghost btn-sm btn-danger" id="btnRemoveGuildAccess" type="button" title="Desconectar desta guilda" style="font-size:11px; padding:3px 8px;">Sair</button>
             </div>
           </div>
@@ -1815,7 +1819,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         <div class="adm-area-head"><b>Área do Administrador</b><span class="user-code-badge">PAINEL ADM</span></div>
         <div class="adm-options">
           <button class="adm-opt" id="btnMenuOpenGuildMembers" type="button"><span class="adm-ic">🏰</span><span><b>Membros das Guildas</b><small>Participantes, códigos e vínculos com o jogo</small></span><i>›</i></button>
-          <button class="adm-opt" id="btnMenuOpenSiege" type="button"><span class="adm-ic">⚔️</span><span><b>Siege</b><small>Desempenho, partidas e ranking</small></span><i>›</i></button>
           <button class="adm-opt" id="btnMenuOpenAdminFull" type="button"><span class="adm-ic">📋</span><span><b>Perfis na Nuvem</b><small>Todos os perfis salvos</small></span><i>›</i></button>
         </div>
       </div>
@@ -2037,6 +2040,11 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
           <span style="font-size:13px; font-weight:800; color:var(--gold);">Perfis salvos na nuvem</span>
           <button class="btn btn-ghost btn-sm" id="btnAdminRefresh" type="button" title="Recarregar lista da nuvem">↺ Atualizar</button>
+        </div>
+
+        <div class="agm-kinds" id="profKindBar">
+          <button class="agm-btn on" id="btnProfKindGuild" type="button">🏰 Guildas</button>
+          <button class="agm-btn" id="btnProfKindPlayer" type="button">👤 Players</button>
         </div>
 
         <div class="admin-profiles-list" id="adminProfilesList">
@@ -3438,11 +3446,31 @@ if (inpTarget){
   });
 }
 
+/* ---------- cache da nuvem ---------- */
+/* o Firebase devolve um ETag por caminho: com ele a nuvem só manda os dados se mudaram (304 = sem mudança, 0 bytes) */
+const etagKey = url => 'sw_etag:' + url.replace(dbUrl(), '');
+function cloudCached(url){
+  try { const c = JSON.parse(localStorage.getItem(etagKey(url)) || 'null'); return c ? c.d : undefined; } catch { return undefined; }
+}
+async function cloudJson(url){
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(etagKey(url)) || 'null'); } catch {}
+  const headers = { 'X-Firebase-ETag': 'true' };
+  if (c && c.e) headers['if-none-match'] = c.e;
+  const res = await fetch(url, { headers, cache: 'no-store' });
+  if (res.status === 304 && c) return c.d;
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const d = await res.json();
+  const e = res.headers.get('etag');
+  if (e){ try { localStorage.setItem(etagKey(url), JSON.stringify({ e, d })); } catch { /* sem espaço: segue sem cache */ } }
+  return d;
+}
+
 /* ---------- vitórias e derrotas ---------- */
 /* Cada partida é um registro próprio em _battles/<sala>/<counter>/<id>: dois membros
    registrando ao mesmo tempo não se sobrescrevem. W e L são contados a partir deles. */
 var battles = {};
-var battlesRoom = '';
+var battlesRoom = '', battlesReady = ''; // battlesReady: sala cujo placar já chegou
 var openHistoryId = null;
 
 const battleKey = id => String(id).replace(/[.#$\[\]\/]/g, '_');
@@ -3454,6 +3482,8 @@ function ensureBattles(){
   if (path === battlesRoom) return;
   battlesRoom = path;
   battles = {};
+  battlesReady = '';
+  if (path && !isAllGuildsView()){ const c = cloudCached(battleUrl(path)); if (c){ battles = c; battlesReady = path; } } // mostra o que já está guardado; a nuvem só manda se mudou
   if (path) loadBattles();
 }
 
@@ -3489,14 +3519,16 @@ async function loadBattles(){
   if (!path) return;
   if (isAllGuildsView()) return loadAllGuilds();
   try {
-    const res = await fetch(battleUrl(path), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = (await res.json()) || {};
-    if (roomPath() !== path || JSON.stringify(data) === JSON.stringify(battles)) return;
+    const data = (await cloudJson(battleUrl(path))) || {};
+    if (roomPath() !== path) return;
+    const wasReady = battlesReady === path;
+    battlesReady = path;
+    if (wasReady && JSON.stringify(data) === JSON.stringify(battles)) return;
     battles = data;
     refreshBattleViews();
   } catch (err){
     console.warn('Erro ao carregar partidas:', err);
+    if (roomPath() === path && battlesReady !== path){ battlesReady = path; refreshBattleViews(); } // sem rede: mostra a lista mesmo assim
   }
 }
 
@@ -3849,13 +3881,11 @@ async function readSwexFiles(files){
 
 /* dados atuais da sala, direto da nuvem, para não gravar por cima de ninguém */
 async function fetchRoomFresh(path){
-  const [roomRes, histRes] = await Promise.all([
-    fetch(`${dbUrl()}/rooms/${path}.json`, { cache: 'no-store' }),
-    fetch(battleUrl(path), { cache: 'no-store' }),
+  const [data, history] = await Promise.all([
+    cloudJson(`${dbUrl()}/rooms/${path}.json`),
+    cloudJson(battleUrl(path)),
   ]);
-  if (!roomRes.ok || !histRes.ok) throw new Error('sem acesso à nuvem');
-  const data = await roomRes.json();
-  return { list: data ? extractEntries(data) : [], history: (await histRes.json()) || {} };
+  return { list: data ? extractEntries(data) : [], history: history || {} };
 }
 
 /* separa o que bate com counters existentes do que é time novo */
@@ -4411,8 +4441,11 @@ function appendDefenses(host, groups, from){
 
 function renderList(){
   document.documentElement.classList.toggle('guild-tab', inGuildTab());
+  updateTopSiegeBtn();
   $('#btnMeta').hidden = roomPath(userNick()) !== ALL_GUILDS_USER; // as defesas meta são só do furland
   ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
+  // placar ainda não chegou: não mostra a lista (apareceria com W0 L0 e fora de ordem)
+  const loadingB = Boolean(roomPath()) && (isAllGuildsView() ? allGuildsState !== 'erro' && (allGuildsState !== 'ok' || battles !== allGuildBattles) : battlesReady !== roomPath());
   entries = (entries || []).filter(isValidEntry);
   updateDuplicateBar();
   const filterInput = $('#inpFilter');
@@ -4435,10 +4468,13 @@ function renderList(){
 
   const emptyEl = $('#empty');
   if (emptyEl){
-    emptyEl.style.display = shown.length ? 'none' : 'block';
+    emptyEl.style.display = shown.length && !loadingB ? 'none' : 'block';
+    emptyEl.querySelectorAll('small, button').forEach(x => { x.style.display = loadingB ? 'none' : ''; });
     const p = emptyEl.querySelector('p');
     if (p){
-      if (!shown.length && isAllGuildsView() && allGuildsState !== 'ok'){
+      if (loadingB && shown.length){
+        p.textContent = 'Carregando os counters...';
+      } else if (!shown.length && isAllGuildsView() && allGuildsState !== 'ok'){
         p.textContent = allGuildsState === 'erro' ? 'Não foi possível carregar os counters das guildas.' : 'Carregando os counters das guildas...';
       } else if (!shown.length && picked.length){
         p.textContent = 'Nenhum counter registrado bate com essa defesa.';
@@ -4461,7 +4497,7 @@ function renderList(){
       openDef = '';
     }
     host.innerHTML = '';
-    let groups = groupByDefense(shown);
+    let groups = loadingB ? [] : groupByDefense(shown);
     if (metaView) groups = metaTop(groups); // Meta: só as 20 mais atacadas, da mais atacada para a menos
     else if (inGuildTab()) groups = groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) })).sort((a, b) => b.n - a.n).map(r => r.group); // aba da guilda: mesma ordem do Meta, com todas as defesas
     if (autoOpenDef && shown.length){
@@ -4936,17 +4972,13 @@ async function switchRoom(newRoom, fetchCloud = true){
 
   // 3. Limpa draft do builder
   clearDraft();
+  if (prevPath !== nextPath){ entries = loadForRoom(nextPath) || []; renderList(); } // evita a lista do perfil anterior aparecer enquanto carrega
 
   // 4. Ao abrir um perfil, busca os dados da nuvem
   if (fetchCloud && cloudOn()){
     syncMsg(`Buscando counters de "${nextRoom}" na nuvem...`, 'busy');
     try {
-      const res = await fetch(`${dbUrl()}/rooms/${nextPath}.json`);
-      if (res.status === 401 || res.status === 403){
-        throw new Error('Permissão negada no Firebase.');
-      }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const data = await cloudJson(`${dbUrl()}/rooms/${nextPath}.json`); // 304 = sem mudança: usa o que está guardado
       if (localStorage.getItem(ROOM_KEY) !== nextRoom) return; // já trocou de novo
 
       if (data && typeof data === 'object'){
@@ -4959,7 +4991,6 @@ async function switchRoom(newRoom, fetchCloud = true){
         }
         setLastUpdated(remoteUpdated, nextPath);
         syncMsg(`✔ ${entries.length} counter(s) carregados da nuvem para "${nextRoom}".`, 'ok');
-        toast(`✔ Perfil "${nextRoom}": ${entries.length} counter(s) carregados`);
       } else {
         // Perfil novo na nuvem (data === null)
         const localData = loadForRoom(nextPath);
@@ -4971,7 +5002,6 @@ async function switchRoom(newRoom, fetchCloud = true){
           setLastUpdated(Date.now(), nextPath);
         }
         syncMsg(`Perfil "${nextRoom}" ativo (${entries.length} counters).`, 'ok');
-        toast(`✔ Perfil "${nextRoom}" ativo (${entries.length} counters)`);
       }
     } catch (err) {
       console.warn('Erro ao carregar da nuvem:', err);
@@ -6090,7 +6120,7 @@ function requireAdminAuth(onSuccess){
 
 function updateTopSiegeBtn(){
   const b = $('#btnTopSiege');
-  if (b) b.hidden = !(isAdminAuthorized() || isGuildUnlocked(getActiveGuildSlug()));
+  if (b) b.hidden = !(inGuildTab() && (isAdminAuthorized() || isGuildUnlocked(getActiveGuildSlug()))); // só na aba da guilda
 }
 function updateAdminUIState(){
   const isAdm = isAdminAuthorized();
@@ -6594,6 +6624,27 @@ async function updateAdminTotalMembersBadge(){
   badge.textContent = '0';
 }
 
+/* perfis na nuvem: guildas e players em listas separadas */
+let profileKind = 'guild';
+function applyProfileKind(){
+  const cards = [...document.querySelectorAll('#adminProfilesList > [data-kind]')];
+  const n = kind => cards.filter(c => c.dataset.kind === kind).length;
+  $('#btnProfKindGuild').textContent = `🏰 Guildas (${n('guild')})`;
+  $('#btnProfKindPlayer').textContent = `👤 Players (${n('player')})`;
+  $('#btnProfKindGuild').classList.toggle('on', profileKind === 'guild');
+  $('#btnProfKindPlayer').classList.toggle('on', profileKind === 'player');
+  cards.forEach(c => { c.style.display = c.dataset.kind === profileKind ? '' : 'none'; });
+  $('#adminProfilesList .agm-none')?.remove();
+  if (!n(profileKind)){
+    const e = document.createElement('div');
+    e.className = 'agm-none';
+    e.style.cssText = 'padding:15px;text-align:center;color:#c8a878;';
+    e.textContent = profileKind === 'guild' ? 'Nenhuma guilda na nuvem.' : 'Nenhum player na nuvem.';
+    $('#adminProfilesList').appendChild(e);
+  }
+}
+$('#btnProfKindGuild').addEventListener('click', () => { profileKind = 'guild'; applyProfileKind(); });
+$('#btnProfKindPlayer').addEventListener('click', () => { profileKind = 'player'; applyProfileKind(); });
 async function loadAdminProfilesList(){
   const container = $('#adminProfilesList');
   if (!container) return;
@@ -6662,6 +6713,7 @@ async function loadAdminProfilesList(){
         ? '<span>🏰</span>'
         : '<span style="color:#5bb2ff; filter:drop-shadow(0 0 1px #3b82f6); font-size:15px;">👤</span>';
 
+      card.dataset.kind = isGuildProf ? 'guild' : 'player';
       card.innerHTML = `
         <div class="admin-profile-info">
           <div class="admin-profile-title">
@@ -6784,6 +6836,7 @@ async function loadAdminProfilesList(){
 
       container.appendChild(card);
     });
+    applyProfileKind();
   } catch (err) {
     container.innerHTML = '<div style="padding:15px;text-align:center;color:#f0a5a5;">Erro ao listar perfis da nuvem.</div>';
   }
@@ -7056,12 +7109,14 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
       // minimizar esconde só a lista de membros desta guilda
       const body = gSection.lastElementChild;
       body.hidden = collapsed;
+      gSection.classList.toggle('collapsed', collapsed);
       if (collapsed) body.style.display = 'none';
       const bodyDisplay = body === gHeader ? '' : (membersList.length ? 'flex' : 'block');
       gHeader.querySelector('.btn-admin-toggle-g').addEventListener('click', ev => {
         const hide = !collapsedGuilds.has(gSlug);
         if (hide) collapsedGuilds.add(gSlug); else collapsedGuilds.delete(gSlug);
         body.hidden = hide;
+        gSection.classList.toggle('collapsed', hide);
         body.style.display = hide ? 'none' : bodyDisplay;
         ev.currentTarget.textContent = hide ? '▸ Mostrar' : '▾ Minimizar';
         ev.currentTarget.setAttribute('aria-expanded', String(!hide));
@@ -7443,14 +7498,15 @@ function metaTop(groups){
     .filter(r => r.n).sort((a, b) => b.n - a.n).slice(0, META_TOP).map(r => r.group);
 }
 async function setMetaView(on){
+  // liga o Meta antes de trocar de perfil: a tela não passa pela lista do perfil pessoal
+  metaView = on;
+  if (on) secretView = false;
+  document.documentElement.classList.toggle('meta-open', on);
   // o Meta do furland soma todas as guildas: sai do perfil de uma guilda para a visão de todas
   if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
     await switchRoom(userNick(), true);
     saveProfileState();
   }
-  metaView = on;
-  if (on) secretView = false;
-  document.documentElement.classList.toggle('meta-open', on);
   updateSwitcherState();
   renderList();
   window.scrollTo(0, 0);
@@ -7746,8 +7802,6 @@ function openSiege(){
   if (isAdminAuthorized()) openAdminModal('siege');
   else openMemberSiege();
 }
-$('#btnViewGuildSiege').addEventListener('click', () => { closeSync(); openSiege(); });
-$('#btnMenuOpenSiege').addEventListener('click', () => { closeSync(); openSiege(); });
 // abre a siege da guilda escolhida (a da aba atual, ou a última escolhida)
 $('#btnTopSiege').addEventListener('click', () => {
   const g = getActiveGuildSlug();
