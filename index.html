@@ -1102,6 +1102,7 @@ button, select, input, .slot, .mon {
 
 /* tela Meta: sem Novo counter nem as abas Counters / Safe */
 html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
+html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 /* botão de idioma, dentro do menu */
 .btn-lang{display:inline-flex;align-items:center;gap:6px;flex:none;height:34px;padding:0 9px;border-radius:7px;
   border:1px solid var(--line2);background:#231710;color:var(--cream);font-size:12px;font-weight:800}
@@ -1264,6 +1265,9 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 #membersModal .modal-body{flex:1;min-height:0;overflow:auto!important}
 #membersModal .modal-body > *{width:min(980px,100%);margin-inline:auto;flex-shrink:0}
 #membersModal .members-empty{grid-column:1/-1}
+/* botão Siege na barra do topo */
+.btn-siege-top{display:inline-flex;align-items:center;gap:6px;color:var(--gold);border-color:rgba(218,165,32,.5)}
+.btn-siege-top[hidden]{display:none}
 /* membros das guildas */
 .agm-summary{display:flex;gap:10px;align-items:stretch;margin-bottom:12px;flex-wrap:wrap}
 .agm-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;padding:9px 14px;border-radius:10px;background:linear-gradient(#3a2a1b,#241810);border:1px solid rgba(140,105,50,.5)}
@@ -1566,6 +1570,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </div>
     <div class="topbar-actions">
       <button class="btn btn-ghost" id="btnInstall" type="button" hidden title="Instalar como aplicativo">⤓ Instalar</button>
+      <button class="btn btn-ghost btn-siege-top" id="btnTopSiege" type="button" hidden title="Desempenho da siege"><span>⚔️</span><span class="add-label">Siege</span></button>
       <button class="btn btn-add" id="btnNew" type="button" title="Registrar novo counter">
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
@@ -1582,10 +1587,6 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         </div>
 
         <div class="slots slots-search" id="qSlots"></div>
-
-        <div class="search-filter-wrap">
-          <input type="search" id="inpFilter" placeholder="🔎 Filtrar por monstro da defesa..." autocomplete="off">
-        </div>
 
         <div class="search-actions">
           <button class="btn btn-ghost btn-sm" id="btnQClear" type="button">Limpar busca</button>
@@ -4409,6 +4410,7 @@ function appendDefenses(host, groups, from){
 }
 
 function renderList(){
+  document.documentElement.classList.toggle('guild-tab', inGuildTab());
   $('#btnMeta').hidden = roomPath(userNick()) !== ALL_GUILDS_USER; // as defesas meta são só do furland
   ensureBattles(); // na visão de todas as guildas é o que dispara o carregamento
   entries = (entries || []).filter(isValidEntry);
@@ -4461,6 +4463,7 @@ function renderList(){
     host.innerHTML = '';
     let groups = groupByDefense(shown);
     if (metaView) groups = metaTop(groups); // Meta: só as 20 mais atacadas, da mais atacada para a menos
+    else if (inGuildTab()) groups = groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) })).sort((a, b) => b.n - a.n).map(r => r.group); // aba da guilda: mesma ordem do Meta, com todas as defesas
     if (autoOpenDef && shown.length){
       autoOpenDef = false;
       // os 3 monstros da defesa escolhidos e só uma defesa idêntica: abre direto os ataques
@@ -5182,6 +5185,7 @@ function updateGuildMenuUI(){
   const isUnlocked = isGuildUnlocked(gSlug);
   const lockedBox = $('#guildLockedBox');
   const unlockedBox = $('#guildUnlockedBox');
+  updateTopSiegeBtn();
 
   if (lockedBox) lockedBox.style.display = isUnlocked ? 'none' : 'block';
   if (unlockedBox) unlockedBox.style.display = isUnlocked ? 'block' : 'none';
@@ -5203,14 +5207,15 @@ function updateSwitcherState(){
   if (labelPers){
     labelPers.textContent = userNick() || 'Pessoal';
   }
+  const isFur = roomPath(userNick()) === ALL_GUILDS_USER; // o furland escolhe qualquer guilda
   if (labelGuild){
-    labelGuild.textContent = gName || 'Guilda';
+    labelGuild.textContent = (gName || 'Guildas') + (isFur ? ' ▾' : '');
   }
 
   const guildUnlocked = isGuildUnlocked(gSlug);
   if (btnGuild){
-    btnGuild.style.display = (guildUnlocked && gSlug) ? 'inline-flex' : 'none';
-    btnGuild.title = `Perfil coletivo ${gName || 'Guilda'} (todos adicionam)`;
+    btnGuild.style.display = ((guildUnlocked && gSlug) || isFur) ? 'inline-flex' : 'none';
+    btnGuild.title = isFur ? 'Trocar de guilda' : `Perfil coletivo ${gName || 'Guilda'} (todos adicionam)`;
     btnGuild.classList.toggle('active', !!isGuild && !metaView);
   }
 
@@ -5512,10 +5517,46 @@ if (btnSwitchPersonal){
   });
 }
 
+/* furland: lista de todas as guildas para trocar com um toque */
+async function openGuildPicker(btn){
+  document.querySelectorAll('.kind-menu').forEach(m => m.remove());
+  const guilds = await fetchGuilds();
+  if (!guilds) return toast('✕ Não foi possível carregar as guildas');
+  const cur = (roomName() || '').toLowerCase().trim();
+  const menu = document.createElement('div');
+  menu.className = 'kind-menu';
+  menu.innerHTML = Object.values(guilds).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'))
+    .map(g => `<button type="button" data-s="${esc(g.slug)}" data-n="${esc(g.name)}"${cur === String(g.slug).toLowerCase() ? ' class="on"' : ''}>🏰 ${esc(g.name)}</button>`).join('');
+  document.body.appendChild(menu);
+  const r = btn.getBoundingClientRect();
+  menu.style.top = (window.scrollY + r.bottom + 4) + 'px';
+  menu.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+  menu.addEventListener('click', async ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    menu.remove();
+    unlockGuild(b.dataset.s, '', b.dataset.n);
+    await switchRoom(b.dataset.s, true);
+    saveProfileState();
+    updateSwitcherState();
+    toast(`✔ ${b.dataset.n}`);
+  });
+  setTimeout(() => document.addEventListener('click', function close(ev){
+    if (!menu.contains(ev.target)) menu.remove();
+    document.removeEventListener('click', close);
+  }), 0);
+}
 const btnSwitchCD8 = $('#btnSwitchCD8');
 if (btnSwitchCD8){
   btnSwitchCD8.addEventListener('click', async () => {
-    leaveMeta();
+    // furland: já numa guilda, o toque abre a lista; vindo do Pessoal ou do Meta, abre a guilda escolhida
+    if (roomPath(userNick()) === ALL_GUILDS_USER && (inGuildTab() || !getActiveGuildSlug() || !isGuildUnlocked(getActiveGuildSlug()))){
+      leaveMeta();
+      return openGuildPicker(btnSwitchCD8);
+    }
+    // sai do Meta sem redesenhar: a troca de sala já redesenha, e assim a tela não pisca no perfil do furland
+    if (metaView && isGuildUnlocked(getActiveGuildSlug())){ metaView = false; document.documentElement.classList.remove('meta-open'); }
+    else leaveMeta();
     const gSlug = getActiveGuildSlug();
     const gName = getActiveGuildName();
     if (!isGuildUnlocked(gSlug)){
@@ -6047,8 +6088,13 @@ function requireAdminAuth(onSuccess){
   }
 }
 
+function updateTopSiegeBtn(){
+  const b = $('#btnTopSiege');
+  if (b) b.hidden = !(isAdminAuthorized() || isGuildUnlocked(getActiveGuildSlug()));
+}
 function updateAdminUIState(){
   const isAdm = isAdminAuthorized();
+  updateTopSiegeBtn();
   const topAdmBtn = $('#btnTopAdmin');
   if (topAdmBtn){
     topAdmBtn.style.display = isAdm ? 'inline-flex' : 'none';
@@ -7149,8 +7195,11 @@ $('#regTitle').textContent = edit ? '✏️ Editar counter' : inSecretTab() ? '�
   $('#inpKind').value = old ? kindOf(old) : inSecretTab() ? 'secret' : '';
 }
 
+/* novo counter só no perfil pessoal: na aba da guilda os counters vêm do SWGT */
+const inGuildTab = () => { const cur = (roomName() || '').toLowerCase().trim(); return Boolean(cur) && (cur === (getActiveGuildSlug() || '').toLowerCase() || cur === 'cd8'); };
 function openReg(){
-  if (isAllGuildsView()) return toast('Para adicionar um counter, entre no perfil da guilda');
+  if (isAllGuildsView()) return toast('Para adicionar um counter, entre no seu perfil pessoal');
+  if (inGuildTab()) return toast('Na aba da guilda os counters vêm do SWGT. Adicione pelo perfil pessoal.');
   editing = null;
   clearDraft();
   setRegMode();
@@ -7253,11 +7302,6 @@ $('#starFilters').addEventListener('click', e => {
   renderGrid();
 });
 
-let filterTimer;
-$('#inpFilter').addEventListener('input', () => {
-  clearTimeout(filterTimer);
-  filterTimer = setTimeout(renderList, 200); // espera parar de digitar
-});
 const btnClearAll = $('#btnClearAll');
 if (btnClearAll){
   btnClearAll.addEventListener('click', async () => {
@@ -7398,7 +7442,12 @@ function metaTop(groups){
   return groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) }))
     .filter(r => r.n).sort((a, b) => b.n - a.n).slice(0, META_TOP).map(r => r.group);
 }
-function setMetaView(on){
+async function setMetaView(on){
+  // o Meta do furland soma todas as guildas: sai do perfil de uma guilda para a visão de todas
+  if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
+    await switchRoom(userNick(), true);
+    saveProfileState();
+  }
   metaView = on;
   if (on) secretView = false;
   document.documentElement.classList.toggle('meta-open', on);
@@ -7699,6 +7748,12 @@ function openSiege(){
 }
 $('#btnViewGuildSiege').addEventListener('click', () => { closeSync(); openSiege(); });
 $('#btnMenuOpenSiege').addEventListener('click', () => { closeSync(); openSiege(); });
+// abre a siege da guilda escolhida (a da aba atual, ou a última escolhida)
+$('#btnTopSiege').addEventListener('click', () => {
+  const g = getActiveGuildSlug();
+  if (g) siegeView.guild = g;
+  openSiege();
+});
 $('#siegeClose').addEventListener('click', closeMemberSiege);
 $('#siegeModal').addEventListener('click', e => { if (e.target.id === 'siegeModal') closeMemberSiege(); });
 
