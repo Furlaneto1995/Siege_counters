@@ -1533,16 +1533,27 @@ html .def-detail .card.atk-only > .card-note{grid-column:1/-1;grid-row:auto}
 html .def-detail .card.atk-only:not(.open) .card-author,
 html .def-detail .card.atk-only:not(.open) .ticks-badges-v,
 html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
-/* celular: cada ataque em 2 linhas fixas. 1ª: monstros + W/L/%. 2ª: escudo/cadeado e botões à esquerda, Histórico à direita */
+/* celular: ataque em 2 linhas. Monstros grandes à esquerda (altura de W/L/% + Histórico juntos); à direita, em cima o placar e embaixo
+   escudo/cadeado e botões coladinhos no Histórico */
 @media (max-width:540px){
+  html .def-detail .card.card.atk-only{grid-template-columns:auto minmax(0,1fr);gap:6px 8px}
+  html .def-detail .card.atk-only > .card-side{grid-column:1;grid-row:1 / span 2;align-self:center}
+  html .def-detail .card.atk-only .mini-wrap{width:54px;max-width:54px}
+  html .def-detail .card.atk-only .mini{width:54px;height:54px}
   html .def-detail .card.atk-only > .card-meta,
   html .def-detail .card.atk-only .card-tags,
   html .def-detail .card.atk-only .card-score{display:contents}
-  html .def-detail .card.atk-only .score-duo{grid-column:2;grid-row:1;justify-self:end;align-self:center}
-  html .def-detail .card.atk-only .card-btns{grid-column:1/-1;grid-row:2;justify-self:start;align-self:center}
-  html .def-detail .card.atk-only .battle-btn.history{grid-column:1/-1;grid-row:2;justify-self:end;align-self:center}
+  html .def-detail .card.atk-only .score-duo{grid-column:2;grid-row:1;justify-self:end;align-self:end}
+  html .def-detail .card.atk-only .battle-btn.history{grid-column:2;grid-row:2;justify-self:end;align-self:start;min-width:76px;padding:0 6px;height:28px}
+  html .def-detail .card.atk-only .card-btns{grid-column:2;grid-row:2;justify-self:end;align-self:start;flex-wrap:wrap;justify-content:flex-end;gap:4px;padding-right:80px;max-width:100%;min-height:28px}
+  html .def-detail .card.atk-only .card-btns .kind-ic-b{order:99;padding:0 2px}
   html .def-detail .card.atk-only .card-author{grid-column:1/-1;grid-row:3}
   html .def-detail .card.atk-only > .card-note{grid-row:4}
+  /* a defesa fica fixa embaixo do cabeçalho enquanto os ataques rolam */
+  .def-hero{position:sticky;top:var(--hdr-h,0px);z-index:6;padding:6px 8px;gap:4px;margin-bottom:2px;box-shadow:0 6px 10px rgba(0,0,0,.55)}
+  .def-hero .mini-wrap{max-width:54px}
+  .def-hero .card-team{gap:6px}
+  #profView .def-hero{top:var(--pv-h,52px)}
 }
 @media (max-width:359px){
   html .def-detail .card.atk-only .mini-wrap{width:38px;max-width:38px}
@@ -3717,6 +3728,7 @@ function closeBattleHistory(){
 $('#battleClose').addEventListener('click', closeBattleHistory);
 $('#battleModal').addEventListener('click', e => { if (e.target.id === 'battleModal') closeBattleHistory(); });
 
+(() => { const h = document.querySelector('.app-header-fixed'); if (!h) return; const set = () => document.documentElement.style.setProperty('--hdr-h', Math.round(h.getBoundingClientRect().height) + 'px'); set(); new ResizeObserver(set).observe(h); })();
 // durante a siege, busca o que os outros registraram enquanto o app está na tela
 setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadBattles(); });
