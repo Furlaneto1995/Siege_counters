@@ -1548,6 +1548,10 @@ html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
   html .def-detail .card.atk-only .battle-btn.history{grid-column:2;grid-row:2;justify-self:end;align-self:start;min-width:76px;padding:0 6px;height:28px}
   html .def-detail .card.atk-only .card-btns{grid-column:2;grid-row:2;justify-self:end;align-self:start;flex-wrap:wrap;justify-content:flex-end;gap:4px;padding-right:80px;max-width:100%;min-height:28px}
   html .def-detail .card.atk-only .card-btns .kind-ic-b{order:99;padding:0 2px}
+  /* a área dos ícones fica por cima do Histórico (mesma célula): só os próprios botões recebem toque */
+  html .def-detail .card.atk-only .card-btns{pointer-events:none}
+  html .def-detail .card.atk-only .card-btns > *{pointer-events:auto}
+  html .def-detail .card.atk-only .battle-btn.history{z-index:2;position:relative}
   html .def-detail .card.atk-only .card-author{grid-column:1/-1;grid-row:3}
   html .def-detail .card.atk-only > .card-note{grid-row:4}
   /* a defesa fica fixa embaixo do cabeçalho enquanto os ataques rolam */
