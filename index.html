@@ -1149,6 +1149,16 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
   .panel-search .search-filter-wrap{order:3;flex:1 1 150px;width:auto;min-width:150px}
   .panel-search .search-actions{order:4;width:auto}
 }
+/* celular: o botão de limpar fica na mesma linha, só com o ícone (economiza uma linha) */
+@media (max-width:540px){
+  .panel-search .search-row{flex-wrap:nowrap}
+  .panel-search .search-brand{flex:none;gap:5px}
+  .panel-search .search-brand h2{white-space:nowrap;font-size:12.5px}
+  .panel-search .search-brand .badge{flex:none;font-size:12px;padding:1px 6px}
+  .panel-search .search-actions{order:0;width:auto;flex:none}
+  #btnQClear{font-size:0;padding:0;width:30px;height:30px;display:grid;place-items:center}
+  #btnQClear::before{content:"✕";font-size:14px;line-height:1}
+}
 @media (max-width:420px){
   .list-head{gap:5px;padding-left:9px;padding-right:9px}
   /* os três monstros de cada time sempre na mesma linha */
@@ -1228,7 +1238,7 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 .rk-g.me{background:linear-gradient(#6b4a1c,#3b2810);border-color:#e0b85a;box-shadow:0 0 6px rgba(224,184,90,.35)}
 .rk-pos{position:absolute;top:0;left:5px;font-size:11px;font-weight:800;color:#1a1005;background:#e0b85a;padding:1px 6px 3px;border-radius:0 0 6px 6px}
 .rk-g:nth-child(2) .rk-pos{background:#cfd3da}.rk-g:nth-child(3) .rk-pos{background:#d08a4a}
-.rk-name{font-size:11px;font-weight:700;overflow-wrap:anywhere;line-height:1.15}
+.rk-name{font-size:11px;font-weight:700;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rk-stars{position:relative;display:block;width:39px;height:12px}
 .rk-stars img{position:absolute;left:0;top:0;height:12px;width:auto}
 .rk-stars .off{filter:grayscale(1) brightness(.5);opacity:.8}
@@ -1246,6 +1256,20 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 .rk-info{align-self:center;font-size:11px;padding:7px 8px;border-radius:7px;background:#7a531f;color:#f6e6bf;border:1px solid #c9a24a;cursor:pointer}
 .rk-rank{font-size:10px;font-weight:700;color:#e0b85a;letter-spacing:.3px}
 .rk-date{font-size:11px;color:#a89070;padding:0 2px}
+.sg-click{cursor:pointer;position:relative}
+.sg-click .sg-more{position:absolute;right:10px;top:9px;font-size:11px;font-weight:700;color:#c9a24a}
+.sg-row.gone .sg-nick,.sg-row.gone .sg-points{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#e5483f}
+.sg-row.gone .sg-player{opacity:.8}
+.rk-overlay-head .rk-info{white-space:nowrap;flex:none}
+.rk-overlay-head h3{min-width:0}
+.sg-left-tag{font-size:11px;font-weight:800;color:#ffb3ad;background:#3a1210;border:1px solid #b3261e;border-radius:5px;padding:0 5px;margin-left:6px;text-decoration:none;display:inline-block}
+@media(max-width:560px){
+  .rk-line{gap:4px}
+  .rk-name{font-size:10px}
+  .rk-delta{min-width:0;padding:0 1px;background:none;border:0;font-size:13px}
+  .rk-info{font-size:0;padding:6px 7px}
+  .rk-info::before{content:"Info";font-size:11px}
+}
 .rk-detail{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d8c3a0;padding:2px 4px 4px}
 .rk-detail div{display:flex;justify-content:space-between;gap:8px}
 .rk-detail{gap:8px}
@@ -1614,7 +1638,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         <div class="slots slots-search" id="qSlots"></div>
 
         <div class="search-actions">
-          <button class="btn btn-ghost btn-sm" id="btnQClear" type="button">Limpar busca</button>
+          <button class="btn btn-ghost btn-sm" id="btnQClear" type="button" title="Limpar busca" aria-label="Limpar busca">Limpar busca</button>
         </div>
 
       </div>
@@ -3933,9 +3957,7 @@ function swexRowHTML(atk, def, items){
 const memberKey = nick => encodeURIComponent(String(nick).trim().toLowerCase().replace(/[.#$\[\]\/\s]+/g, '_'));
 
 async function readCloud(path){
-  const res = await fetch(`${dbUrl()}/rooms/${path}.json`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+  return cloudJson(`${dbUrl()}/rooms/${path}.json`); // com o cache por ETag: a nuvem só manda os dados se mudaram
 }
 
 /* quem atacou e ainda não é membro da guilda aberta. Quem está no arquivo com outro nome de
@@ -4502,7 +4524,7 @@ function renderList(){
     host.innerHTML = '';
     let groups = loadingB ? [] : groupByDefense(shown);
     if (metaView) groups = metaTop(groups); // Meta: só as 20 mais atacadas, da mais atacada para a menos
-    else if (inGuildTab()) groups = groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) })).sort((a, b) => b.n - a.n).map(r => r.group); // aba da guilda: mesma ordem do Meta, com todas as defesas
+    else if (inGuildTab() || isAllGuildsView()) groups = groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) })).sort((a, b) => b.n - a.n).map(r => r.group); // aba da guilda: mesma ordem do Meta, com todas as defesas
     if (autoOpenDef && shown.length){
       autoOpenDef = false;
       // os 3 monstros da defesa escolhidos e só uma defesa idêntica: abre direto os ataques
@@ -4972,6 +4994,7 @@ async function switchRoom(newRoom, fetchCloud = true){
   localStorage.setItem(ROOM_KEY, nextRoom);
   addKnownRoom(nextRoom);
   registerUserInRoom(userNick(), nextRoom);
+  updateSwitcherState(); updateBrandRoomPill(); // o botão ativo muda na hora, sem esperar a nuvem
 
   // 3. Limpa draft do builder
   clearDraft();
@@ -5159,7 +5182,7 @@ async function applyProfileState(){
   }
 }
 
-function unlockGuild(gSlug, code, gName){
+function unlockGuild(gSlug, code, gName, noRegister = false){
   const slug = (gSlug || '').toLowerCase().trim();
   if (!slug) return;
   const name = gName || slug.toUpperCase();
@@ -5175,7 +5198,7 @@ function unlockGuild(gSlug, code, gName){
   } catch {}
   addKnownRoom(slug);
   const nick = userNick();
-  if (nick){
+  if (nick && !noRegister){
     registerMembership(slug, name);
   }
   updateSwitcherState();
@@ -5546,7 +5569,6 @@ if (btnSwitchPersonal){
     await switchRoom(nick, true);
     saveProfileState();
     updateSwitcherState();
-    toast(`✔ Alternado para Perfil Pessoal ("${nick}")`);
   });
 }
 
@@ -5568,11 +5590,10 @@ async function openGuildPicker(btn){
     const b = ev.target.closest('button');
     if (!b) return;
     menu.remove();
-    unlockGuild(b.dataset.s, '', b.dataset.n);
+    unlockGuild(b.dataset.s, '', b.dataset.n, true); // o furland só consulta: não entra na lista de membros
     await switchRoom(b.dataset.s, true);
     saveProfileState();
     updateSwitcherState();
-    toast(`✔ ${b.dataset.n}`);
   });
   setTimeout(() => document.addEventListener('click', function close(ev){
     if (!menu.contains(ev.target)) menu.remove();
@@ -5604,7 +5625,6 @@ if (btnSwitchCD8){
     await switchRoom(gSlug, true);
     saveProfileState();
     updateSwitcherState();
-    toast(`✔ Alternado para ${gName} (Perfil Coletivo da Guilda)`);
   });
 }
 
@@ -5614,9 +5634,7 @@ if (btnSwitchCD8){
 async function fetchGuilds(){
   try {
     const [saved, index, codes] = await Promise.all(['_guilds', '_index', '_codes'].map(async name => {
-      const res = await fetch(`${dbUrl()}/rooms/${name}.json`);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return (await res.json()) || {};
+      return (await cloudJson(`${dbUrl()}/rooms/${name}.json`)) || {};
     }));
     const map = {};
     const add = (slug, name, code) => {
@@ -6501,6 +6519,7 @@ async function syncUserGuildAccess(force = false){
   const now = Date.now();
   if (!force && now - lastGuildSyncCheck < 4000) return;
   lastGuildSyncCheck = now;
+  if (roomPath(userNick()) === ALL_GUILDS_USER) return; // o furland escolhe a guilda pela lista, sem vínculo de membro
   await profileStateReady;
   await guildRegistration;
 
@@ -7544,6 +7563,7 @@ async function setMetaView(on){
   metaView = on;
   if (on) secretView = false;
   document.documentElement.classList.toggle('meta-open', on);
+  updateSwitcherState(); // o botão Meta fica ativo na hora
   // o Meta do furland soma todas as guildas: sai do perfil de uma guilda para a visão de todas
   if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
     await switchRoom(userNick(), true);
@@ -7628,7 +7648,7 @@ const recordTitle = () => isSeasonScope() ? 'Desempenho da temporada' : 'Desempe
 /* ataques e defesas da seleção */
 function siegeScope(){
   const chosen = new Set(chosenSieges().flat()), gone = leftGuild();
-  const keep = f => chosen.has(f) && !gone.has(norm(f.player));
+  const keep = f => chosen.has(f) && (siegeView.keepGone || !gone.has(norm(f.player)));
   return { attacks: siegeView.attacks.filter(keep), defenses: siegeView.defenses.filter(keep) };
 }
 /* quem saiu da guilda some dos resultados, como no jogo (as lutas continuam gravadas).
@@ -7671,7 +7691,7 @@ function siegeUnits(siege){
   const used = match ? Math.max(match.units, sum) : sum;
   // os totais da partida incluem quem saiu depois: desconta a vaga e os monstros dele
   let left = 0, leftUsed = 0;
-  for (const key of leftGuild()){
+  for (const key of (siegeView.keepGone ? [] : leftGuild())){
     const p = players.get(key);
     if (!p) continue;
     left++;
@@ -7709,7 +7729,8 @@ function siegePlayers(){
       row.unitsMax += SG_UNITS;
     }
   }
-  return [...map.values()].map(p => ({ ...p, atkW: sgWins(p.attacks), defW: sgWins(p.defenses),
+  const gone = leftGuild();
+  return [...map.values()].map(p => ({ ...p, gone: gone.has(p.key), atkW: sgWins(p.attacks), defW: sgWins(p.defenses),
     points: SG_ATK_POINTS * sgWins(p.attacks) + SG_DEF_POINTS * sgWins(p.defenses), unitsMax: p.unitsMax || SG_UNITS }));
 }
 /* totais da guilda, como no rodapé do jogo */
@@ -8004,7 +8025,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const keepTop = box && box.dataset.m === id && box.dataset.g === String(gi) ? box.scrollTop : 0;
   if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
   box.dataset.m = id; box.dataset.g = String(gi);
-  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}${stars ? ' · G' + stars : ''}</h3></div>
+  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}</h3></div>
     <div class="rk-overlay-body">
       <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="bi-panel">
@@ -8019,6 +8040,38 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
 }
 function closeRkInfo(){ document.getElementById('rkOverlay')?.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rkOverlay')){ closeRkInfo(); e.stopPropagation(); } }, true);
+
+/* informações da temporada (ou da siege): todos os membros e o desempenho de cada um; quem saiu fica riscado */
+function openSeasonInfo(filter = 'all', openKey = ''){
+  const saved = { keep: siegeView.keepGone, sort: siegeView.sort };
+  let cards = '', totals = [];
+  try {
+    totals = siegeTotals(); // o mesmo total da tela de trás
+    siegeView.keepGone = true;
+    siegeView.sort = { all: 'attack', atk: 'attack', def: 'defense', left: 'units', points: 'points' }[filter] || 'attack';
+    const allPoints = siegePoints();
+    const stat = q => `<span class="sg-stat" title="${q.title}"><span>${q.icon} ${q.n} / ${q.total}</span><span class="sg-bar"><i style="width:${q.total ? q.n / q.total * 100 : 0}%"></i><em>${sgPct(q.n, q.total)}</em></span></span>`;
+    cards = biIcons(siegeRanking().map(p => {
+      const open = openKey === p.key;
+      return `<div class="bi-item sg-row${p.gone ? ' gone' : ''}"><button class="sg-player bi-card${open ? ' open' : ''}" type="button" data-pl="${esc(p.key)}" aria-expanded="${open}"><span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>${sgStats(p).map(stat).join('')}${p.gone ? '<span class="sg-left-tag" style="grid-column:1/-1;justify-self:start">saiu da guilda</span>' : ''}</button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((x, y) => y.at - x.at).map(q => siegeFightHTML(q, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
+    }).join(''));
+  } finally { siegeView.keepGone = saved.keep; siegeView.sort = saved.sort; }
+  const top = `${totals.map(q => `<span>${BI_ICON[{ '⚔️': 'atk', '🛡️': 'def', '👹': 'mon' }[q.icon]] || ''} ${q.n} / ${q.total} <small>(${sgPct(q.n, q.total)})</small></span>`).join('')}`;
+  let box = document.getElementById('rkOverlay');
+  const keepTop = box && box.dataset.si === '1' ? box.scrollTop : 0;
+  if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
+  box.dataset.si = '1'; delete box.dataset.m;
+  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>${isSeasonScope() ? 'Info da temporada' : 'Info da siege'} · ${esc(scopeLabel())}</h3><button class="rk-info" id="siDl" type="button" style="margin-left:auto" title="Baixar esta tela como imagem (PNG)">⬇ Imagem</button></div>
+    <div class="rk-overlay-body"><div class="bi-panel">
+      <div class="bi-bar"><select id="biFilter" aria-label="Ordenar por">${[['all', 'Ataques vencidos'], ['def', 'Defesas vencidas'], ['left', 'Monstros usados'], ['points', 'Contribuição']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
+      <div class="bi-list">${cards || '<div class="sg-empty">Sem jogadores nesta seleção.</div>'}</div>
+    </div></div>`;
+  box.scrollTop = keepTop;
+  box.querySelector('.rk-back').addEventListener('click', closeRkInfo);
+  box.querySelector('#siDl').addEventListener('click', () => downloadSiegeImage('members'));
+  box.querySelector('#biFilter').addEventListener('change', ev => openSeasonInfo(ev.target.value, openKey));
+  box.querySelectorAll('[data-pl]').forEach(r => r.addEventListener('click', () => { const keep = document.getElementById('rkOverlay').scrollTop; openSeasonInfo(filter, openKey === r.dataset.pl ? '' : r.dataset.pl); document.getElementById('rkOverlay').scrollTop = keep; }));
+}
 
 /* janela de jogadores de uma guilda numa partida (abre ao tocar em Jogadores no Informações) */
 function rkPlayersWindow(view){
@@ -8055,22 +8108,23 @@ function rkPlayersWindow(view){
   view.querySelectorAll('[data-p]').forEach(bt => bt.addEventListener('click', () => { siegeView.open = siegeView.open === bt.dataset.p ? '' : bt.dataset.p; renderSiegeAdmin(); }));
 }
 
+function rkRank(m, g){
+  const fin = (m.finish || (m.start || 0) + 39600) + 3600, history = siegeView.standing?.[String(g.name).replace(/[.#$[\]\/]/g, '_')] || {};
+  const hit = Object.entries(history).map(([k, v]) => ({ k: Number(k), ...v })).filter(x => x.r > 0 && x.k <= fin && x.k >= (m.start || 0) - 7200).sort((p, q) => q.k - p.k)[0];
+  return hit ? hit.r : (g.rk?.rank || 0);
+}
 /* cartão da partida (1º, 2º e 3º, variação de pontos e liga) que abre cada grupo da lista de batalhas */
 function rkCardHTML(m, mine){
   const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
   /* posição de cada guilda durante a partida: só vale uma leitura do ranking feita enquanto ela acontecia (do plugin; antes dele, da tabela antiga). Sem leitura nesse período, não mostra. */
-  const rankOf = g => {
-    const fin = (m.finish || (m.start || 0) + 39600) + 3600, history = siegeView.standing?.[String(g.name).replace(/[.#$[\]\/]/g, '_')] || {};
-    const hit = Object.entries(history).map(([k, v]) => ({ k: Number(k), ...v })).filter(x => x.r > 0 && x.k <= fin && x.k >= (m.start || 0) - 7200).sort((p, q) => q.k - p.k)[0];
-    return hit ? hit.r : (g.rk?.rank || 0);
-  };
+  const rankOf = g => rkRank(m, g);
   const stars = SIEGE_LEAGUES[m.rating];
   const sorted = [...m.guilds].sort((x, y) => y.score - x.score);
   const me = sorted.findIndex(g => norm(g.name) === mine);
   const delta = RK_DELTA[me];
   const cells = sorted.map((g, i) => `<div class="rk-g${i === me ? ' me' : ''}"><span class="rk-pos">${['1st', '2nd', '3rd'][i] || i + 1 + 'th'}</span>${stars ? `<span class="rk-stars" title="Siege G${stars}"><img class="off" src="ligas/G3.png" alt=""><img src="ligas/G${stars}.png" alt="G${stars}"></span>` : ''}<span class="rk-name">${esc(g.name)}</span>${rankOf(g) ? `<span class="rk-rank">RANK ${rankOf(g)}</span>` : ''}</div>`).join('');
   const detail = '';
-  return `<div class="rk-card"><div class="rk-date">${date}${stars ? ' · G' + stars : ''}</div><div class="rk-line">${cells}<div class="rk-delta ${delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq'}" title="Variação de pontos da temporada">${delta > 0 ? '+' : ''}${delta ?? ''}</div><button class="rk-info" type="button" data-m="${esc(m.id)}">Informações</button></div>${detail}</div>`;
+  return `<div class="rk-card"><div class="rk-date">${date}</div><div class="rk-line">${cells}<div class="rk-delta ${delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq'}" title="Variação de pontos da temporada">${delta > 0 ? '+' : ''}${delta ?? ''}</div><button class="rk-info" type="button" data-m="${esc(m.id)}">Informações</button></div>${detail}</div>`;
 }
 
 /* a que partida (com placar) cada luta pertence: pelo número no registro da luta, ou pelo horário */
@@ -8118,10 +8172,13 @@ function renderSiegeAdmin(){
     const ranking = siegeRanking();
     const totals = siegeTotals(), allPoints = siegePoints();
     const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
-    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4></div>${noDefense}<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`
+    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4></div>${noDefense}<div class="sg-total sg-click" role="button" tabindex="0" title="Ver o desempenho de todos os membros"><span class="sg-name sg-nick">${esc(siegeView.name)}</span><span class="sg-more">${isSeasonScope() ? 'Info da temporada' : 'Info da siege'} ›</span>${totals.map(stat).join('')}</div>`
       + (() => { const { ordered, mine } = siegeBattleGroups(attacks); return ordered.length ? ordered.map(g => rkCardHTML(g.m, mine)).join('') : '<div class="sg-empty">Ainda não há placar das partidas desta seleção.</div>'; })();
     view.querySelectorAll('.rk-pv').forEach(b => b.addEventListener('click', () => { siegeView.pview = b.dataset.pv; renderSiegeAdmin(); view.scrollTop = 0; $('#sgView').scrollIntoView?.({ block: 'start' }); }));
     view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => openRkInfo(b.dataset.m)));
+    const totalBox = view.querySelector('.sg-total.sg-click');
+    totalBox?.addEventListener('click', () => openSeasonInfo());
+    totalBox?.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); openSeasonInfo(); } });
     view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
       siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
       renderSiegeAdmin();
@@ -8164,21 +8221,46 @@ function sgImage(id){
   });
 }
 
-/* desenha a visão atual em um canvas de 1000 px de largura */
-async function siegeCanvas(){
+/* desenha a visão atual em um canvas de 1000 px de largura.
+   modos: perf (Desempenho: total + partidas), fights (Batalhas: partidas com as lutas), members (Informações: todos os membros) */
+async function siegeCanvas(mode){
+  mode = mode || (siegeView.view === 'season' ? 'perf' : 'fights');
   const tr = window.siegeTranslate || (x => x);
-  const { attacks } = siegeScope();
-  const W = 1000, PAD = 24, HEAD = 120;
-  const fights = siegeView.view === 'fights'
-    ? attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result)).sort((a, b) => b.at - a.at).slice(0, 150) : [];
-  const ranking = siegeView.view === 'season' ? siegeRanking() : [];
-  const body = siegeView.view === 'season' ? ranking.length * 92 + 110 : fights.length * 66;
+  const W = 1000, PAD = 24, HEAD = 120, ROW = { match: 140, fight: 66, label: 34, member: 92 };
+  const items = [];
+  let ranking = [], allPoints = 0, totals = [], mine = norm(siegeView.name || '');
+  const saved = { keep: siegeView.keepGone };
+  try {
+    totals = siegeTotals();
+    const { attacks } = siegeScope();
+    if (mode === 'members'){
+      siegeView.keepGone = true;
+      ranking = siegeRanking(); allPoints = siegePoints();
+      ranking.forEach((p, i) => items.push({ t: 'member', p, i }));
+    } else if (mode === 'perf'){
+      const g = siegeBattleGroups(attacks); mine = g.mine;
+      g.ordered.forEach(x => items.push({ t: 'match', m: x.m }));
+    } else {
+      const shown = attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result));
+      if (isSeasonScope()) [...shown].sort((a, b) => b.at - a.at).forEach(f => items.push({ t: 'fight', f }));
+      else {
+        const g = siegeBattleGroups(shown); mine = g.mine;
+        g.ordered.forEach(x => { items.push({ t: 'match', m: x.m }); x.list.forEach(f => items.push({ t: 'fight', f })); });
+        if (g.loose.length){ if (g.ordered.length) items.push({ t: 'label', s: 'Sem placar da partida' }); g.loose.forEach(f => items.push({ t: 'fight', f })); }
+      }
+    }
+  } finally { siegeView.keepGone = saved.keep; }
+  const limited = [];
+  let fightsCount = 0;
+  for (const it of items){ if (it.t === 'fight' && ++fightsCount > 150) continue; limited.push(it); }
+  const hasTotal = mode !== 'fights';
+  const bodyH = limited.reduce((n, it) => n + ROW[it.t], 0) + (hasTotal ? 106 : 0);
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = HEAD + Math.max(body, 60) + PAD;
+  canvas.height = HEAD + Math.max(bodyH, 60) + PAD;
   const c = canvas.getContext('2d');
   const images = new Map();
-  const ids = new Set(fights.flatMap(f => [...f.atk, ...f.def]).map(String));
+  const ids = new Set(limited.filter(it => it.t === 'fight').flatMap(it => [...it.f.atk, ...it.f.def]).map(String));
   await Promise.all([...ids].map(async id => images.set(id, await sgImage(id))));
 
   const box = (x, y, w, h, r, fill, stroke) => {
@@ -8205,38 +8287,48 @@ async function siegeCanvas(){
     box(px, y, size, size, 6, null, '#8a6636');
   });
   const result = (f, x, y) => { box(x, y, 40, 34, 6, f.result === 'W' ? '#12294a' : '#3a1210'); text(f.result, x + 20, y + 18, 20, f.result === 'W' ? '#8cc8ff' : '#ff9a94', 'center'); };
-
-  c.fillStyle = gradient(0, canvas.height, '#2c1e14', '#120c08');
-  c.fillRect(0, 0, W, canvas.height);
-  const title = siegeView.view === 'season' ? recordTitle() : 'Batalhas';
-  text(`${tr(title)} · ${siegeView.name}`, W / 2, 42, 34, '#f2c969', 'center', W - 40);
-  text(tr(scopeLabel()), W / 2, 84, 20, '#d5c2a3', 'center', W - 40);
-  let y = HEAD;
-
   const stat = (s, x, top, dark) => {
     text(`${s.icon} ${s.n} / ${s.total}`, x + 90, top + 24, 22, dark ? '#fff1cf' : '#3a2410', 'center');
     box(x, top + 44, 180, 26, 8, dark ? '#4a2a18' : '#8a6a3c');
     if (s.total && s.n) box(x, top + 44, Math.max(16, 180 * s.n / s.total), 26, 8, dark ? '#9a5a30' : '#5d4426');
     text(sgPct(s.n, s.total), x + 90, top + 58, 17, '#ffffff', 'center');
   };
-  if (siegeView.view === 'season'){
-    const totals = siegeTotals();
+  const matchCard = (m, y) => {
+    const sorted = [...m.guilds].sort((a, b) => b.score - a.score);
+    const me = sorted.findIndex(g => norm(g.name) === mine), delta = RK_DELTA[me], stars = SIEGE_LEAGUES[m.rating];
+    text(m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '', PAD + 4, y + 10, 18, '#a89070', 'left');
+    const top = y + 26, medal = ['#e0b85a', '#cfd3da', '#d08a4a'];
+    sorted.forEach((g, i) => {
+      const x = PAD + i * 280, mid = x + 135, rank = rkRank(m, g);
+      box(x, top, 270, 100, 10, i === me ? '#5a3d17' : '#2e1f0e', i === me ? '#e0b85a' : '#6a5030');
+      box(x + 10, top, 52, 24, 6, medal[i] || '#d08a4a');
+      text(['1st', '2nd', '3rd'][i] || (i + 1) + 'th', x + 36, top + 13, 15, '#1a1005', 'center');
+      if (stars) text('★'.repeat(stars), mid, top + 36, 17, '#e5483f', 'center');
+      text(g.name, mid, top + 62, 22, '#f1e3c4', 'center', 250);
+      if (rank) text('RANK ' + rank, mid, top + 86, 15, '#e0b85a', 'center');
+    });
+    box(PAD + 840, top, W - PAD * 2 - 840, 100, 10, '#1a1209', '#6a5030');
+    text(delta == null ? '' : (delta > 0 ? '+' : '') + delta, PAD + 840 + (W - PAD * 2 - 840) / 2, top + 50, 30, delta > 0 ? '#8cc8ff' : '#ff9a94', 'center');
+  };
+
+  c.fillStyle = gradient(0, canvas.height, '#2c1e14', '#120c08');
+  c.fillRect(0, 0, W, canvas.height);
+  const title = mode === 'members' ? (isSeasonScope() ? 'Info da temporada' : 'Info da siege') : mode === 'perf' ? recordTitle() : 'Batalhas';
+  text(`${tr(title)} · ${siegeView.name}`, W / 2, 42, 34, '#f2c969', 'center', W - 40);
+  text(tr(scopeLabel()), W / 2, 84, 20, '#d5c2a3', 'center', W - 40);
+  let y = HEAD;
+  if (hasTotal){
     box(PAD, y, W - PAD * 2, 90, 12, '#241509', '#8a6636');
     text('🏆', PAD + 40, y + 46, 32, '#f2c969', 'center');
     text(siegeView.name, PAD + 76, y + 46, 30, '#f1e3c4', 'left', 280);
     totals.forEach((s, k) => stat(s, 390 + k * 196, y + 6, true));
     y += 106;
-    const allPoints = siegePoints();
-    ranking.forEach((p, i) => {
-      box(PAD, y, W - PAD * 2, 82, 12, gradient(y, 82, '#e2bd76', '#c89c55'), '#7a5424');
-      text(i + 1, PAD + 28, y + 42, 22, '#3a2410', 'center');
-      text(p.name, PAD + 58, y + 28, 30, '#2a1808', 'left', 300);
-      text(`🚩 ${p.points} · ${sgPct(p.points, allPoints)}`, PAD + 58, y + 62, 20, '#4a2e10', 'left', 300);
-      sgStats(p).forEach((s, k) => stat(s, 390 + k * 196, y + 4, false));
-      y += 92;
-    });
-  } else {
-    for (const f of fights){
+  }
+  for (const it of limited){
+    if (it.t === 'match') matchCard(it.m, y);
+    else if (it.t === 'label') text(tr(it.s), PAD + 4, y + 14, 16, '#a89070', 'left');
+    else if (it.t === 'fight'){
+      const f = it.f;
       box(PAD, y, W - PAD * 2, 60, 8, '#1a110b', '#4a3620');
       result(f, PAD + 12, y + 13);
       team(f.atk, PAD + 68, y + 6, 48);
@@ -8245,24 +8337,37 @@ async function siegeCanvas(){
       text((f.secret ? (f.safe ? '🛡️ ' : '🔒 ') : '') + f.player, PAD + 460, y + 20, 21, '#f1e3c4', 'left', 250);
       text(`${tr('contra ' + f.opp)}`, PAD + 460, y + 43, 15, '#a98d63', 'left', 250);
       text(sgWhen(f), W - PAD - 14, y + 31, 17, '#a98d63', 'right');
-      y += 66;
+    } else if (it.t === 'member'){
+      const p = it.p;
+      box(PAD, y, W - PAD * 2, 82, 12, p.gone ? gradient(y, 82, '#9c8660', '#85704c') : gradient(y, 82, '#e2bd76', '#c89c55'), '#7a5424');
+      text(it.i + 1, PAD + 28, y + 42, 22, '#3a2410', 'center');
+      const w1 = text(p.name, PAD + 58, y + 28, 30, '#2a1808', 'left', 300);
+      const w2 = text(`🚩 ${p.points} · ${sgPct(p.points, allPoints)}`, PAD + 58, y + 62, 20, '#4a2e10', 'left', 300);
+      sgStats(p).forEach((s, k) => stat(s, 390 + k * 196, y + 4, false));
+      if (p.gone){
+        c.strokeStyle = '#b3261e'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(PAD + 50, y + 28); c.lineTo(PAD + 58 + w1 + 8, y + 28); c.moveTo(PAD + 50, y + 62); c.lineTo(PAD + 58 + w2 + 8, y + 62); c.stroke();
+        text(tr('saiu da guilda'), PAD + 58, y + 78, 13, '#8f1d1d', 'left');
+      }
     }
+    y += ROW[it.t];
   }
   return canvas;
 }
 
-async function downloadSiegeImage(){
+async function downloadSiegeImage(mode){
+  mode = typeof mode === 'string' ? mode : undefined;
   const button = $('#sgExport');
   button.disabled = true;
   button.dataset.busy = '1';
   try {
-    const canvas = await siegeCanvas();
+    const canvas = await siegeCanvas(mode);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('imagem vazia');
     const day = isSeasonScope() ? `temporada-${siegeView.scope.slice(7)}` : new Date(siegeView.sieges[+siegeView.scope][0].at).toLocaleDateString('sv-SE');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const kind = siegeView.view === 'season' ? 'desempenho' : 'batalhas';
+    const kind = mode === 'members' ? 'membros' : (mode || (siegeView.view === 'season' ? 'perf' : 'fights')) === 'perf' ? 'desempenho' : 'batalhas';
     a.download = `siege-${siegeView.guild}-${kind}-${day}.png`;
     document.body.appendChild(a);
     a.click();
@@ -8281,7 +8386,7 @@ async function downloadSiegeImage(){
 $('#btnAdminTabSiege').addEventListener('click', () => { targetedAdminGuildSlug = ''; switchAdminTab('siege'); });
 $('#sgGuild').addEventListener('change', e => { Object.assign(siegeView, { guild: e.target.value, scope:'', open:'' }); loadSiegeAdmin(); });
 $('#sgScope').addEventListener('change', e => { Object.assign(siegeView, { scope: e.target.value, open:'' }); renderSiegeAdmin(); });
-$('#sgExport').addEventListener('click', downloadSiegeImage);
+$('#sgExport').addEventListener('click', () => downloadSiegeImage());
 $$('#sgSub button').forEach(b => b.addEventListener('click', () => { siegeView.view = b.dataset.v; renderSiegeAdmin(); }));
 
 /* ---------- init ---------- */
@@ -8334,7 +8439,7 @@ if (!userNick()){
   // Quem conectou a guilda mas nunca foi gravado como membro é registrado uma única vez,
   // antes da sincronização (senão ela o desconectaria). Removidos pelo admin não voltam.
   const curGuild = getActiveGuildSlug();
-  if (curGuild && isGuildUnlocked(curGuild) && !localStorage.getItem(guildRegisteredKey(curGuild))){
+  if (curGuild && isGuildUnlocked(curGuild) && !localStorage.getItem(guildRegisteredKey(curGuild)) && roomPath(userNick()) !== ALL_GUILDS_USER){
     registerMembership(curGuild, getActiveGuildName());
   }
   if (roomName()) registerUserInRoom(userNick(), roomName());
@@ -8924,6 +9029,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Código da guilda','Guild code'], ['Código #{n}','Code #{0}'],
 
     ['Ver o desempenho da siege','View siege performance'],
+    ['Info da temporada','Season info'], ['Info da siege','Siege info'], ['Info da temporada ›','Season info ›'], ['Info da siege ›','Siege info ›'],
+    ['saiu da guilda','left the guild'], ['⬇ Imagem','⬇ Image'], ['Ver o desempenho de todos os membros','See every member\'s performance'],
+    ['Baixar esta tela como imagem (PNG)','Download this screen as an image (PNG)'], ['Sem jogadores nesta seleção.','No players in this selection.'],
 
     // backup, limpeza, instalação
     ['Nada para exportar nesta sala','Nothing to export in this profile'],
