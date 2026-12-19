@@ -1249,11 +1249,14 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .rk-gt{font-weight:800;color:#f1dcae}
 .rk-overlay-body{width:min(860px,100%)}
 .bi-tabs{display:flex;gap:8px}
-.bi-tab{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid rgba(140,105,50,.5);background:rgba(10,6,3,.55);color:#bda17a;cursor:pointer;font-size:13px}
+.bi-tab{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 12px 5px 8px;border-radius:9px;border:1px solid #5a4126;background:linear-gradient(#3d2b1b,#2a1c11);color:#a08868;cursor:pointer;font-size:14px;box-shadow:inset 0 1px rgba(255,220,150,.1)}
+.bi-tab b{flex:1;text-align:center}
 .bi-tab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bi-tab.on{background:linear-gradient(#7a531f,#4a3012);color:#f6e6bf;border-color:#e0b85a}
-.bi-flag{flex:none;width:12px;height:22px;border-radius:2px 2px 6px 6px;background:#3a78c8}
-.bi-tab.red .bi-flag{background:#c8453a}.bi-tab.gold .bi-flag{background:#d9a52a}
+.bi-tab.on{background:linear-gradient(#a98a4e,#7d6030);color:#fff3d6;border-color:#d9b96a;text-shadow:0 1px 2px #2a1608}
+.bi-tab:not(.on) .bi-flag{opacity:.75}
+.bi-ic{width:1.35em;height:1.35em;vertical-align:-.3em;flex:none}
+.sg-stat .bi-ic{width:16px;height:16px;vertical-align:-3px;filter:drop-shadow(0 0 1px #2a1608) drop-shadow(0 0 1px #2a1608)}
+.bi-flag{flex:none;width:30px;height:42px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
 .bi-panel{border-radius:10px;background:linear-gradient(180deg,#3a2818,#22160d);border:1px solid rgba(140,105,50,.45);padding:10px;display:flex;flex-direction:column;gap:10px}
 .bi-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bi-bar select{padding:7px 10px;border-radius:7px;background:#120c07;color:#f1dcae;border:1px solid #8a6a30;font-weight:800;min-width:130px}
@@ -7832,6 +7835,16 @@ function rkGuildInfo(m, g, i, mine){
 }
 
 /* tela sobreposta com as Informações das 3 guildas da partida; Voltar fecha */
+/* bandeira da guilda (desenho próprio): azul, vermelha e dourada */
+const BI_FLAGS = { blue: ['#4f93e6', '#1d4a8f'], red: ['#e5483f', '#8f1d1d'], gold: ['#f0b23a', '#b8741a'] };
+const biFlag = (kind, n) => { const [a, b] = BI_FLAGS[kind] || BI_FLAGS.gold; return `<svg class="bi-flag" viewBox="0 0 34 48" aria-hidden="true"><defs><linearGradient id="bf${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M2 1h30v38L17 31 2 39z" fill="url(#bf${n})" stroke="#f1d58a" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 7l7 7-7 7-7-7z" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linejoin="round"/><path d="M10.5 25l6.5 5 6.5-5" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 11.5l2.5 2.5-2.5 2.5-2.5-2.5z" fill="#fff3c4"/></svg>`; };
+/* ícones próprios: espadas, escudo e monstro */
+const BI_ICON = {
+  atk: '<svg class="bi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l8.5 8.5M21 3l-8.5 8.5" stroke="#e9eef5" stroke-width="3.2" stroke-linecap="round"/><path d="M3 3l8.5 8.5M21 3l-8.5 8.5" stroke="#6f7f93" stroke-width="1" stroke-linecap="round"/><path d="M9 14l-5 5M15 14l5 5" stroke="#7a531f" stroke-width="3" stroke-linecap="round"/><path d="M7.5 12.5l4 4M16.5 12.5l-4 4" stroke="#e0b85a" stroke-width="2.4" stroke-linecap="round"/><path d="M3.5 20.5l2-2M20.5 20.5l-2-2" stroke="#e0b85a" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  def: '<svg class="bi-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.2 8.8-8 11-4.8-2.2-8-5.8-8-11V5z" fill="#e0b85a" stroke="#f6e6bf" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 5l5 1.9v4.3c0 3.4-1.9 6-5 7.6-3.1-1.6-5-4.2-5-7.6V6.9z" fill="#8a5d1c"/><path d="M12 8.5l2.4 2.4L12 13.3l-2.4-2.4z" fill="#f6e6bf"/></svg>',
+  mon: '<svg class="bi-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#3a2a1c" stroke="#a98a4e" stroke-width="1.5"/><path d="M12 5c-3.6 0-6 2.4-6 5.6 0 1.6.6 2.8 1.6 3.7L7 18h2.2l.8-1.6h4l.8 1.6H17l-.6-3.7c1-.9 1.6-2.1 1.6-3.7C18 7.4 15.6 5 12 5z" fill="#e9dcc2"/><path d="M8.6 10.2l2.2 1.1-1.6 1.1zM15.4 10.2l-2.2 1.1 1.6 1.1z" fill="#3a2a1c"/><path d="M10.6 14.4h2.8" stroke="#3a2a1c" stroke-width="1.2" stroke-linecap="round"/></svg>'
+};
+const biIcons = html => html.replace(/(<span class="sg-stat"[^>]*><span>)(⚔️|🛡️|👹)/g, (m, a, b) => a + BI_ICON[{ '⚔️': 'atk', '🛡️': 'def', '👹': 'mon' }[b]]);
 function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const m = { id, ...(siegeView.rankings?.[id] || {}) };
   if (!m.guilds) return;
@@ -7876,6 +7889,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
           const open = openName === p.name;
           return `<div class="bi-item sg-row"><button class="sg-player bi-card${open ? ' open' : ''}" type="button" data-pl="${esc(p.name)}" aria-expanded="${open}"><span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>${sgStats(p).map(stat).join('')}</button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((x, y) => y.at - x.at).map(q => siegeFightHTML(q, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
         }).join('');
+        cards = biIcons(cards);
       } finally { siegeView.scope = saved; siegeView.sort = savedSort; }
     }
   } else if (sm && (sm.pl || []).length){
@@ -7885,15 +7899,16 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
     const all = sm.pl.reduce((a, p) => a + pts(p), 0);
     const by = { all: (x, y) => y[3] - x[3] || pts(y) - pts(x), atk: (x, y) => y[3] - x[3] || pts(y) - pts(x), def: (x, y) => y[5] - x[5] || pts(y) - pts(x), left: (x, y) => y[2] - x[2] || pts(y) - pts(x) };
     cards = [...sm.pl].sort(by[filter] || by.all).map(p => `<div class="bi-item sg-row"><div class="sg-player"><span class="sg-line"><span class="sg-name sg-nick">${esc(p[0])}</span><span class="sg-points" title="Contribuição">🚩 ${pts(p)} · ${sgPct(pts(p), all)}</span></span>${stat('⚔️', 'Ataques vencidos', p[3], p[3] + p[4])}${stat('🛡️', 'Defesas vencidas', p[5], p[5] + p[6])}${stat('👹', 'Monstros usados', p[2], 30)}</div></div>`).join('');
+    cards = biIcons(cards);
   }
   const rows = cards ? cards : sm && (sm.pl || []).length ? [...sm.pl].sort(sorts[filter] || sorts.all).map(p => `<div class="bi-item"><div class="bi-row${openName === p[0] ? ' open' : ''}" role="button" tabindex="0" data-pl="${esc(p[0])}"><div class="bi-av">${esc(String(p[0]).slice(0, 1).toUpperCase())}</div><div class="bi-who"><span>Lv.${p[1]}</span><b>${esc(p[0])}</b></div><div class="bi-left"><span>🐾</span><b>x${Math.max(0, 30 - p[2])}</b></div><div class="bi-res"><span>⚔ Ataque <b>${p[3]}W ${p[4]}L</b></span><span>🛡 Defesa <b>${p[5]}W ${p[6]}L</b></span></div></div>${openName === p[0] ? detail(p[0]) : ''}</div>`).join('') : '<div class="sg-empty">Abra a Info de Batalha desta partida no jogo (com o plugin do SWEX ligado) para ver os detalhes.</div>';
-  const top = sm ? `<span>⚔ ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>🛡 ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>🐾 ${sm.uu} / ${sm.max} <small>${pct(sm.uu, sm.max)}</small></span>` : '';
+  const top = sm ? `<span>${BI_ICON.atk} ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>${BI_ICON.def} ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>${BI_ICON.mon} ${sm.uu} / ${sm.max} <small>${pct(sm.uu, sm.max)}</small></span>` : '';
   closeRkInfo();
   const box = document.createElement('div');
   box.className = 'rk-overlay'; box.id = 'rkOverlay';
   box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}${stars ? ' · G' + stars : ''}</h3></div>
     <div class="rk-overlay-body">
-      <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}"><span class="bi-flag"></span><b>${esc(x.name)}</b></button>`).join('')}</div>
+      <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="bi-panel">
         <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'All'], ['atk', 'Attack'], ['def', 'Defense'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
         <div class="bi-list">${rows}</div>
