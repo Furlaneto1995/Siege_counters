@@ -1157,8 +1157,8 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
   .panel-search .search-brand .badge{flex:none;font-size:12px;padding:1px 6px}
   .panel-search .search-actions{order:0;width:auto;flex:none}
   .panel-search .search-actions{display:flex;align-items:center;justify-content:center}
-  #btnQClear{font-size:0;padding:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-  #btnQClear::before{content:"✕";font-size:15px;line-height:1;display:block;transform:translateY(-.5px)}
+  #btnQClear{font-size:0;padding:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+  #btnQClear::before{content:"✕";font-size:11px;line-height:1;display:block;transform:translateY(-.5px)}
 }
 @media (max-width:420px){
   .list-head{gap:5px;padding-left:9px;padding-right:9px}
@@ -1555,7 +1555,10 @@ html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
   html .def-detail .card.atk-only .card-author{grid-column:1/-1;grid-row:3}
   html .def-detail .card.atk-only > .card-note{grid-row:4}
   /* a defesa fica fixa embaixo do cabeçalho enquanto os ataques rolam */
-  .def-sticky{position:sticky;top:var(--hdr-h,0px);z-index:6;background:#140d09;padding:4px 0 6px;box-shadow:0 6px 10px rgba(0,0,0,.55)}
+  /* sobe 3px por baixo do cabeçalho (que fica por cima) para não deixar fresta por onde os ataques apareçam ao rolar */
+  .def-sticky{position:sticky;top:calc(var(--hdr-h,0px) - 3px);z-index:6;padding:7px 0 6px;
+    /* mesmo fundo da página (camada fixa), para o bloco não aparecer com outra cor; opaco para esconder os ataques que rolam por baixo */
+    background:radial-gradient(1100px 620px at 50% -12%, #3a2718 0%, transparent 62%) fixed,linear-gradient(180deg,#120c08 0%,#0a0806 100%) fixed,#0a0806;box-shadow:none}
   .def-sticky .def-back{align-self:flex-start;padding:3px 12px;font-size:12.5px}
   .def-hero{padding:6px 8px;gap:4px;margin-bottom:0}
   /* botões de gestão (copiar, lápis, lixeira) só aparecem ao tocar no ataque; o cadeado/escudo e o Histórico ficam sempre */
@@ -3766,7 +3769,7 @@ function closeBattleHistory(){
 $('#battleClose').addEventListener('click', closeBattleHistory);
 $('#battleModal').addEventListener('click', e => { if (e.target.id === 'battleModal') closeBattleHistory(); });
 
-(() => { const h = document.querySelector('.app-header-fixed'); if (!h) return; const set = () => document.documentElement.style.setProperty('--hdr-h', Math.round(h.getBoundingClientRect().height) + 'px'); set(); new ResizeObserver(set).observe(h); })();
+(() => { const h = document.querySelector('.app-header-fixed'); if (!h) return; const set = () => document.documentElement.style.setProperty('--hdr-h', Math.ceil(h.getBoundingClientRect().height) + 'px'); set(); new ResizeObserver(() => { set(); if (typeof alignDefSticky === 'function') alignDefSticky(); }).observe(h); })();
 // durante a siege, busca o que os outros registraram enquanto o app está na tela
 setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadBattles(); });
@@ -4490,12 +4493,22 @@ function defTileEl(group){
 
 /* tela de uma defesa: entra no lugar da grade; o botão voltar do celular também fecha */
 let gridScroll = 0;
+/* o bloco fixo (Voltar + defesa + ATAQUE) começa já colado no cabeçalho: nada acima dele rola */
+function alignDefSticky(){
+  const st = document.querySelector('.def-sticky'), h = document.querySelector('.app-header-fixed');
+  if (!st || !h || getComputedStyle(st).position !== 'sticky') return;
+  st.style.marginTop = '0px';
+  const natural = st.getBoundingClientRect().top + window.scrollY;
+  st.style.marginTop = Math.round(Math.ceil(h.getBoundingClientRect().height) - 3 - natural) + 'px';
+}
+window.addEventListener('resize', () => requestAnimationFrame(alignDefSticky));
 function openDefScreen(key){
   gridScroll = window.scrollY;
   openDef = key;
   history.pushState({ siegeDef: key }, '');
   renderList();
   window.scrollTo(0, 0);
+  alignDefSticky();
 }
 
 function leaveDefScreen(){
@@ -4521,8 +4534,8 @@ function defScreenEl(group){
         <div class="def-label">🛡️ DEFESA</div>
         <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
       </div>
-    </div>
-    <div class="def-label atk">⚔️ ATAQUE</div>`;
+      <div class="def-label atk">⚔️ ATAQUE</div>
+    </div>`;
   screen.querySelector('.def-back').addEventListener('click', leaveDefScreen);
   for (const e of [...group.items].sort(compareCounters)){
     const card = cardEl(e);
@@ -4621,7 +4634,7 @@ function renderList(){
     }
     const current = openDef && groups.find(g => g.key === openDef);
     document.documentElement.classList.toggle('def-open', Boolean(current));
-    if (current) host.appendChild(defScreenEl(current));
+    if (current){ host.appendChild(defScreenEl(current)); alignDefSticky(); }
     else {
       openDef = ''; // a defesa aberta deixou de existir (filtro, sala ou exclusão)
       if (history.state?.siegeDef) history.replaceState(null, '');
