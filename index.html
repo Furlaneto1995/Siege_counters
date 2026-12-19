@@ -1499,6 +1499,7 @@ html.compact .q-add,html.compact .empty small{display:none}
 .def-score{display:flex;gap:4px}
 .def-info .score{font-size:11px;padding:0 6px}
 .def-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.def-sticky{display:flex;flex-direction:column;gap:8px}
 .def-back{align-self:flex-start}
 .def-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:11px;margin-bottom:4px;border:1px solid var(--gold);border-radius:11px;background:#231710}
 .def-hero .card-team{flex-wrap:nowrap;justify-content:center;gap:8px;width:100%}
@@ -1550,10 +1551,18 @@ html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
   html .def-detail .card.atk-only .card-author{grid-column:1/-1;grid-row:3}
   html .def-detail .card.atk-only > .card-note{grid-row:4}
   /* a defesa fica fixa embaixo do cabeçalho enquanto os ataques rolam */
-  .def-hero{position:sticky;top:var(--hdr-h,0px);z-index:6;padding:6px 8px;gap:4px;margin-bottom:2px;box-shadow:0 6px 10px rgba(0,0,0,.55)}
+  .def-sticky{position:sticky;top:var(--hdr-h,0px);z-index:6;background:#140d09;padding:4px 0 6px;box-shadow:0 6px 10px rgba(0,0,0,.55)}
+  .def-sticky .def-back{align-self:flex-start;padding:3px 12px;font-size:12.5px}
+  .def-hero{padding:6px 8px;gap:4px;margin-bottom:0}
+  /* botões de gestão (copiar, lápis, lixeira) só aparecem ao tocar no ataque; o cadeado/escudo e o Histórico ficam sempre */
+  html .def-detail .card.atk-only:not(.open) .card-btns .btn-copy-target,
+  html .def-detail .card.atk-only:not(.open) .card-btns .btn-copy-personal,
+  html .def-detail .card.atk-only:not(.open) .card-btns .edit,
+  html .def-detail .card.atk-only:not(.open) .card-btns .del{display:none}
+  html .def-detail .card.atk-only .card-btns .unsecret{order:99;min-width:28px;padding:0 4px}
   .def-hero .mini-wrap{max-width:54px}
   .def-hero .card-team{gap:6px}
-  #profView .def-hero{top:var(--pv-h,52px)}
+  #profView .def-sticky{top:var(--pv-h,52px);background:#140d08}
 }
 @media (max-width:359px){
   html .def-detail .card.atk-only .mini-wrap{width:38px;max-width:38px}
@@ -1612,13 +1621,36 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
   #adminModal .modal-body > *{flex-shrink:0}
   #adminModal .admin-profiles-list{max-height:none!important;overflow:visible}
 }
-/* celular: o título fica sempre na mesma linha da logo; os botões de perfil descem só se não couberem */
+/* menu: o título do app mora aqui; no celular o menu ocupa a tela e a logo fica no mesmo lugar da tela principal */
+.sync-logo,.sync-t-brand{display:none}
+/* celular: logo (botão do menu) à esquerda, perfil/guilda/meta centralizados na mesma linha e Siege à direita; sem título (ele fica dentro do menu) */
 @media (max-width:560px){
-  .topbar .brand{flex-wrap:wrap;row-gap:5px;column-gap:8px;align-items:center;justify-content:center}
+  .topbar{padding:8px 12px 4px}
+  .topbar .brand{flex-wrap:nowrap;gap:8px;align-items:center;justify-content:flex-start;width:100%}
   .topbar .brand-title-row{display:contents}
-  .topbar .brand h1{white-space:nowrap;flex:none}
-  .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0;max-width:calc(100% - 84px);margin-right:auto}
-  .topbar .topbar-actions .btn-siege-top{top:47px}
+  .topbar .brand h1{display:none}
+  .topbar .brand .profile-switcher{flex:0 1 auto;min-width:0;margin:0 auto}
+  .topbar:has(#btnTopSiege:not([hidden])) .brand{padding-right:84px;box-sizing:border-box}
+  .topbar .topbar-actions .btn-siege-top{top:8px}
+  .topbar .brand .profile-switch-btn{padding:3px 6px;gap:3px;white-space:nowrap}
+  #syncModal{padding:0;place-items:stretch}
+  #syncModal .modal-sync{width:100%;max-width:none;height:100%;max-height:100%;border:0;border-radius:0}
+  #syncModal .modal-head{padding:8px 12px;gap:8px;justify-content:flex-start}
+  #syncModal .sync-logo{display:block;flex:none}
+  #syncModal .sync-t-full{display:none}
+  #syncModal .sync-t-brand{display:inline;font-size:19px;font-weight:900;letter-spacing:.5px}
+}
+@media (max-width:350px){
+  /* janela estreita: o botão Siege vira só o ícone */
+  .topbar:has(#btnTopSiege:not([hidden])) .brand{padding-right:42px}
+  .topbar .topbar-actions .btn-siege-top .add-label{display:none}
+  .topbar .topbar-actions .btn-siege-top{padding:5px 9px}
+}
+@media (max-width:390px){
+  .topbar .brand .profile-switch-btn{padding:3px 4px;gap:2px;font-size:10.5px}
+  .topbar .brand .profile-switcher{padding:2px}
+}
+@media (max-width:560px){
   /* grade de defesas: "N counters", escudo/cadeado, W, L e % numa linha só */
   .def-tile{padding:6px 5px;gap:5px}
   .def-info{flex-wrap:nowrap;gap:3px;font-size:10px;letter-spacing:-.1px}
@@ -1837,7 +1869,8 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 <div class="modal-backdrop" id="syncModal" hidden>
   <div class="modal modal-sync">
     <div class="modal-head">
-      <h3>☁️ Perfis e Sincronização</h3>
+      <button class="brand-icon sync-logo" id="syncLogo" type="button" aria-label="Fechar o menu" title="Fechar o menu"></button>
+      <h3><span class="sync-t-full">☁️ Perfis e Sincronização</span><span class="sync-t-brand">Siege Counters</span></h3>
       <button class="btn-lang" id="btnLang" type="button" style="margin-left:auto;margin-right:8px;height:31px"></button>
       <button class="modal-close" id="syncClose" type="button">✕</button>
     </div>
@@ -4477,10 +4510,12 @@ function defScreenEl(group){
   const screen = document.createElement('div');
   screen.className = 'def-detail';
   screen.innerHTML = `
-    <button type="button" class="btn btn-ghost def-back">← Voltar</button>
-    <div class="def-hero">
-      <div class="def-label">🛡️ DEFESA</div>
-      <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
+    <div class="def-sticky">
+      <button type="button" class="btn btn-ghost def-back">← Voltar</button>
+      <div class="def-hero">
+        <div class="def-label">🛡️ DEFESA</div>
+        <div class="card-team">${(group.items[0].def || []).map(miniHTML).join('')}</div>
+      </div>
     </div>
     <div class="def-label atk">⚔️ ATAQUE</div>`;
   screen.querySelector('.def-back').addEventListener('click', leaveDefScreen);
@@ -6120,6 +6155,7 @@ if (brandBtn){
 
 $('#syncClose').addEventListener('click', closeSync);
 $('#syncModal').addEventListener('click', e => { if (e.target.id === 'syncModal') closeSync(); });
+$('#syncLogo').addEventListener('click', closeSync);
 
 async function applyAdminCopyFrom(){
   const val = ($('#inpAdminCopyFrom').value || '').trim();
