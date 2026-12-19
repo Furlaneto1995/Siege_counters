@@ -1233,6 +1233,10 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .rk-date{font-size:11px;color:#a89070;padding:0 2px}
 .rk-detail{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#d8c3a0;padding:2px 4px 4px}
 .rk-detail div{display:flex;justify-content:space-between;gap:8px}
+.rk-detail{gap:8px}
+.rk-gd{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.28)}
+.rk-gt{font-weight:800;color:#f1dcae}
+.rk-detail .w{color:#8cc8ff}.rk-detail .l{color:#ff9a94}
 .rk-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(140,105,50,.4);font-weight:700}
 .rk-foot img{height:14px;width:auto}
 .rk-foot b{margin-left:auto;color:#e0b85a}
@@ -7716,6 +7720,23 @@ function siegeDefenseRows(defenses){
 const RK_DELTA = [15, 6, -2];
 const rkOpen = new Set();
 const siegeStandingKey = name => String(name || '').replace(/[.$#\[\]\/]/g, '_');
+/* vitórias e derrotas da sua guilda numa partida (só ela tem as lutas registradas) e monstros usados */
+function rkOwnStats(m){
+  const group = siegeBattleGroups(siegeScope().attacks).ordered.find(x => x.m.id === m.id);
+  const rec = (siegeView.matches || []).find(x => String(x.matchId) === String(m.id));
+  const used = rec ? (rec.players || []).reduce((a, p) => a + (p.used || 0), 0) : 0;
+  return { w: group ? group.list.filter(f => f.result === 'W').length : 0, n: group ? group.list.length : 0, used };
+}
+function rkGuildInfo(m, g, i, mine){
+  const own = norm(g.name) === mine, st = own ? rkOwnStats(m) : null;
+  const max = (g.members || 0) * 30;
+  const units = st && st.used ? st.used : g.units;
+  const win = own && st.n ? `<b class="w">${st.w}V</b> <b class="l">${st.n - st.w}D</b> · win rate ${sgPct(st.w, st.n)}` : 'win rate indisponível';
+  return `<div class="rk-gd"><div class="rk-gt"><span>${i + 1}º ${esc(g.name)}</span><span>${Math.round(g.score).toLocaleString('pt-BR')} pts</span></div>
+    <div><span>⚔ ${g.attacks} ataques</span><span>${win}</span></div>
+    <div><span>🐾 Monstros usados</span><span>${units}${max ? ' / ' + max + ' (' + sgPct(units, max) + ')' : ''}</span></div></div>`;
+}
+
 /* cartão da partida (1º, 2º e 3º, variação de pontos e liga) que abre cada grupo da lista de batalhas */
 function rkCardHTML(m, mine){
   const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
@@ -7730,7 +7751,7 @@ function rkCardHTML(m, mine){
   const me = sorted.findIndex(g => norm(g.name) === mine);
   const delta = RK_DELTA[me];
   const cells = sorted.map((g, i) => `<div class="rk-g${i === me ? ' me' : ''}"><span class="rk-pos">${['1st', '2nd', '3rd'][i] || i + 1 + 'th'}</span>${stars ? `<span class="rk-stars" title="Siege G${stars}"><img class="off" src="ligas/G3.png" alt=""><img src="ligas/G${stars}.png" alt="G${stars}"></span>` : ''}<span class="rk-name">${esc(g.name)}</span>${rankOf(g) ? `<span class="rk-rank">RANK ${rankOf(g)}</span>` : ''}</div>`).join('');
-  const detail = rkOpen.has(m.id) ? `<div class="rk-detail">${sorted.map((g, i) => `<div><span>${i + 1}º ${esc(g.name)}</span><span>${Math.round(g.score).toLocaleString('pt-BR')} pts · ⚔ ${g.attacks} ataques · ${g.units} monstros</span></div>`).join('')}</div>` : '';
+  const detail = rkOpen.has(m.id) ? `<div class="rk-detail">${sorted.map((g, i) => rkGuildInfo(m, g, i, mine)).join('')}</div>` : '';
   return `<div class="rk-card"><div class="rk-date">${date}${stars ? ' · G' + stars : ''}</div><div class="rk-line">${cells}<div class="rk-delta ${delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq'}" title="Variação de pontos da temporada">${delta > 0 ? '+' : ''}${delta ?? ''}</div><button class="rk-info" type="button" data-m="${esc(m.id)}">Informações</button></div>${detail}</div>`;
 }
 
