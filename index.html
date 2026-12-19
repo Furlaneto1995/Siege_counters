@@ -444,6 +444,7 @@ html.compact.tabs-inline .secret-tab{flex:1;gap:3px;font-size:10px}
 /* cartão enxuto: o símbolo sai da linha do placar (que não tem espaço no celular) e vai para a dos botões */
 .kind-ic-b{display:none}
 html .def-detail .card.atk-only .card-score .kind-ic{display:none}
+html .def-detail .card.atk-only .card-btns .note-ic{display:inline-flex;align-items:center;font-size:14px;padding:0 2px;cursor:help}
 html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-items:center;font-size:16px;padding:0 6px}
 .unsecret{color:#c9a86a}
 .unsecret:hover{color:#ffdf9d;border-color:#7a5c2a;background:rgba(140,105,35,.25)}
@@ -1556,6 +1557,7 @@ html .def-detail .card.atk-only:not(.open) > .card-note{display:none}
   html .def-detail .card.atk-only .battle-btn.history{grid-column:2;grid-row:2;justify-self:end;align-self:start;min-width:76px;padding:0 6px;height:28px}
   html .def-detail .card.atk-only .card-btns{grid-column:2;grid-row:2;justify-self:end;align-self:start;flex-wrap:wrap;justify-content:flex-end;gap:4px;padding-right:80px;max-width:100%;min-height:28px}
   html .def-detail .card.atk-only .card-btns .kind-ic-b{order:99;padding:0 2px}
+  html .def-detail .card.atk-only .card-btns .note-ic{order:98}
   /* a área dos ícones fica por cima do Histórico (mesma célula): só os próprios botões recebem toque */
   html .def-detail .card.atk-only .card-btns{pointer-events:none}
   html .def-detail .card.atk-only .card-btns > *{pointer-events:auto}
@@ -4374,6 +4376,7 @@ function cardEl(e, opts){
 
   if (e.secret || e.fromGuilds) copyBtnHtml = ''; // ataque secreto não é copiado para fora
 
+  const noteIc = e.note ? '<span class="note-ic" title="Este counter tem observação (toque no ataque para ler)" aria-label="Tem observação">💬</span>' : '';
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = `
@@ -4395,9 +4398,10 @@ function cardEl(e, opts){
         </span>
       </div>
       <div class="card-btns">
-        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? '' : kindIconsHTML([e]).replace('class="kind-ic"', 'class="kind-ic kind-ic-b"')}
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? '' : kindIconsHTML([e]).replace('class="kind-ic"', 'class="kind-ic kind-ic-b"') + noteIc}
         ${copyBtnHtml}
         ${(canEdit && !opts.noEdit) ? '<button class="edit" type="button" title="Editar este counter">✏️</button>' : ''}
+        ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? noteIc : ''}
         ${(isAdminAuthorized() && canSeeSecrets() && !e.fromGuilds) ? `<button class="unsecret" type="button" title="Tipo: ${{ '': 'normal', secret: 'secret', safe: 'safe' }[kindOf(e)]}. Clique para mudar">${{ '': OPEN_LOCK_SVG, secret: '🔒', safe: '🛡️' }[kindOf(e)]}</button>` : ''}
         ${(canDelete && !opts.noDelete) ? '<button class="del" type="button" title="Excluir este counter">🗑</button>' : ''}
       </div>
@@ -4545,7 +4549,9 @@ function defScreenEl(group){
       <div class="def-label atk">⚔️ ATAQUE</div>
     </div>`;
   screen.querySelector('.def-back').addEventListener('click', leaveDefScreen);
-  for (const e of [...group.items].sort(compareCounters)){
+  // safes e secretos primeiro; dentro de cada grupo mantém a ordem de sempre
+  const special = e => (kindOf(e) ? 0 : 1);
+  for (const e of [...group.items].sort((a, b) => special(a) - special(b) || compareCounters(a, b))){
     const card = cardEl(e);
     card.classList.add('atk-only'); // a defesa já está no alto da tela
     screen.appendChild(card);
@@ -9161,6 +9167,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Ver o desempenho da siege','View siege performance'],
     ['← Voltar às guildas','← Back to guilds'],
     ['Taxa de vitórias','Win rate'],
+  ['Este counter tem observação (toque no ataque para ler)','This counter has a note (tap the attack to read it)'],['Tem observação','Has a note'],
     ['🏰 Guildas','🏰 Guilds'],
     ['Tipo: {x}. Clique para mudar','Type: {x}. Click to change'],
     ['Mostrar só as vitórias','Show wins only'],
