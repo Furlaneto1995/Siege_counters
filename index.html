@@ -476,6 +476,17 @@ html .def-detail .card.atk-only .card-btns .kind-ic-b{display:inline-flex;align-
 .empty p{margin:0 0 5px;font-size:15px;font-weight:700}
 .empty small{font-size:12.5px;color:#6e5a3a}
 
+/* Siege em tela cheia (membro e administrador) */
+#siegeModal,#adminModal.sg-full{padding:0}
+#siegeModal .modal,#adminModal.sg-full .modal{width:100%;height:100%;max-height:100%;border:0;border-radius:0}
+#siegeModal .modal-body,#adminModal.sg-full .modal-body{flex:1;min-height:0;overflow:auto}
+#siegeModal .modal-body > *,#adminModal.sg-full .modal-body > *{flex-shrink:0}
+#siegeModal .modal-body > div,#adminModal.sg-full .modal-body > div{width:min(980px,100%);margin-inline:auto}
+/* tela sobreposta das Informações da partida */
+.rk-overlay{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c1e14,#150e09);overflow:auto}
+.rk-overlay-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(180deg,#4a3423,#2a1c12);border-bottom:1px solid var(--line2)}
+.rk-overlay-head h3{font-size:15px;color:var(--gold);margin:0}
+.rk-overlay-body{width:min(760px,100%);margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 /* ---------- modal ---------- */
 .modal-backdrop{
   position:fixed;inset:0;z-index:100;
@@ -1236,7 +1247,56 @@ html.meta-open #btnNew,html.meta-open #secretTabs{display:none !important}
 .rk-detail{gap:8px}
 .rk-gd{display:flex;flex-direction:column;gap:2px;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.28)}
 .rk-gt{font-weight:800;color:#f1dcae}
+.rk-overlay-body{width:min(860px,100%)}
+.bi-tabs{display:flex;gap:8px}
+.bi-tab{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid rgba(140,105,50,.5);background:rgba(10,6,3,.55);color:#bda17a;cursor:pointer;font-size:13px}
+.bi-tab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bi-tab.on{background:linear-gradient(#7a531f,#4a3012);color:#f6e6bf;border-color:#e0b85a}
+.bi-flag{flex:none;width:12px;height:22px;border-radius:2px 2px 6px 6px;background:#3a78c8}
+.bi-tab.red .bi-flag{background:#c8453a}.bi-tab.gold .bi-flag{background:#d9a52a}
+.bi-panel{border-radius:10px;background:linear-gradient(180deg,#3a2818,#22160d);border:1px solid rgba(140,105,50,.45);padding:10px;display:flex;flex-direction:column;gap:10px}
+.bi-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bi-bar select{padding:7px 10px;border-radius:7px;background:#120c07;color:#f1dcae;border:1px solid #8a6a30;font-weight:800;min-width:130px}
+.bi-top{display:flex;gap:14px;flex-wrap:wrap;color:#f6e6bf;font-size:13px}.bi-top small{color:#a89070}
+.bi-list{display:flex;flex-direction:column;gap:8px}
+.bi-item{display:flex;flex-direction:column;gap:4px}
+.bi-card.open{outline:2px solid #e0b85a}
+.bi-row{cursor:pointer}.bi-row.open{outline:2px solid #e0b85a}
+.bi-detail{padding:8px;border-radius:8px;background:rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
+.rk-overlay .sg-res.w{background:#12294a}.rk-overlay .sg-res.l{background:#3a1210}
+.bi-row{display:grid;grid-template-columns:46px minmax(0,1fr) 70px minmax(110px,auto);gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:linear-gradient(180deg,#d9b574,#c49a55);color:#3a2410;border:1px solid #8a6a30}
+.bi-av{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#f6e6bf;background:linear-gradient(135deg,#4a3423,#22160d);border:2px solid #7a5a28}
+.bi-who{display:flex;flex-direction:column;min-width:0}.bi-who span{font-size:12px;font-weight:700}.bi-who b{font-size:15px;overflow-wrap:anywhere}
+.bi-left{display:flex;align-items:center;gap:6px;font-size:15px}
+.bi-res{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-weight:700}.bi-res b{font-size:14px;color:#2a1608}
+@media(max-width:560px){.bi-row{grid-template-columns:40px minmax(0,1fr) auto;}.bi-left{display:none}.bi-res{grid-column:2/4}}
+.rk-gcard{gap:11px;padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.3));border:1px solid rgba(140,105,50,.4)}
+.rk-gcard.me{border-color:#e0b85a;box-shadow:0 0 0 1px rgba(224,184,90,.35)}
+.rk-ghead{display:flex;align-items:center;gap:12px}
+.rk-medal{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:16px;color:#2a1a08;box-shadow:inset 0 -3px 5px rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.5)}
+.rk-medal.gold{background:radial-gradient(circle at 35% 30%,#fff1b0,#e0a92b)}
+.rk-medal.silver{background:radial-gradient(circle at 35% 30%,#fff,#aeb4bd)}
+.rk-medal.bronze{background:radial-gradient(circle at 35% 30%,#ffd2a1,#c0733a)}
+.rk-gname{display:flex;flex-direction:column;min-width:0;flex:1}
+.rk-gname b{font-size:17px;color:#f6e6bf;overflow-wrap:anywhere}
+.rk-gname span{font-size:11.5px;color:#a89070}
+.rk-gpts{display:flex;flex-direction:column;align-items:flex-end}
+.rk-gpts b{font-size:18px;color:#f1dcae}
+.rk-gpts span{font-size:11.5px;color:#a89070}
+.rk-gpts i{font-style:normal;font-weight:800}.rk-gpts i.up{color:#8cc8ff}.rk-gpts i.dn{color:#ff9a94}
+.rk-stat{display:flex;flex-direction:column;gap:4px}
+.rk-stat-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#d8c3a0}
+.rk-stat-top b{color:#f6e6bf;font-size:14px}.rk-stat-top em{font-style:normal;color:#e0b85a;margin-left:4px}
+.rk-bar{height:9px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(140,105,50,.3)}
+.rk-bar i{display:block;height:100%;border-radius:5px}
+.rk-bar.atk i{background:linear-gradient(90deg,#3f7fd1,#8cc8ff)}
+.rk-bar.def i{background:linear-gradient(90deg,#2f8f7a,#7fe0c4)}
+.rk-bar.mon i{background:linear-gradient(90deg,#8a4fc2,#c99bff)}
+.rk-stat-sub{font-size:11.5px;color:#a89070}
+.rk-overlay .w{color:#8cc8ff}.rk-overlay .l{color:#ff9a94}
+.rk-gcard .rk-pbtn{align-self:stretch;margin-top:2px;padding:11px;font-size:13px;font-weight:700;text-align:center;border-radius:9px;border:1px solid #e0b85a;background:linear-gradient(#7a531f,#4a3012);color:#f6e6bf;cursor:pointer}
 .rk-pbtn{align-self:flex-start;margin-top:3px}
+.rk-back{padding:7px 12px;border-radius:8px;border:1px solid #e0b85a;background:linear-gradient(#7a531f,#4a3012);color:#f6e6bf;font-weight:700;cursor:pointer}
 .rk-pls{display:flex;flex-direction:column;gap:3px;margin-top:4px}
 .rk-pr{display:grid;grid-template-columns:minmax(0,1fr) 34px auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:5px;background:rgba(255,255,255,.04);font-size:11.5px}
 .rk-pn{overflow-wrap:anywhere}
@@ -6066,6 +6126,7 @@ function switchAdminTab(tab){
   if (contentMembers) contentMembers.style.display = (tab === 'members' ? 'flex' : 'none');
   $('#btnAdminTabSiege').classList.toggle('active', tab === 'siege');
   $('#adminTabSiegeContent').style.display = (tab === 'siege' ? 'flex' : 'none');
+  $('#adminModal').classList.toggle('sg-full', tab === 'siege');
 
   if (tab === 'siege'){
     showSiegeIn($('#adminModal .modal-body'));
@@ -7749,24 +7810,136 @@ function rkOwnStats(m){
   return { w: group ? group.list.filter(f => f.result === 'W').length : 0, n: group ? group.list.length : 0, used };
 }
 function rkGuildInfo(m, g, i, mine){
-  const sm = siegeView.summary?.[m.id]?.[g.id];
-  const head = `<div class="rk-gt"><span>${i + 1}º ${esc(g.name)}</span><span>${Math.round(g.score).toLocaleString('pt-BR')} pts</span></div>`;
-  const rate = (w, n) => `<b class="${n && w / n >= .5 ? 'w' : 'l'}">${w} / ${n} (${sgPct(w, n)})</b>`;
+  const sm = siegeView.summary?.[m.id]?.[g.id], own = norm(g.name) === mine;
+  const fin = (m.finish || (m.start || 0) + 39600) + 3600, history = siegeView.standing?.[String(g.name).replace(/[.#$[\]\/]/g, '_')] || {};
+  const hit = Object.entries(history).map(([k, v]) => ({ k: Number(k), ...v })).filter(x => x.r > 0 && x.k <= fin && x.k >= (m.start || 0) - 7200).sort((p, q) => q.k - p.k)[0];
+  const rank = hit ? hit.r : (g.rk?.rank || 0), delta = RK_DELTA[i], stars = SIEGE_LEAGUES[m.rating];
+  const medal = ['gold', 'silver', 'bronze'][i] || 'bronze';
+  const head = `<div class="rk-ghead"><span class="rk-medal ${medal}">${i + 1}º</span><div class="rk-gname"><b>${esc(g.name)}</b><span>${rank ? 'RANK ' + rank : (stars ? 'Siege G' + stars : '')}</span></div><div class="rk-gpts"><b>${Math.round(g.score).toLocaleString('pt-BR')}</b><span>pontos${delta != null ? ' · <i class="' + (delta > 0 ? 'up' : 'dn') + '">' + (delta > 0 ? '+' : '') + delta + '</i>' : ''}</span></div></div>`;
+  const bar = (icon, label, w, n, cls, extra) => `<div class="rk-stat"><div class="rk-stat-top"><span>${icon} ${label}</span><b>${w} / ${n} <em>${sgPct(w, n)}</em></b></div><div class="rk-bar ${cls}"><i style="width:${n ? Math.min(100, w / n * 100) : 0}%"></i></div>${extra ? '<div class="rk-stat-sub">' + extra + '</div>' : ''}</div>`;
   if (sm){
-    const key = m.id + '/' + g.id, open = rkOpen.has(key);
-    const players = open ? `<div class="rk-pls">${(sm.pl || []).map(p => `<div class="rk-pr"><span class="rk-pn">Lv.${p[1]} ${esc(p[0])}</span><span class="rk-px" title="Monstros que restaram">x${Math.max(0, 30 - p[2])}</span><span>⚔ <b class="w">${p[3]}V</b> <b class="l">${p[4]}D</b></span><span>🛡 <b class="w">${p[5]}V</b> <b class="l">${p[6]}D</b></span></div>`).join('')}</div>` : '';
-    return `<div class="rk-gd">${head}
-      <div><span>⚔ Ataque</span>${rate(sm.aw, sm.an)}</div>
-      <div><span>🛡 Defesa</span>${rate(sm.dw, sm.dn)}</div>
-      <div><span>🐾 Monstros usados</span><b>${sm.uu} / ${sm.max} (${sgPct(sm.uu, sm.max)})</b></div>
-      ${(sm.pl || []).length ? `<button class="rk-info rk-pbtn" type="button" data-m="${esc(key)}">Jogadores ${open ? '▴' : '▾'}</button>${players}` : ''}</div>`;
+    const members = Math.round(sm.max / 30);
+    return `<div class="rk-gd rk-gcard${own ? ' me' : ''}">${head}
+      ${bar('⚔', 'Ataque', sm.aw, sm.an, 'atk', `<b class="w">${sm.aw} vitórias</b> · <b class="l">${sm.an - sm.aw} derrotas</b>`)}
+      ${bar('🛡', 'Defesa', sm.dw, sm.dn, 'def', `<b class="w">${sm.dw} defesas vencidas</b> · <b class="l">${sm.dn - sm.dw} perdidas</b>`)}
+      ${bar('🐾', 'Monstros usados', sm.uu, sm.max, 'mon', `${members} jogadores · média de ${members ? (sm.uu / members).toFixed(1).replace('.', ',') : 0} monstros por jogador`)}
+      ${(sm.pl || []).length || own ? `<button class="rk-pv rk-pbtn" type="button" data-pv="${esc(m.id + '/' + g.id)}">Ver jogadores ›</button>` : ''}</div>`;
   }
-  const own = norm(g.name) === mine, st = own ? rkOwnStats(m) : null;
-  const max = (g.members || 0) * 30, units = st && st.used ? st.used : g.units;
-  const win = own && st.n ? `<b class="w">${st.w}V</b> <b class="l">${st.n - st.w}D</b> · win rate ${sgPct(st.w, st.n)}` : 'win rate indisponível';
-  return `<div class="rk-gd">${head}
-    <div><span>⚔ ${g.attacks} ataques</span><span>${win}</span></div>
-    <div><span>🐾 Monstros usados</span><span>${units}${max ? ' / ' + max + ' (' + sgPct(units, max) + ')' : ''}</span></div></div>`;
+  const st = own ? rkOwnStats(m) : null, max = (g.members || 0) * 30, units = st && st.used ? st.used : g.units;
+  return `<div class="rk-gd rk-gcard${own ? ' me' : ''}">${head}
+    ${own && st.n ? bar('⚔', 'Ataque', st.w, st.n, 'atk', `<b class="w">${st.w} vitórias</b> · <b class="l">${st.n - st.w} derrotas</b>`) : '<div class="rk-stat-sub">⚔ ${g.attacks} ataques · win rate indisponível</div>'.replace('${g.attacks}', g.attacks)}
+    ${max ? bar('🐾', 'Monstros usados', units, max, 'mon', '') : ''}</div>`;
+}
+
+/* tela sobreposta com as Informações das 3 guildas da partida; Voltar fecha */
+function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
+  const m = { id, ...(siegeView.rankings?.[id] || {}) };
+  if (!m.guilds) return;
+  const mine = norm(siegeView.name || '');
+  /* como no jogo: a guilda do usuário primeiro, depois as outras pela posição */
+  const sorted = [...m.guilds].sort((x, y) => y.score - x.score);
+  const guilds = [...sorted.filter(g => norm(g.name) === mine), ...sorted.filter(g => norm(g.name) !== mine)];
+  const g = guilds[gi] || guilds[0], sm = siegeView.summary?.[id]?.[g.id];
+  const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '', stars = SIEGE_LEAGUES[m.rating];
+  const ban = ['blue', 'red', 'gold'];
+  const pct = (w, n) => '(' + sgPct(w, n) + ')';
+  const sorts = { all: (x, y) => y[3] - x[3] || y[5] - x[5], atk: (x, y) => y[3] - x[3] || x[4] - y[4], def: (x, y) => y[5] - x[5] || x[6] - y[6], left: (x, y) => (30 - x[2]) - (30 - y[2]) || y[3] - x[3] };
+  const own = norm(g.name) === mine;
+  let fightsOf = () => null;
+  if (own){
+    const group = siegeBattleGroups(siegeView.attacks).ordered.find(x => x.m.id === id);
+    const idx = group ? siegeView.sieges.findIndex(s => s.includes(group.list[0])) : -1;
+    if (idx >= 0) fightsOf = name => {
+      const saved = siegeView.scope; siegeView.scope = String(idx);
+      try { const p = siegePlayers().find(q => norm(q.name) === norm(name)); return p ? { attacks: p.attacks, defenses: p.defenses } : null; }
+      finally { siegeView.scope = saved; }
+    };
+  }
+  const detail = name => {
+    if (!own) return '<div class="bi-detail"><div class="sg-empty">Os times de cada luta só estão registrados para a sua guilda.</div></div>';
+    const f = fightsOf(name);
+    if (!f || (!f.attacks.length && !f.defenses.length)) return '<div class="bi-detail"><div class="sg-empty">Sem lutas registradas deste jogador.</div></div>';
+    return `<div class="bi-detail">${f.attacks.length ? '<div class="sg-title">Ataques</div>' + [...f.attacks].sort((x, y) => y.at - x.at).map(q => siegeFightHTML(q, false)).join('') : ''}${f.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(f.defenses) : ''}</div>`;
+  };
+  let cards = '';
+  if (own){
+    const group = siegeBattleGroups(siegeView.attacks).ordered.find(x => x.m.id === id);
+    const idx = group ? siegeView.sieges.findIndex(s => s.includes(group.list[0])) : -1;
+    if (idx >= 0){
+      const saved = siegeView.scope, savedSort = siegeView.sort;
+      siegeView.scope = String(idx); siegeView.sort = { all: 'attack', atk: 'attack', def: 'defense', left: 'units' }[filter] || 'attack';
+      try {
+        const stat = q => `<span class="sg-stat" title="${q.title}"><span>${q.icon} ${q.n} / ${q.total}</span><span class="sg-bar"><i style="width:${q.total ? q.n / q.total * 100 : 0}%"></i><em>${sgPct(q.n, q.total)}</em></span></span>`;
+        const allPoints = siegePoints();
+        const key = { all: 'atkW', atk: 'atkW', def: 'defW', left: 'units' }[filter] || 'atkW';
+        cards = siegeRanking().sort((x, y) => y[key] - x[key] || y.points - x.points || x.name.localeCompare(y.name)).map(p => {
+          const open = openName === p.name;
+          return `<div class="bi-item sg-row"><button class="sg-player bi-card${open ? ' open' : ''}" type="button" data-pl="${esc(p.name)}" aria-expanded="${open}"><span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>${sgStats(p).map(stat).join('')}</button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((x, y) => y.at - x.at).map(q => siegeFightHTML(q, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
+        }).join('');
+      } finally { siegeView.scope = saved; siegeView.sort = savedSort; }
+    }
+  } else if (sm && (sm.pl || []).length){
+    /* outras guildas: mesmo cartão da sua, sem clique (o jogo só informa os totais de cada jogador) */
+    const stat = (icon, title, n, total) => `<span class="sg-stat" title="${title}"><span>${icon} ${n} / ${total}</span><span class="sg-bar"><i style="width:${total ? n / total * 100 : 0}%"></i><em>${sgPct(n, total)}</em></span></span>`;
+    const pts = p => p[3] * 15 + p[5] * 5; // mesma conta dos pontos de contribuição da sua guilda
+    const all = sm.pl.reduce((a, p) => a + pts(p), 0);
+    const by = { all: (x, y) => y[3] - x[3] || pts(y) - pts(x), atk: (x, y) => y[3] - x[3] || pts(y) - pts(x), def: (x, y) => y[5] - x[5] || pts(y) - pts(x), left: (x, y) => y[2] - x[2] || pts(y) - pts(x) };
+    cards = [...sm.pl].sort(by[filter] || by.all).map(p => `<div class="bi-item sg-row"><div class="sg-player"><span class="sg-line"><span class="sg-name sg-nick">${esc(p[0])}</span><span class="sg-points" title="Contribuição">🚩 ${pts(p)} · ${sgPct(pts(p), all)}</span></span>${stat('⚔️', 'Ataques vencidos', p[3], p[3] + p[4])}${stat('🛡️', 'Defesas vencidas', p[5], p[5] + p[6])}${stat('👹', 'Monstros usados', p[2], 30)}</div></div>`).join('');
+  }
+  const rows = cards ? cards : sm && (sm.pl || []).length ? [...sm.pl].sort(sorts[filter] || sorts.all).map(p => `<div class="bi-item"><div class="bi-row${openName === p[0] ? ' open' : ''}" role="button" tabindex="0" data-pl="${esc(p[0])}"><div class="bi-av">${esc(String(p[0]).slice(0, 1).toUpperCase())}</div><div class="bi-who"><span>Lv.${p[1]}</span><b>${esc(p[0])}</b></div><div class="bi-left"><span>🐾</span><b>x${Math.max(0, 30 - p[2])}</b></div><div class="bi-res"><span>⚔ Ataque <b>${p[3]}W ${p[4]}L</b></span><span>🛡 Defesa <b>${p[5]}W ${p[6]}L</b></span></div></div>${openName === p[0] ? detail(p[0]) : ''}</div>`).join('') : '<div class="sg-empty">Abra a Info de Batalha desta partida no jogo (com o plugin do SWEX ligado) para ver os detalhes.</div>';
+  const top = sm ? `<span>⚔ ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>🛡 ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>🐾 ${sm.uu} / ${sm.max} <small>${pct(sm.uu, sm.max)}</small></span>` : '';
+  closeRkInfo();
+  const box = document.createElement('div');
+  box.className = 'rk-overlay'; box.id = 'rkOverlay';
+  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}${stars ? ' · G' + stars : ''}</h3></div>
+    <div class="rk-overlay-body">
+      <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}"><span class="bi-flag"></span><b>${esc(x.name)}</b></button>`).join('')}</div>
+      <div class="bi-panel">
+        <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'All'], ['atk', 'Attack'], ['def', 'Defense'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
+        <div class="bi-list">${rows}</div>
+      </div></div>`;
+  document.body.appendChild(box);
+  box.querySelector('.rk-back').addEventListener('click', closeRkInfo);
+  box.querySelectorAll('.bi-tab').forEach(b => b.addEventListener('click', () => openRkInfo(id, +b.dataset.gi, filter)));
+  box.querySelector('#biFilter').addEventListener('change', ev => openRkInfo(id, gi, ev.target.value));
+  box.querySelectorAll('[data-pl]').forEach(r => { const go = () => { const keep = document.getElementById('rkOverlay').scrollTop; openRkInfo(id, gi, filter, openName === r.dataset.pl ? '' : r.dataset.pl); document.getElementById('rkOverlay').scrollTop = keep; }; r.addEventListener('click', go); r.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } }); });
+}
+function closeRkInfo(){ document.getElementById('rkOverlay')?.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rkOverlay')){ closeRkInfo(); e.stopPropagation(); } }, true);
+
+/* janela de jogadores de uma guilda numa partida (abre ao tocar em Jogadores no Informações) */
+function rkPlayersWindow(view){
+  const [mid, gid] = siegeView.pview.split('/');
+  const m = { id: mid, ...(siegeView.rankings?.[mid] || {}) }, g = (m.guilds || []).find(x => String(x.id) === gid);
+  const own = g && norm(g.name) === norm(siegeView.name || ''), date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
+  const head = `<div class="sg-head"><button class="rk-back" type="button">← Voltar</button><h4>${esc(g ? g.name : '')} · ${date}</h4>${own ? `<select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']].map(([v, tx]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${tx}</option>`).join('')}</select>` : ''}</div>`;
+  let body = '';
+  if (own){
+    const group = siegeBattleGroups(siegeView.attacks).ordered.find(x => x.m.id === mid);
+    const idx = group ? siegeView.sieges.findIndex(s => s.includes(group.list[0])) : -1;
+    if (idx < 0) body = '<div class="sg-empty">Sem lutas registradas desta partida.</div>';
+    else {
+      const saved = siegeView.scope; siegeView.scope = String(idx);
+      try {
+        const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
+        const ranking = siegeRanking(), allPoints = siegePoints(), totals = siegeTotals();
+        body = `<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>` + ranking.map(p => {
+          const open = siegeView.open === p.key;
+          return `<div class="sg-row"><button class="sg-player" type="button" data-p="${esc(p.key)}" aria-expanded="${open}">
+              <span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>
+              ${sgStats(p).map(stat).join('')}
+            </button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((x, y) => y.at - x.at).map(f => siegeFightHTML(f, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
+        }).join('');
+      } finally { siegeView.scope = saved; }
+    }
+  } else {
+    const sm = siegeView.summary?.[mid]?.[gid];
+    body = sm && (sm.pl || []).length ? `<div class="rk-pls">${sm.pl.map(p => `<div class="rk-pr"><span class="rk-pn">Lv.${p[1]} ${esc(p[0])}</span><span class="rk-px" title="Monstros que restaram">x${Math.max(0, 30 - p[2])}</span><span>⚔ <b class="w">${p[3]}V</b> <b class="l">${p[4]}D</b></span><span>🛡 <b class="w">${p[5]}V</b> <b class="l">${p[6]}D</b></span></div>`).join('')}</div>` : '<div class="sg-empty">Abra a Info de Batalha desta partida no jogo para ver os jogadores.</div>';
+  }
+  view.innerHTML = head + body;
+  view.querySelector('.rk-back').addEventListener('click', () => { siegeView.pview = null; renderSiegeAdmin(); });
+  view.querySelector('#sgSort')?.addEventListener('change', e => { siegeView.sort = e.target.value; renderSiegeAdmin(); });
+  view.querySelectorAll('[data-p]').forEach(bt => bt.addEventListener('click', () => { siegeView.open = siegeView.open === bt.dataset.p ? '' : bt.dataset.p; renderSiegeAdmin(); }));
 }
 
 /* cartão da partida (1º, 2º e 3º, variação de pontos e liga) que abre cada grupo da lista de batalhas */
@@ -7783,7 +7956,7 @@ function rkCardHTML(m, mine){
   const me = sorted.findIndex(g => norm(g.name) === mine);
   const delta = RK_DELTA[me];
   const cells = sorted.map((g, i) => `<div class="rk-g${i === me ? ' me' : ''}"><span class="rk-pos">${['1st', '2nd', '3rd'][i] || i + 1 + 'th'}</span>${stars ? `<span class="rk-stars" title="Siege G${stars}"><img class="off" src="ligas/G3.png" alt=""><img src="ligas/G${stars}.png" alt="G${stars}"></span>` : ''}<span class="rk-name">${esc(g.name)}</span>${rankOf(g) ? `<span class="rk-rank">RANK ${rankOf(g)}</span>` : ''}</div>`).join('');
-  const detail = rkOpen.has(m.id) ? `<div class="rk-detail">${sorted.map((g, i) => rkGuildInfo(m, g, i, mine)).join('')}</div>` : '';
+  const detail = '';
   return `<div class="rk-card"><div class="rk-date">${date}${stars ? ' · G' + stars : ''}</div><div class="rk-line">${cells}<div class="rk-delta ${delta > 0 ? 'up' : delta < 0 ? 'dn' : 'eq'}" title="Variação de pontos da temporada">${delta > 0 ? '+' : ''}${delta ?? ''}</div><button class="rk-info" type="button" data-m="${esc(m.id)}">Informações</button></div>${detail}</div>`;
 }
 
@@ -7805,7 +7978,7 @@ function siegeBattleGroups(fights){
 
 /* o seletor de cima: temporadas e sieges; na aba Guilda do Desempenho, só as temporadas */
 function fillSiegeScope(){
-  const onlySeasons = siegeView.view === 'season' && (siegeView.part || 'jogadores') === 'guilda';
+  const onlySeasons = siegeView.view === 'season';
   const numbers = seasonNumbers();
   if (onlySeasons && !isSeasonScope()) siegeView.scope = 'season:' + seasonOf(siegeView.sieges[+siegeView.scope]?.[0]?.at || 0);
   $('#sgScope').innerHTML = (numbers.length ? numbers : [0]).map(n => {
@@ -7827,29 +8000,21 @@ function renderSiegeAdmin(){
     return;
   }
   const noDefense = defenses.length ? '' : '<p class="sg-note">Ainda não há defesas nesta seleção: atualize o plugin do SWEX e abra o histórico de defesa no jogo.</p>';
+  if (siegeView.view === 'season' && siegeView.pview){ rkPlayersWindow(view); return; }
   if (siegeView.view === 'season'){
     const ranking = siegeRanking();
     const totals = siegeTotals(), allPoints = siegePoints();
     const stat = s => `<span class="sg-stat" title="${s.title}"><span>${s.icon} ${s.n} / ${s.total}</span><span class="sg-bar"><i style="width:${s.total ? s.n / s.total * 100 : 0}%"></i><em>${sgPct(s.n, s.total)}</em></span></span>`;
-    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4><select id="sgSort" aria-label="Ordenar por"${(siegeView.part || 'jogadores') === 'jogadores' ? '' : ' hidden'}>${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']]
-        .map(([v, t]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${noDefense}`
-      + `<div class="rk-tabs">${[['guilda', 'Guilda'], ['jogadores', 'Jogadores']].map(([v, n]) => `<button type="button" class="rk-part${(siegeView.part || 'jogadores') === v ? ' on' : ''}" data-part="${v}">${n}</button>`).join('')}</div>`
-      + ((siegeView.part || 'jogadores') !== 'guilda' ? '' : (() => { const { ordered, mine } = siegeBattleGroups(attacks); return ordered.length ? ordered.map(g => rkCardHTML(g.m, mine)).join('') : '<div class="sg-empty">Ainda não há placar das partidas desta seleção.</div>'; })())
-      + ((siegeView.part || 'jogadores') !== 'jogadores' ? '' : `<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>` + ranking.map(p => {
-        const open = siegeView.open === p.key;
-        return `<div class="sg-row"><button class="sg-player" type="button" data-p="${esc(p.key)}" aria-expanded="${open}">
-            <span class="sg-line"><span class="sg-name sg-nick">${esc(p.name)}</span><span class="sg-points" title="Contribuição">🚩 ${p.points} · ${sgPct(p.points, allPoints)}</span></span>
-            ${sgStats(p).map(stat).join('')}
-          </button>${open ? `<div class="sg-detail">${p.attacks.length ? '<div class="sg-title">Ataques</div>' + [...p.attacks].sort((a, b) => b.at - a.at).map(f => siegeFightHTML(f, false)).join('') : ''}${p.defenses.length ? '<div class="sg-title">Defesas</div>' + siegeDefenseRows(p.defenses) : ''}</div>` : ''}</div>`;
-      }).join(''));
-    view.querySelectorAll('.rk-part').forEach(b => b.addEventListener('click', () => { siegeView.part = b.dataset.part; renderSiegeAdmin(); }));
-    $('#sgSort').addEventListener('change', e => { siegeView.sort = e.target.value; renderSiegeAdmin(); });
-    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => { rkOpen.has(b.dataset.m) ? rkOpen.delete(b.dataset.m) : rkOpen.add(b.dataset.m); renderSiegeAdmin(); }));
+    view.innerHTML = `<div class="sg-head"><h4>${recordTitle()}</h4></div>${noDefense}<div class="sg-total"><span class="sg-name sg-nick">${esc(siegeView.name)}</span>${totals.map(stat).join('')}</div>`
+      + (() => { const { ordered, mine } = siegeBattleGroups(attacks); return ordered.length ? ordered.map(g => rkCardHTML(g.m, mine)).join('') : '<div class="sg-empty">Ainda não há placar das partidas desta seleção.</div>'; })();
+    view.querySelectorAll('.rk-pv').forEach(b => b.addEventListener('click', () => { siegeView.pview = b.dataset.pv; renderSiegeAdmin(); view.scrollTop = 0; $('#sgView').scrollIntoView?.({ block: 'start' }); }));
+    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => openRkInfo(b.dataset.m)));
     view.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
       siegeView.open = siegeView.open === b.dataset.p ? '' : b.dataset.p;
       renderSiegeAdmin();
     }));
   } else {
+    siegeView.pview = null;
     const players = siegePlayers().filter(p => p.attacks.length).sort((a, b) => a.name.localeCompare(b.name));
     if (!players.some(p => p.key === siegeView.player)) siegeView.player = '';
     const shown = attacks.filter(f => (!siegeView.player || norm(f.player) === siegeView.player) && (!siegeView.result || f.result === siegeView.result));
@@ -7864,7 +8029,7 @@ function renderSiegeAdmin(){
         const { ordered, loose, mine } = siegeBattleGroups(shown);
         return ordered.map(g => rkCardHTML(g.m, mine) + rows(g.list)).join('') + (loose.length ? (ordered.length ? '<div class="rk-date">Sem placar da partida</div>' : '') + rows(loose) : '');
       })()}`;
-    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => { rkOpen.has(b.dataset.m) ? rkOpen.delete(b.dataset.m) : rkOpen.add(b.dataset.m); renderSiegeAdmin(); }));
+    view.querySelectorAll('.rk-info').forEach(b => b.addEventListener('click', () => openRkInfo(b.dataset.m)));
     $('#sgPlayer').addEventListener('change', e => { siegeView.player = e.target.value; renderSiegeAdmin(); });
     $('#sgResult').addEventListener('change', e => { siegeView.result = e.target.value; renderSiegeAdmin(); });
   }
