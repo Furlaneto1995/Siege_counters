@@ -1538,13 +1538,17 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .ot-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--gold)}
 .ot-head button{border:0;background:none;color:var(--gold);font-size:18px;cursor:pointer;padding:4px 10px}
 .ot-def{max-width:520px;margin:8px auto;padding:6px;border:1px solid var(--gold);border-radius:8px}
-.ot-def > .card-team,.ot-atk .card-team{display:flex;justify-content:center;gap:4px}
+.ot-atk .card-team{display:flex;justify-content:center;gap:4px}
 .ot-def .mini-wrap{flex:0 0 52px;width:52px}
 .ot-atk{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;padding-top:6px;border-top:1px solid #fff2}
 .ot-score{font-size:12px;white-space:nowrap}
 .ot-score .w{color:#7ed67e}
 .ot-score .l{color:#e8776a}
-.ot-none{text-align:center;font-size:12px;opacity:.75;padding-top:6px}
+.ot-list[hidden]{display:none}
+.ot-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.ot-open > .card-team{display:flex;justify-content:center;gap:4px}
+.ot-label{display:block;font-size:12px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.ot-count{display:block;font-size:12px;opacity:.85;padding-top:4px}
 html.meta-off .header-search-wrap,html.meta-off .app-header-fixed #qSlots{display:none !important}
 .off-tile .def-info{flex-wrap:wrap;justify-content:center}
 /* a defesa aberta não mostra os ticks (T6/T5) */
@@ -3774,25 +3778,38 @@ async function cloudJson(url){
   async function showTower(tower){
     const slug = sourceSlug;
     document.getElementById('otTitle').textContent = name(tower) + ' (' + tower.g + ')';
-    const rows = tower.defs.map(def => {
-      const row = make('div', 'ot-def', team(def));
-      row.append(make('div', 'ot-list', '<div class="ot-none">Procurando counters...</div>'));
-      return { def, row };
+    // o jogo manda o número do monstro desperto; o app pode usar outro número para o mesmo monstro
+    const rows = tower.defs.map((ids, i) => {
+      const def = ids.map(id => appMonId(id) || String(id));
+      const row = make('div', 'ot-def');
+      const head = make('button', 'ot-open', `<span class="ot-label">Defesa ${i + 1}</span>${team(def)}<span class="ot-count">Procurando counters...</span>`);
+      head.type = 'button';
+      head.setAttribute('aria-expanded', 'false');
+      const list = make('div', 'ot-list');
+      list.hidden = true;
+      // primeiro as defesas; os counters aparecem ao tocar em uma
+      head.addEventListener('click', () => {
+        list.hidden = !list.hidden;
+        head.setAttribute('aria-expanded', String(!list.hidden));
+      });
+      row.append(head, list);
+      return { def, row, list, count: head.querySelector('.ot-count') };
     });
     body.replaceChildren(...rows.map(r => r.row));
     sheet.hidden = false;
+    sheet.scrollTop = 0;
     let room;
     try { room = await fetchRoomFresh(roomPath(slug)); } catch { room = null; }
     if (seen !== tower.at) return;
-    for (const { def, row } of rows){
-      const list = row.querySelector('.ot-list');
-      if (!room){ list.innerHTML = '<div class="ot-none">Sem conexão com a nuvem.</div>'; continue; }
+    for (const { def, list, count } of rows){
+      if (!room){ count.textContent = 'Sem conexão com a nuvem.'; continue; }
       const found = room.list.filter(e => defenseKey(e) === defenseKey({ def })).map(e => {
         const records = Object.values(room.history[battleKey(e.id)] || {});
         const w = records.filter(r => r.result === 'W').length;
         return { e, w, l: records.length - w };
-      }).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.w - a.w).slice(0, 4);
-      list.innerHTML = found.length ? found.map(c => `<div class="ot-atk">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('') : '<div class="ot-none">Sem counter registrado</div>';
+      }).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.w - a.w);
+      count.textContent = found.length ? `${found.length} counter${found.length > 1 ? 's' : ''} ▾` : 'Sem counter registrado';
+      list.innerHTML = found.map(c => `<div class="ot-atk">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('');
     }
   }
   function watch(){
@@ -9539,6 +9556,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Procurando counters...','Looking for counters...'],
     ['Sem conexão com a nuvem.','No connection to the cloud.'],
     ['Sem counter registrado','No counter recorded'],
+    ['Defesa {n}','Defense {0}'],
+    ['{n} counter{s} ▾','{0} counter{1} ▾'],
     ['Torre {n} {t} ({x})','Tower {0} {1} ({2})'],
     ['azul','blue'],
     ['azul, lado azul','blue, blue side'],
