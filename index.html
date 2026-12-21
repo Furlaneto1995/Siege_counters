@@ -3864,6 +3864,10 @@ $('#battleModal').addEventListener('click', e => { if (e.target.id === 'battleMo
 (() => { const h = document.querySelector('.app-header-fixed'); if (!h) return; const set = () => document.documentElement.style.setProperty('--hdr-h', Math.ceil(h.getBoundingClientRect().height) + 'px'); set(); new ResizeObserver(() => { set(); if (typeof alignDefSticky === 'function') alignDefSticky(); }).observe(h); })();
 // durante a siege, busca o que os outros registraram enquanto o app está na tela
 setInterval(() => { if (document.visibilityState === 'visible') loadBattles(); }, 60000);
+// os counters novos (criados em outro aparelho) também chegam com o app aberto
+setInterval(() => {
+  if (document.visibilityState === 'visible' && cloudOn() && roomName() && !isAllGuildsView() && $('#regModal').hidden) cloudLoad(true);
+}, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadBattles(); });
 
 /* ---------- nick do jogo e nick do app ---------- */
@@ -4831,12 +4835,16 @@ async function cloudLoad(silent = false){
   }
   if (!silent) syncMsg(`Baixando counters de "${r}" da nuvem...`, 'busy');
   try {
-    const res = await fetch(`${dbUrl()}/rooms/${path}.json`);
-    if (res.status === 401 || res.status === 403){
-      throw new Error('Regras do Firebase bloqueando leitura (Permission denied).');
+    let data;
+    if (silent) data = await cloudJson(`${dbUrl()}/rooms/${path}.json`); // conferência automática: só baixa se mudou
+    else {
+      const res = await fetch(`${dbUrl()}/rooms/${path}.json`);
+      if (res.status === 401 || res.status === 403){
+        throw new Error('Regras do Firebase bloqueando leitura (Permission denied).');
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
     }
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
     if (roomPath() !== path) return; // trocou de sala enquanto baixava
     if (!data){
       if (!silent){
@@ -5226,11 +5234,14 @@ async function switchRoom(newRoom, fetchCloud = true){
         const remotos = extractEntries(data);
         const remoteUpdated = Number(data.updated) || Date.now();
         entries = remotos;
-        localStorage.setItem(roomStoreKey(nextPath), JSON.stringify(entries));
-        if (entries.length > 0){
-          localStorage.setItem(roomBackupKey(nextPath), JSON.stringify(entries));
-        }
-        setLastUpdated(remoteUpdated, nextPath);
+        // sem espaço no aparelho a cópia local fica antiga, mas a lista da nuvem continua valendo
+        try {
+          localStorage.setItem(roomStoreKey(nextPath), JSON.stringify(entries));
+          if (entries.length > 0){
+            localStorage.setItem(roomBackupKey(nextPath), JSON.stringify(entries));
+          }
+          setLastUpdated(remoteUpdated, nextPath);
+        } catch (err){ console.warn('Sem espaço para a cópia local:', err); }
         syncMsg(`✔ ${entries.length} counter(s) carregados da nuvem para "${nextRoom}".`, 'ok');
       } else {
         // Perfil novo na nuvem (data === null)
