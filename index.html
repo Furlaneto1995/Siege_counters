@@ -3896,7 +3896,7 @@ async function cloudJson(url){
       let tower;
       try { tower = JSON.parse(event.data).data; } catch { return; }
       // só vale o que acabou de ser aberto
-      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > (PANEL ? 3600000 : 180000)) return;
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000) return;
       seen = tower.at;
       showTower(tower);
     });
@@ -3910,9 +3910,11 @@ async function cloudJson(url){
       document.documentElement.classList.toggle('only-tower', only);
       if (!only) return;
       sheet.hidden = false;
+      // dez minutos depois, a torre aberta já não interessa: volta ao aviso
+      if (seen && Date.now() - seen > 600000){ seen = 0; body.replaceChildren(); }
       if (!seen){
         document.getElementById('otTitle').textContent = 'Torre aberta';
-        if (!body.childElementCount) body.replaceChildren(make('div', 'ot-none', 'Abra uma torre inimiga no jogo para ver os counters.'));
+        if (!body.childElementCount) body.replaceChildren(make('div', 'ot-none', 'Abra uma torre no mapa da siege para ver os counters.'));
       }
     };
     setInterval(apply, 2000);
@@ -9645,7 +9647,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Sem conexão com a nuvem.','No connection to the cloud.'],
     ['Sem counter registrado','No counter recorded'],
     ['Torre aberta','Open tower'],
-    ['Abra uma torre inimiga no jogo para ver os counters.','Open an enemy tower in the game to see the counters.'],
+    ['Abra uma torre no mapa da siege para ver os counters.','Open a tower on the siege map to see the counters.'],
     ['Defesa {n}','Defense {0}'],
     ['{n} counter{s} ▾','{0} counter{1} ▾'],
     ['Torre {n} {t} ({x})','Tower {0} {1} ({2})'],
