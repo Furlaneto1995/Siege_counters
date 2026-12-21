@@ -8279,14 +8279,14 @@ function rkGuildInfo(m, g, i, mine){
   const hit = Object.entries(history).map(([k, v]) => ({ k: Number(k), ...v })).filter(x => x.r > 0 && x.k <= fin && x.k >= (m.start || 0) - 7200).sort((p, q) => q.k - p.k)[0];
   const rank = hit ? hit.r : (g.rk?.rank || 0), delta = RK_DELTA[i], stars = SIEGE_LEAGUES[m.rating];
   const medal = ['gold', 'silver', 'bronze'][i] || 'bronze';
-  const head = `<div class="rk-ghead"><span class="rk-medal ${medal}">${i + 1}º</span><div class="rk-gname"><b>${esc(g.name)}</b><span>${rank ? 'RANK ' + rank : (stars ? 'Siege G' + stars : '')}</span></div><div class="rk-gpts"><b>${Math.round(g.score).toLocaleString('pt-BR')}</b><span>pontos${delta != null ? ' · <i class="' + (delta > 0 ? 'up' : 'dn') + '">' + (delta > 0 ? '+' : '') + delta + '</i>' : ''}</span></div></div>`;
+  const head = `<div class="rk-ghead"><span class="rk-medal ${medal}">${i + 1}º</span><div class="rk-gname"><b>${esc(g.name)}</b><span>${rank ? 'RANK ' + rank : (stars ? 'Siege G' + stars : '')}</span></div><div class="rk-gpts"><b>${Math.round(g.score).toLocaleString(window.siegeTranslate ? 'en-US' : 'pt-BR')}</b><span>pontos${delta != null ? ' · <i class="' + (delta > 0 ? 'up' : 'dn') + '">' + (delta > 0 ? '+' : '') + delta + '</i>' : ''}</span></div></div>`;
   const bar = (icon, label, w, n, cls, extra) => `<div class="rk-stat"><div class="rk-stat-top"><span>${icon} ${label}</span><b>${w} / ${n} <em>${sgPct(w, n)}</em></b></div><div class="rk-bar ${cls}"><i style="width:${n ? Math.min(100, w / n * 100) : 0}%"></i></div>${extra ? '<div class="rk-stat-sub">' + extra + '</div>' : ''}</div>`;
   if (sm){
     const members = Math.round(sm.max / 30);
     return `<div class="rk-gd rk-gcard${own ? ' me' : ''}">${head}
       ${bar('⚔', 'Ataque', sm.aw, sm.an, 'atk', `<b class="w">${sm.aw} vitórias</b> · <b class="l">${sm.an - sm.aw} derrotas</b>`)}
       ${bar('🛡', 'Defesa', sm.dw, sm.dn, 'def', `<b class="w">${sm.dw} defesas vencidas</b> · <b class="l">${sm.dn - sm.dw} perdidas</b>`)}
-      ${bar('🐾', 'Monstros usados', sm.uu, sm.max, 'mon', `${members} jogadores · média de ${members ? (sm.uu / members).toFixed(1).replace('.', ',') : 0} monstros por jogador`)}
+      ${bar('🐾', 'Monstros usados', sm.uu, sm.max, 'mon', `${members} jogadores · média de ${members ? (sm.uu / members).toFixed(1).replace('.', window.siegeTranslate ? '.' : ',') : 0} monstros por jogador`)}
       ${(sm.pl || []).length || own ? `<button class="rk-pv rk-pbtn" type="button" data-pv="${esc(m.id + '/' + g.id)}">Ver jogadores ›</button>` : ''}</div>`;
   }
   const st = own ? rkOwnStats(m) : null, max = (g.members || 0) * 30, units = st && st.used ? st.used : g.units;
@@ -8368,11 +8368,11 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const keepTop = box && box.dataset.m === id && box.dataset.g === String(gi) ? box.scrollTop : 0;
   if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
   box.dataset.m = id; box.dataset.g = String(gi);
-  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Battle Info · ${date}</h3></div>
+  box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Info de Batalha · ${date}</h3></div>
     <div class="rk-overlay-body">
       <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="bi-panel">
-        <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'All'], ['atk', 'Attack'], ['def', 'Defense'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
+        <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'Todos'], ['atk', 'Ataque'], ['def', 'Defesa'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
         <div class="bi-list">${rows}</div>
       </div></div>`;
   box.scrollTop = keepTop;
@@ -9391,6 +9391,16 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Meta counters e meta offenses','Meta counters and meta offenses'],
     ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
     ['🛡️ DEFESAS VENCIDAS','🛡️ DEFENSES BEATEN'],
+    ['Info de Batalha · {x}','Battle Info · {0}'],
+    ['Filtro','Filter'],
+    ['Monstros restantes','Monsters left'],
+    ['{n} ataque{s}','{0} attack{1}'],
+    ['#{n} · {n} ataque{s}','#{0} · {1} attack{2}'],
+    ['pontos','points'],
+    ['pontos ·','points ·'],
+    ['Ver jogadores ›','See players ›'],
+    ['No app','In app'],
+    ['Nenhum membro encontrado.','No member found.'],
     ['Nenhuma vitória','No wins'],
     ['Nenhuma partida registrada ainda.','No battles recorded yet.'],
     ['🔒 Secret (só quem é da guilda vê)','🔒 Secret (only guild members see it)'],
