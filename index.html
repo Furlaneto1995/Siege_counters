@@ -1528,6 +1528,11 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .off-beat .card-team{flex:0 0 auto;width:auto;margin:0;gap:3px}
 .off-beat .card-team .mini-wrap{flex:0 0 50px;width:50px;min-width:0}
 .off-beat .score-duo{flex:0 0 auto}
+.tower-alert{padding:3px 8px;text-align:center;font-size:12px;border-bottom:1px solid var(--gold)}
+.tower-alert[hidden],.tower-alert [hidden]{display:none}
+.tower-alert button{width:100%;padding:3px;border:0;background:none;color:var(--gold);font:inherit;font-weight:700;cursor:pointer}
+.tower-alert #towerList{max-height:40vh;overflow:auto}
+.tower-alert .tw-row{padding:3px 0;opacity:.9}
 html.meta-off .header-search-wrap,html.meta-off .app-header-fixed #qSlots{display:none !important}
 .off-tile .def-info{flex-wrap:wrap;justify-content:center}
 /* a defesa aberta não mostra os ticks (T6/T5) */
@@ -1795,6 +1800,12 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
         <span class="plus">＋</span><span class="add-label">Novo counter</span>
       </button>
     </div>
+  </div>
+
+  <!-- AVISO DAS TORRES: quando cada torre inimiga fica disponível para atacar -->
+  <div class="tower-alert" id="towerAlert" hidden>
+    <button type="button" id="towerNext" aria-expanded="false"></button>
+    <div id="towerList" hidden></div>
   </div>
 
   <!-- BUSCA POR DEFESA & FILTRO INTEGRADOS NO CABEÇALHO -->
@@ -3676,6 +3687,47 @@ async function cloudJson(url){
   if (e){ try { localStorage.setItem(etagKey(url), JSON.stringify({ e, d })); } catch { /* sem espaço: segue sem cache */ } }
   return d;
 }
+
+/* ---------- aviso das torres ---------- */
+/* O plugin do SWEX grava na partida as torres inimigas em construção e a hora em que ficam prontas.
+   A conta regressiva usa essa hora, então continua certa sem precisar reabrir o mapa. */
+(() => {
+  const box = document.getElementById('towerAlert'), next = document.getElementById('towerNext'), list = document.getElementById('towerList');
+  if (!box) return;
+  let towers = [];
+  const wait = s => s < 3600 ? Math.ceil(s / 60) + ' min' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'min';
+  const line = (t, now) => t.at > now ? `⏳ Torre ${t.n} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ Torre ${t.n} (${t.g}) · disponível agora`;
+  function draw(){
+    const now = Date.now() / 1000;
+    // uma torre pronta continua avisada por 5 minutos
+    const shown = towers.filter(t => t && t.at > now - 300).sort((a, b) => a.at - b.at);
+    box.hidden = !shown.length;
+    if (!shown.length) return;
+    next.textContent = line(shown[0], now) + (shown.length > 1 ? (list.hidden ? '  ▾' : '  ▴') : '');
+    list.replaceChildren(...shown.slice(1).map(t => Object.assign(document.createElement('div'), { className: 'tw-row', textContent: line(t, now) })));
+  }
+  async function load(){
+    const slug = getActiveGuildSlug();
+    if (!slug){ towers = []; return draw(); }
+    try {
+      const matches = await cloudJson(`${dbUrl()}/rooms/_siege_matches/${slug}.json`);
+      const now = Date.now() / 1000;
+      // só a partida em andamento interessa
+      const live = Object.values(matches || {}).filter(m => m && m.start && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
+      towers = Object.values(live?.towers || {});
+    } catch { /* sem conexão: mantém o que já tinha */ }
+    draw();
+  }
+  next.addEventListener('click', () => {
+    list.hidden = !list.hidden;
+    next.setAttribute('aria-expanded', String(!list.hidden));
+    draw();
+  });
+  setInterval(() => { if (!document.hidden) draw(); }, 15000);
+  setInterval(() => { if (!document.hidden) load(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  setTimeout(load, 1500);
+})();
 
 /* ---------- vitórias e derrotas ---------- */
 /* Cada partida é um registro próprio em _battles/<sala>/<counter>/<id>: dois membros
@@ -9391,6 +9443,12 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Meta counters e meta offenses','Meta counters and meta offenses'],
     ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
     ['🛡️ DEFESAS VENCIDAS','🛡️ DEFENSES BEATEN'],
+    ['⏳ Torre {n} ({x}) · disponível em {x}','⏳ Tower {0} ({1}) · available in {2}'],
+    ['⏳ Torre {n} ({x}) · disponível em {x} ▾','⏳ Tower {0} ({1}) · available in {2} ▾'],
+    ['⏳ Torre {n} ({x}) · disponível em {x} ▴','⏳ Tower {0} ({1}) · available in {2} ▴'],
+    ['✅ Torre {n} ({x}) · disponível agora','✅ Tower {0} ({1}) · available now'],
+    ['✅ Torre {n} ({x}) · disponível agora ▾','✅ Tower {0} ({1}) · available now ▾'],
+    ['✅ Torre {n} ({x}) · disponível agora ▴','✅ Tower {0} ({1}) · available now ▴'],
     ['Info de Batalha · {x}','Battle Info · {0}'],
     ['Filtro','Filter'],
     ['Monstros restantes','Monsters left'],
