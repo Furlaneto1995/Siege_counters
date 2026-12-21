@@ -1555,6 +1555,10 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 html.only-tower body > *:not(#openTower){display:none !important}
 html.only-tower .open-tower{position:static;transform:none;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
 html.only-tower #otClose{display:none}
+/* counter que usa monstro já gasto: vai para o fim e fica apagado */
+.ot-atk.spent{order:1;opacity:.45}
+.ot-atk .mini-wrap.gone .mini{filter:grayscale(1);outline:2px solid #e8776a;outline-offset:-2px}
+.ot-list:has(.spent) .ot-atk:not(.spent){order:0}
 /* celular e janela estreita: dois counters por linha, placar embaixo do time */
 @media (max-width:899px){
   .ot-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -3800,6 +3804,34 @@ async function cloudJson(url){
   const sheet = document.getElementById('openTower'), body = document.getElementById('otBody');
   const make = (tag, cls, html) => { const el = document.createElement(tag); el.className = cls; if (html != null) el.innerHTML = html; return el; };
   const team = ids => `<div class="card-team">${ids.map(miniHTML).join('')}</div>`;
+  /* monstros que este jogador já gastou na siege: o counter que precisa de um deles fica apagado */
+  let usedSource = null, used = null;
+  function markUsed(){
+    for (const list of body.querySelectorAll('.ot-list')){
+      for (const card of list.querySelectorAll('.ot-atk')){
+        const left = new Map();
+        if (used && match && String(used.matchId) === String(match.matchId)){
+          for (const [id, n] of Object.entries(used.left || {})){
+            const key = canonMonId(Number(id));
+            left.set(key, (left.get(key) || 0) + n);
+          }
+        }
+        let missing = false;
+        const minis = card.querySelectorAll('.mini-wrap');
+        String(card.dataset.atk).split(',').forEach((id, i) => {
+          const key = canonMonId(Number(id));
+          let gone = false;
+          if (left.has(key)){
+            gone = left.get(key) < 1;
+            left.set(key, left.get(key) - 1);
+          }
+          minis[i]?.classList.toggle('gone', gone);
+          missing = missing || gone;
+        });
+        card.classList.toggle('spent', missing);
+      }
+    }
+  }
   async function showTower(tower){
     const slug = sourceSlug;
     document.getElementById('otTitle').textContent = name(tower) + ' (' + tower.g + ')';
@@ -3837,12 +3869,24 @@ async function cloudJson(url){
         return { e, w, l: records.length - w };
       }).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.w - a.w);
       count.textContent = found.length ? `${found.length} counter${found.length > 1 ? 's' : ''} ▾` : 'Sem counter registrado';
-      list.innerHTML = found.map(c => `<div class="ot-atk">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('');
+      list.innerHTML = found.map(c => `<div class="ot-atk" data-atk="${(c.e.atk || []).join(',')}">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('');
     }
+    markUsed();
   }
   function watch(){
     const slug = document.hidden ? '' : getActiveGuildSlug() || '';
     if (slug === sourceSlug) return;
+    usedSource?.close();
+    usedSource = null;
+    used = null;
+    const nick = userNick();
+    if (slug && nick && window.EventSource){
+      usedSource = new EventSource(`${dbUrl()}/rooms/_siege_used/${slug}/${memberKey(gameNickOf(nick) || nick)}.json`);
+      usedSource.addEventListener('put', event => {
+        try { used = JSON.parse(event.data).data; } catch { return; }
+        markUsed();
+      });
+    }
     source?.close();
     source = null;
     sourceSlug = slug;
