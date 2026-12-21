@@ -1552,6 +1552,9 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .ot-score{font-size:12px;white-space:nowrap}
 .ot-score .w{color:#7ed67e}
 .ot-score .l{color:#e8776a}
+html.only-tower body > *:not(#openTower){display:none !important}
+html.only-tower .open-tower{position:static;transform:none;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
+html.only-tower #otClose{display:none}
 /* celular e janela estreita: dois counters por linha, placar embaixo do time */
 @media (max-width:899px){
   .ot-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -3792,6 +3795,8 @@ async function cloudJson(url){
   });
   /* torre aberta no jogo: os counters da guilda para cada defesa dela, assim que o plugin envia */
   let source = null, sourceSlug = '', seen = 0;
+  /* ?painel=torre: janela só com a torre aberta, para ficar ao lado do jogo no computador */
+  const PANEL = new URLSearchParams(location.search).get('painel') === 'torre';
   const sheet = document.getElementById('openTower'), body = document.getElementById('otBody');
   const make = (tag, cls, html) => { const el = document.createElement(tag); el.className = cls; if (html != null) el.innerHTML = html; return el; };
   const team = ids => `<div class="card-team">${ids.map(miniHTML).join('')}</div>`;
@@ -3847,12 +3852,28 @@ async function cloudJson(url){
       let tower;
       try { tower = JSON.parse(event.data).data; } catch { return; }
       // só vale o que acabou de ser aberto
-      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000) return;
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > (PANEL ? 3600000 : 180000)) return;
       seen = tower.at;
       showTower(tower);
     });
   }
   document.getElementById('otClose').addEventListener('click', () => { sheet.hidden = true; });
+  if (PANEL){
+    document.title = 'Torre aberta — Siege Counters';
+    // sem guilda conectada, o app aparece normal para o primeiro acesso
+    const apply = () => {
+      const only = Boolean(getActiveGuildSlug());
+      document.documentElement.classList.toggle('only-tower', only);
+      if (!only) return;
+      sheet.hidden = false;
+      if (!seen){
+        document.getElementById('otTitle').textContent = 'Torre aberta';
+        if (!body.childElementCount) body.replaceChildren(make('div', 'ot-none', 'Abra uma torre inimiga no jogo para ver os counters.'));
+      }
+    };
+    setInterval(apply, 2000);
+    setTimeout(apply, 500);
+  }
   setInterval(watch, 5000);
   document.addEventListener('visibilitychange', watch);
   setTimeout(watch, 1500);
@@ -9579,6 +9600,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Procurando counters...','Looking for counters...'],
     ['Sem conexão com a nuvem.','No connection to the cloud.'],
     ['Sem counter registrado','No counter recorded'],
+    ['Torre aberta','Open tower'],
+    ['Abra uma torre inimiga no jogo para ver os counters.','Open an enemy tower in the game to see the counters.'],
     ['Defesa {n}','Defense {0}'],
     ['{n} counter{s} ▾','{0} counter{1} ▾'],
     ['Torre {n} {t} ({x})','Tower {0} {1} ({2})'],
