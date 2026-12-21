@@ -1533,6 +1533,18 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .tower-alert button{width:100%;padding:3px;border:0;background:none;color:var(--gold);font:inherit;font-weight:700;cursor:pointer}
 .tower-alert #towerList{max-height:40vh;overflow:auto}
 .tower-alert .tw-row{padding:3px 0;opacity:.9}
+.open-tower{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;z-index:60;padding:8px;background:#1b120c;border-top:2px solid var(--gold);box-shadow:0 -8px 24px #000a}
+.open-tower[hidden]{display:none}
+.ot-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--gold)}
+.ot-head button{border:0;background:none;color:var(--gold);font-size:18px;cursor:pointer;padding:4px 10px}
+.ot-def{max-width:520px;margin:8px auto;padding:6px;border:1px solid var(--gold);border-radius:8px}
+.ot-def > .card-team,.ot-atk .card-team{display:flex;justify-content:center;gap:4px}
+.ot-def .mini-wrap{flex:0 0 52px;width:52px}
+.ot-atk{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;padding-top:6px;border-top:1px solid #fff2}
+.ot-score{font-size:12px;white-space:nowrap}
+.ot-score .w{color:#7ed67e}
+.ot-score .l{color:#e8776a}
+.ot-none{text-align:center;font-size:12px;opacity:.75;padding-top:6px}
 html.meta-off .header-search-wrap,html.meta-off .app-header-fixed #qSlots{display:none !important}
 .off-tile .def-info{flex-wrap:wrap;justify-content:center}
 /* a defesa aberta não mostra os ticks (T6/T5) */
@@ -1843,6 +1855,12 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </div>
   </div>
 </header>
+
+  <!-- TORRE ABERTA NO JOGO: counters de cada defesa dela -->
+  <div class="open-tower" id="openTower" hidden>
+    <div class="ot-head"><b id="otTitle"></b><button type="button" id="otClose" aria-label="Fechar">✕</button></div>
+    <div id="otBody"></div>
+  </div>
 
 <main class="wrap">
 
@@ -2521,6 +2539,9 @@ const FIREBASE_DEFAULT = 'https://siege-counters-sw-default-rtdb.firebaseio.com'
 function dbUrl(){
   return (localStorage.getItem(URL_KEY) || FIREBASE_DEFAULT).replace(/\/+$/, '');
 }
+// datas no formato do idioma na tela
+const DATE_LOCALE = (() => { try { return localStorage.getItem('siege_lang') === 'en' ? 'en-US' : 'pt-BR'; } catch { return 'pt-BR'; } })();
+
 const cloudOn = () => true;
 
 function userNick(){
@@ -3745,6 +3766,56 @@ async function cloudJson(url){
     next.setAttribute('aria-expanded', String(!list.hidden));
     draw();
   });
+  /* torre aberta no jogo: os counters da guilda para cada defesa dela, assim que o plugin envia */
+  let source = null, sourceSlug = '', seen = 0;
+  const sheet = document.getElementById('openTower'), body = document.getElementById('otBody');
+  const make = (tag, cls, html) => { const el = document.createElement(tag); el.className = cls; if (html != null) el.innerHTML = html; return el; };
+  const team = ids => `<div class="card-team">${ids.map(miniHTML).join('')}</div>`;
+  async function showTower(tower){
+    const slug = sourceSlug;
+    document.getElementById('otTitle').textContent = name(tower) + ' (' + tower.g + ')';
+    const rows = tower.defs.map(def => {
+      const row = make('div', 'ot-def', team(def));
+      row.append(make('div', 'ot-list', '<div class="ot-none">Procurando counters...</div>'));
+      return { def, row };
+    });
+    body.replaceChildren(...rows.map(r => r.row));
+    sheet.hidden = false;
+    let room;
+    try { room = await fetchRoomFresh(roomPath(slug)); } catch { room = null; }
+    if (seen !== tower.at) return;
+    for (const { def, row } of rows){
+      const list = row.querySelector('.ot-list');
+      if (!room){ list.innerHTML = '<div class="ot-none">Sem conexão com a nuvem.</div>'; continue; }
+      const found = room.list.filter(e => defenseKey(e) === defenseKey({ def })).map(e => {
+        const records = Object.values(room.history[battleKey(e.id)] || {});
+        const w = records.filter(r => r.result === 'W').length;
+        return { e, w, l: records.length - w };
+      }).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.w - a.w).slice(0, 4);
+      list.innerHTML = found.length ? found.map(c => `<div class="ot-atk">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('') : '<div class="ot-none">Sem counter registrado</div>';
+    }
+  }
+  function watch(){
+    const slug = document.hidden ? '' : getActiveGuildSlug() || '';
+    if (slug === sourceSlug) return;
+    source?.close();
+    source = null;
+    sourceSlug = slug;
+    if (!slug || !window.EventSource) return;
+    source = new EventSource(`${dbUrl()}/rooms/_siege_opened/${slug}.json`);
+    source.addEventListener('put', event => {
+      let tower;
+      try { tower = JSON.parse(event.data).data; } catch { return; }
+      // só vale o que acabou de ser aberto
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000) return;
+      seen = tower.at;
+      showTower(tower);
+    });
+  }
+  document.getElementById('otClose').addEventListener('click', () => { sheet.hidden = true; });
+  setInterval(watch, 5000);
+  document.addEventListener('visibilitychange', watch);
+  setTimeout(watch, 1500);
   setInterval(() => { if (!document.hidden) draw(); }, 15000);
   setInterval(() => { if (!document.hidden) load(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
@@ -3879,7 +3950,7 @@ function renderBattleHistory(){
     row.className = 'battle-row';
     row.innerHTML = `<b class="${b.result.toLowerCase()}" title="${b.result === 'W' ? 'Vitória' : 'Derrota'}">${b.result}</b>
       <span>${esc(appNickOf(b.nick || 'Jogador'))}${(guild => guild ? `<small>${b.secret ? (b.safe ? '🛡️ ' : '🔒 ') : ''}🏰 ${esc(guild)}</small>` : '')(b.guild || guildOfPlayer(b.nick))}${norm(appNickOf(b.nick || '')) !== norm(b.nick || '') ? `<small>no jogo: ${esc(b.nick)}</small>` : ''}${b.opp ? `<small>contra ${esc(b.opp)}${b.oppGuild ? ' · ' + esc(b.oppGuild) : ''}</small>` : ''}</span>
-      <time>${leagueHTML(b)}${when.toLocaleDateString('pt-BR')} às ${when.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' })}</time>
+      <time>${leagueHTML(b)}${when.toLocaleDateString(DATE_LOCALE)} às ${when.toLocaleTimeString(DATE_LOCALE, { hour:'2-digit', minute:'2-digit' })}</time>
       ${isAdminAuthorized() && !isAllGuildsView() && !window.__pvLock ? '<button class="del" type="button" title="Apagar este registro">🗑</button>' : '<i></i>'}`;
     const del = row.querySelector('.del');
     if (del){
@@ -6669,7 +6740,7 @@ async function openGuildMembers(slug){
       list.className = 'agm-grid';
       list.innerHTML = shown.length ? shown.map(m => {
         const date = m.joinedAt || m.lastActive;
-        const when = date ? new Date(date).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
+        const when = date ? new Date(date).toLocaleDateString(DATE_LOCALE, { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
         const name = memberName(m.nick);
         return `<div class="agm-card"><span class="agm-av${m.isLeader ? ' leader' : ''}">${esc(String(name).trim().slice(0, 1).toUpperCase() || '?')}</span><div class="agm-who"><div class="agm-line"><strong class="sg-nick">${esc(name)}</strong>${m.isLeader ? '<span class="agm-lead">LÍDER</span>' : ''}</div><div class="agm-line">${code(m.code)}<span class="agm-st${m.gameOnly ? ' off' : ''}">${m.gameOnly ? 'Ainda não conectado ao app' : when}</span></div></div></div>`;
       }).join('') : `<div class="members-empty">${all.length ? 'Nenhum membro encontrado.' : 'Nenhum membro conectado nesta guilda ainda.'}</div>`;
@@ -7124,7 +7195,7 @@ async function loadAdminProfilesList(){
       const slug = (p.path || roomPath(p.name)).toLowerCase();
       const isGuildProf = Boolean(guildsMap[slug]);
       const count = p.count !== undefined ? p.count : 0;
-      const dateStr = p.updated ? new Date(p.updated).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) : 'Recentemente';
+      const dateStr = p.updated ? new Date(p.updated).toLocaleString(DATE_LOCALE, { dateStyle:'short', timeStyle:'short' }) : 'Recentemente';
       const pCode = isGuildProf ? esc(guildsMap[slug].code || '----') : (p.code || getOrGenerateRoomCode(p.name));
       const iconHtml = isGuildProf
         ? '<span>🏰</span>'
@@ -7440,7 +7511,7 @@ async function loadAdminGuildMembersList(filterGuildSlug = ''){
           mCard.className = 'admin-member';
           mCard.classList.add('agm-card');
 
-          const joinedDate = (m.joinedAt || m.lastActive) ? new Date(m.joinedAt || m.lastActive).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
+          const joinedDate = (m.joinedAt || m.lastActive) ? new Date(m.joinedAt || m.lastActive).toLocaleDateString(DATE_LOCALE, { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'Recente';
           const mCodeBadge = m.code ? `<span class="agm-chip gold btn-copy-mcode" data-code="${esc(m.code)}" title="Clique para copiar este código de 4 números">#${esc(m.code)}</span>` : '';
 
           const shownName = memberName(m.nick || 'Jogador');
@@ -8003,8 +8074,8 @@ const SG_UNITS = 30; // monstros que cada jogador pode usar por siege (10 ataque
 // contribuição do jogo: pontos por ataque vencido e por defesa vencida (conferido com os históricos)
 const SG_ATK_POINTS = 15, SG_DEF_POINTS = 5;
 
-const sgDay = t => new Date(t).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
-const sgHour = t => new Date(t).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+const sgDay = t => new Date(t).toLocaleDateString(DATE_LOCALE, { day:'2-digit', month:'2-digit' });
+const sgHour = t => new Date(t).toLocaleTimeString(DATE_LOCALE, { hour:'2-digit', minute:'2-digit' });
 const sgWins = list => list.filter(f => f.result === 'W').length;
 const sgPct = (n, total) => total ? (Math.round(n / total * 1000) / 10).toFixed(1).replace('.0', '') + '%' : '–';
 
@@ -8038,7 +8109,7 @@ function splitSieges(fights){
 }
 function siegeLabel(list){
   const rivals = [...new Set(list.map(f => f.oppGuild.trim()).filter(Boolean))];
-  const date = new Date(list[0].at).toLocaleDateString('pt-BR');
+  const date = new Date(list[0].at).toLocaleDateString(DATE_LOCALE);
   return rivals.length ? `Siege de ${date} · contra ${rivals.join(', ')}` : `Siege de ${date}`;
 }
 /* temporada de uma data: a última que já tinha começado. O que veio antes da mais antiga
@@ -8388,7 +8459,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const sorted = [...m.guilds].sort((x, y) => y.score - x.score);
   const guilds = [...sorted.filter(g => norm(g.name) === mine), ...sorted.filter(g => norm(g.name) !== mine)];
   const g = guilds[gi] || guilds[0], sm = siegeView.summary?.[id]?.[g.id];
-  const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '', stars = SIEGE_LEAGUES[m.rating];
+  const date = m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '', stars = SIEGE_LEAGUES[m.rating];
   const ban = ['blue', 'red', 'gold'];
   const pct = (w, n) => '(' + sgPct(w, n) + ')';
   const sorts = { all: (x, y) => y[3] - x[3] || y[5] - x[5], atk: (x, y) => y[3] - x[3] || x[4] - y[4], def: (x, y) => y[5] - x[5] || x[6] - y[6], left: (x, y) => (30 - x[2]) - (30 - y[2]) || y[3] - x[3] };
@@ -8494,7 +8565,7 @@ function openSeasonInfo(filter = 'all', openKey = ''){
 function rkPlayersWindow(view){
   const [mid, gid] = siegeView.pview.split('/');
   const m = { id: mid, ...(siegeView.rankings?.[mid] || {}) }, g = (m.guilds || []).find(x => String(x.id) === gid);
-  const own = g && norm(g.name) === norm(siegeView.name || ''), date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
+  const own = g && norm(g.name) === norm(siegeView.name || ''), date = m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '';
   const head = `<div class="sg-head"><button class="rk-back" type="button">← Voltar</button><h4>${esc(g ? g.name : '')} · ${date}</h4>${own ? `<select id="sgSort" aria-label="Ordenar por">${[['attack', 'Ataques vencidos'], ['defense', 'Defesas vencidas'], ['units', 'Monstros usados'], ['points', 'Contribuição']].map(([v, tx]) => `<option value="${v}"${v === siegeView.sort ? ' selected' : ''}>${tx}</option>`).join('')}</select>` : ''}</div>`;
   let body = '';
   if (own){
@@ -8532,7 +8603,7 @@ function rkRank(m, g){
 }
 /* cartão da partida (1º, 2º e 3º, variação de pontos e liga) que abre cada grupo da lista de batalhas */
 function rkCardHTML(m, mine){
-  const date = m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '';
+  const date = m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '';
   /* posição de cada guilda durante a partida: só vale uma leitura do ranking feita enquanto ela acontecia (do plugin; antes dele, da tabela antiga). Sem leitura nesse período, não mostra. */
   const rankOf = g => rkRank(m, g);
   const stars = SIEGE_LEAGUES[m.rating];
@@ -8713,7 +8784,7 @@ async function siegeCanvas(mode){
   const matchCard = (m, y) => {
     const sorted = [...m.guilds].sort((a, b) => b.score - a.score);
     const me = sorted.findIndex(g => norm(g.name) === mine), delta = RK_DELTA[me], stars = SIEGE_LEAGUES[m.rating];
-    text(m.start ? new Date(m.start * 1000).toLocaleDateString('pt-BR') : '', PAD + 4, y + 10, 18, '#a89070', 'left');
+    text(m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '', PAD + 4, y + 10, 18, '#a89070', 'left');
     const top = y + 26, medal = ['#e0b85a', '#cfd3da', '#d08a4a'];
     sorted.forEach((g, i) => {
       const x = PAD + i * 280, mid = x + 135, rank = rkRank(m, g);
@@ -9465,6 +9536,10 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Meta counters e meta offenses','Meta counters and meta offenses'],
     ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
     ['🛡️ DEFESAS VENCIDAS','🛡️ DEFENSES BEATEN'],
+    ['Procurando counters...','Looking for counters...'],
+    ['Sem conexão com a nuvem.','No connection to the cloud.'],
+    ['Sem counter registrado','No counter recorded'],
+    ['Torre {n} {t} ({x})','Tower {0} {1} ({2})'],
     ['azul','blue'],
     ['azul, lado azul','blue, blue side'],
     ['azul, lado amarelo','blue, yellow side'],
