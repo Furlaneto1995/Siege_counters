@@ -1520,7 +1520,15 @@ html.compact .q-add,html.compact .empty small{display:none}
 .lh-off{display:none}
 html.meta-off .lh-def{display:none !important}
 html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:#f39a72}
-.def-tile.off-tile{cursor:default}
+.def-tile.off-tile{cursor:pointer}
+.def-tile.off-tile.open{grid-column:1/-1;border-color:#e0b45a}
+.off-beats{align-self:stretch;width:100%;display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(224,180,90,.25);padding-top:8px;margin-top:4px}
+.off-beats b{font-size:11px;color:#8dc2f0;text-align:center;letter-spacing:.04em}
+.off-beat{display:flex;align-items:center;justify-content:center;gap:10px}
+.off-beat .card-team{flex:0 0 auto;width:auto;margin:0;gap:3px}
+.off-beat .card-team .mini-wrap{flex:0 0 50px;width:50px;min-width:0}
+.off-beat .score-duo{flex:0 0 auto}
+html.meta-off .header-search-wrap,html.meta-off .app-header-fixed #qSlots{display:none !important}
 .off-tile .def-info{flex-wrap:wrap;justify-content:center}
 /* a defesa aberta não mostra os ticks (T6/T5) */
 .def-hero .ticks-badges-v{display:none}
@@ -4552,7 +4560,7 @@ function cardEl(e, opts){
 /* a lista mostra só as defesas, em duas colunas; um toque abre os ataques contra ela.
    Aparece aos poucos, para não pesar no celular */
 const LIST_PAGE = 24; // par, para fechar as duas colunas
-var listLimit = LIST_PAGE, listView = '', openDef = '', autoOpenDef = false, metaView = false, metaMode = 'counters';
+var listLimit = LIST_PAGE, listView = '', openDef = '', autoOpenDef = false, metaView = false, metaMode = 'counters', openOff = '';
 
 /* mesma defesa = mesmo líder e os mesmos outros dois, em qualquer ordem */
 function defenseKey(e){
@@ -4722,22 +4730,20 @@ function renderList(){
       autoOpenDef = true; // busca nova: se sobrar uma defesa só, ela abre sozinha
       listLimit = LIST_PAGE;
       openDef = '';
+      openOff = '';
     }
     host.innerHTML = '';
     if (metaView && metaMode === 'offenses'){
       openDef = '';
       document.documentElement.classList.remove('def-open');
       if (history.state?.siegeDef) history.replaceState(null, '');
-      // aqui a busca vale para o time de ataque, não para a defesa
-      const teams = loadingB ? [] : metaOffenses(visibleEntries().filter(e => {
-        const atk = (e.atk || []).map(canonMonId);
-        return picked.every(id => atk.includes(id)) && (!q || (e.atk || []).some(id => BY_ID.get(id)?._normTerms.some(t => t.includes(q))));
-      }));
+      // sem busca por monstro nesta tela: o ranking é sempre o da aba aberta
+      const teams = loadingB ? [] : metaOffenses(visibleEntries());
       teams.forEach((t, i) => host.appendChild(offenseTileEl(t, i)));
       if (emptyEl){
         emptyEl.style.display = teams.length ? 'none' : 'block';
         const p = emptyEl.querySelector('p');
-        if (p && !loadingB && !teams.length) p.textContent = picked.length || q ? 'Nenhum ataque bate com esse filtro.' : 'Nenhuma partida registrada ainda.';
+        if (p && !loadingB && !teams.length) p.textContent = 'Nenhuma partida registrada ainda.';
       }
       return;
     }
@@ -7820,16 +7826,23 @@ function metaOffenses(list){
     if (!s.total) continue;
     const [lead, ...rest] = (e.atk || []).map(canonMonId);
     const key = [lead, ...rest.sort((a, b) => a - b)].join('-');
-    if (!teams.has(key)) teams.set(key, { atk: e.atk, w: 0, l: 0 });
+    if (!teams.has(key)) teams.set(key, { key, atk: e.atk, w: 0, l: 0, defs: new Map() });
     const t = teams.get(key);
     t.w += s.w;
     t.l += s.l;
+    const dk = defenseKey(e);
+    if (!t.defs.has(dk)) t.defs.set(dk, { def: e.def, w: 0, l: 0 });
+    const d = t.defs.get(dk);
+    d.w += s.w;
+    d.l += s.l;
   }
   return [...teams.values()].sort((a, b) => b.w - a.w || b.w / (b.w + b.l) - a.w / (a.w + a.l)).slice(0, META_TOP);
 }
 function offenseTileEl(t, i){
   const tile = document.createElement('div');
   tile.className = 'def-tile off-tile';
+  tile.setAttribute('role', 'button');
+  tile.tabIndex = 0;
   const n = t.w + t.l;
   tile.innerHTML = `
     <div class="card-team">${(t.atk || []).map(miniHTML).join('')}</div>
@@ -7837,6 +7850,25 @@ function offenseTileEl(t, i){
       <span>#${i + 1} · ${n === 1 ? '1 ataque' : `${n} ataques`}</span>
       <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${t.w}</span><span class="score score-l" title="Derrotas">L ${t.l}</span>${winRateHTML(t.w, t.l)}</span></span>
     </div>`;
+  // tocar no ataque mostra as defesas que ele venceu
+  const show = open => {
+    tile.classList.toggle('open', open);
+    tile.setAttribute('aria-expanded', open);
+    tile.querySelector('.off-beats')?.remove();
+    if (!open) return;
+    const beaten = [...t.defs.values()].filter(d => d.w).sort((a, b) => b.w - a.w || a.l - b.l);
+    const box = document.createElement('div');
+    box.className = 'off-beats';
+    box.innerHTML = `<b>${beaten.length ? '🛡️ DEFESAS VENCIDAS' : 'Nenhuma vitória'}</b>` + beaten.map(d => `
+      <div class="off-beat"><div class="card-team">${(d.def || []).map(miniHTML).join('')}</div>
+      <span class="score-duo"><span class="score score-w" title="Vitórias">W ${d.w}</span><span class="score score-l" title="Derrotas">L ${d.l}</span>${winRateHTML(d.w, d.l)}</span></div>`).join('');
+    tile.appendChild(box);
+  };
+  const toggle = () => { openOff = openOff === t.key ? '' : t.key; document.querySelectorAll('.off-tile.open').forEach(x => x !== tile && x._close()); show(openOff === t.key); };
+  tile._close = () => show(false);
+  tile.addEventListener('click', toggle);
+  tile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
+  if (openOff === t.key) show(true);
   return tile;
 }
 /* lista do botão Meta, igual à de troca de guilda */
@@ -7871,19 +7903,14 @@ async function setMetaView(on){
   if (on) secretView = false;
   document.documentElement.classList.toggle('meta-open', on);
   updateSwitcherState(); // o botão Meta fica ativo na hora
-  // o Meta do furland soma todas as guildas: sai do perfil de uma guilda para a visão de todas
-  const guild = getActiveGuildSlug();
-  if (on && metaMode === 'offenses' && guild && isGuildUnlocked(guild)){
-    if (roomPath() !== guild){ await switchRoom(guild, true); saveProfileState(); }
-  } else if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
-    await switchRoom(userNick(), true);
-    saveProfileState();
-  } else if (on && isViewer() && roomPath() !== roomPath(userNick())){
-    await switchRoom(userNick(), true); // quem só consulta: o Meta de todas as guildas é montado no próprio perfil
-    saveProfileState();
-  } else if (on && !canPickAnyGuild() && getActiveGuildSlug() && (roomName() || '').toLowerCase() !== getActiveGuildSlug()){
-    await switchRoom(getActiveGuildSlug(), true); // os demais: o Meta é só o da própria guilda
-    saveProfileState();
+  // o Meta vale para a aba aberta: na guilda, só as lutas dela; no perfil pessoal do furland, todas as guildas
+  if (on && !inGuildTab()){
+    const guild = getActiveGuildSlug();
+    const target = canPickAnyGuild() ? userNick() : guild && isGuildUnlocked(guild) ? guild : ''; // os demais: só a própria guilda
+    if (target && roomPath() !== roomPath(target)){
+      await switchRoom(target, true);
+      saveProfileState();
+    }
   }
   updateSwitcherState();
   renderList();
@@ -9363,6 +9390,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Variação de pontos da temporada','Season points change'],
     ['Meta counters e meta offenses','Meta counters and meta offenses'],
     ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
+    ['🛡️ DEFESAS VENCIDAS','🛡️ DEFENSES BEATEN'],
+    ['Nenhuma vitória','No wins'],
     ['Nenhuma partida registrada ainda.','No battles recorded yet.'],
     ['🔒 Secret (só quem é da guilda vê)','🔒 Secret (only guild members see it)'],
     ['🛡️ Safe (counter confiável, só quem é da guilda vê)','🛡️ Safe (reliable counter, only guild members see it)'],
