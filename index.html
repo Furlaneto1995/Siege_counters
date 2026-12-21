@@ -1820,7 +1820,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <span class="lh-atk">⚔️ ATAQUE</span>
       <span class="lh-count" id="listCountCompact" title="Counters mostrados"></span>
       <span class="lh-def">🛡️ DEFESA</span>
-      <span class="lh-off">⚔️ ATAQUE</span>
+      <span class="lh-off"><span>⚔️ ATAQUE</span><span id="metaOffGuild"></span></span>
     </div>
   </div>
 </header>
@@ -4661,6 +4661,8 @@ function appendDefenses(host, groups, from){
 function renderList(){
   document.documentElement.classList.toggle('guild-tab', inGuildTab());
   document.documentElement.classList.toggle('meta-off', metaView && metaMode === 'offenses');
+  const offGuild = $('#metaOffGuild');
+  if (offGuild) offGuild.textContent = metaView && metaMode === 'offenses' && !isAllGuildsView() && roomName() ? ` · ${$('#labelSwitchCD8')?.textContent.replace(/\s*▾\s*$/, '').trim() || roomName()}` : '';
   updateTopSiegeBtn();
   // Meta: o furland e quem só consulta veem o de todas as guildas; os demais, o da própria guilda
   $('#btnMeta').hidden = !(canPickAnyGuild() || (getActiveGuildSlug() && isGuildUnlocked(getActiveGuildSlug())));
@@ -7845,10 +7847,7 @@ function openMetaPicker(){
     if (!b) return;
     menu.remove();
     metaMode = b.dataset.m;
-    if (!metaView) return setMetaView(true);
-    updateSwitcherState();
-    renderList();
-    window.scrollTo(0, 0);
+    setMetaView(true);
   });
   setTimeout(() => document.addEventListener('click', function close(ev){
     if (!menu.contains(ev.target)) menu.remove();
@@ -7862,7 +7861,10 @@ async function setMetaView(on){
   document.documentElement.classList.toggle('meta-open', on);
   updateSwitcherState(); // o botão Meta fica ativo na hora
   // o Meta do furland soma todas as guildas: sai do perfil de uma guilda para a visão de todas
-  if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
+  const guild = getActiveGuildSlug();
+  if (on && metaMode === 'offenses' && guild && isGuildUnlocked(guild)){
+    if (roomPath() !== guild){ await switchRoom(guild, true); saveProfileState(); }
+  } else if (on && !isAllGuildsView() && roomPath(userNick()) === ALL_GUILDS_USER){
     await switchRoom(userNick(), true);
     saveProfileState();
   } else if (on && isViewer() && roomPath() !== roomPath(userNick())){
