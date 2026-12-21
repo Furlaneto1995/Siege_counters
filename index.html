@@ -3694,6 +3694,7 @@ async function cloudJson(url){
 (() => {
   const box = document.getElementById('towerAlert'), next = document.getElementById('towerNext'), list = document.getElementById('towerList');
   if (!box) return;
+  let match = null; // partida em andamento
   let towers = [], colors = {}; // colors: nome da guilda -> posição (1 azul, 2 amarela, 3 vermelha)
   /* O jogo numera as bases por dentro de 1 a 39: 13 por lado, a primeira de cada lado é o castelo.
      A tabela leva a posição no lado ao número que aparece na torre do mapa. */
@@ -3705,10 +3706,18 @@ async function cloudJson(url){
   }
   const wait = s => s < 3600 ? Math.ceil(s / 60) + ' min' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'min';
   const line = (t, now) => t.at > now ? `⏳ ${name(t)} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ ${name(t)} (${t.g}) · disponível agora`;
+  /* a siege vai 12 horas por dia a partir da hora em que começou, por dois dias. O aviso só aparece
+     nesse período e na hora anterior, com as torres que ficam prontas até o fim dele. */
+  function halfEnd(now){
+    if (!match || (match.finish && match.finish <= now)) return 0;
+    const day = Math.floor((now + 3600 - match.start) / 86400);
+    const begin = match.start + day * 86400, end = begin + 43200;
+    return day >= 0 && now < end ? end : 0;
+  }
   function draw(){
-    const now = Date.now() / 1000;
+    const now = Date.now() / 1000, end = halfEnd(now);
     // uma torre pronta continua avisada por 5 minutos
-    const shown = towers.filter(t => t && t.at > now - 300).sort((a, b) => a.at - b.at);
+    const shown = towers.filter(t => t && t.at > now - 300 && t.at < end).sort((a, b) => a.at - b.at);
     box.hidden = !shown.length;
     if (!shown.length) return;
     next.textContent = line(shown[0], now) + (shown.length > 1 ? (list.hidden ? '  ▾' : '  ▴') : '');
@@ -3716,12 +3725,13 @@ async function cloudJson(url){
   }
   async function load(){
     const slug = getActiveGuildSlug();
-    if (!slug){ towers = []; return draw(); }
+    if (!slug){ match = null; towers = []; return draw(); }
     try {
       const matches = await cloudJson(`${dbUrl()}/rooms/_siege_matches/${slug}.json`);
       const now = Date.now() / 1000;
       // só a partida em andamento interessa
       const live = Object.values(matches || {}).filter(m => m && m.start && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
+      match = live || null;
       towers = Object.values(live?.towers || {});
       if (towers.length){
         const ranking = await cloudJson(`${dbUrl()}/rooms/_siege_ranking/${encodeURIComponent(live.matchId)}.json`).catch(() => null);
