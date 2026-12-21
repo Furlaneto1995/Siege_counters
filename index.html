@@ -9618,7 +9618,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
   const map = { navPersonal: 'btnSwitchPersonal', navGuild: 'btnSwitchCD8', navMeta: 'btnMeta', navCounters: 'tabNormal', navSecret: 'tabSecret', navSiege: 'btnTopSiege', navInstall: 'btnInstall', navLang: 'btnLang', navSync: 'brandBtn' };
   for (const [nid, rid] of Object.entries(map)) $i(nid).addEventListener('click', () => { const r = $i(rid); if (r) r.click(); });
 
-  const shown = e => e && !e.hidden && e.style.display !== 'none' && getComputedStyle(e).display !== 'none';
+  const wanted = e => Boolean(e) && !e.hidden && e.style.display !== 'none';
+  const shown = e => wanted(e) && getComputedStyle(e).display !== 'none';
   const txt = (id, fb) => (($i(id) || {}).textContent || fb || '').replace(/\s+/g, ' ').trim();
   function sync(){
     const tabsOn = shown($i('secretTabs'));
@@ -9632,9 +9633,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     $i('navSecCounters').hidden = !tabsOn;
     $i('navCountersN').textContent = txt('tabNormalCount');
     $i('navSecretN').textContent = txt('tabSecretCount');
-    const siege = shown($i('btnTopSiege'));
+    const siege = wanted($i('btnTopSiege')); // no PC o botão do topo fica escondido pelo CSS: vale o estado dele
     set('navSiege', siege); $i('navSecSiege').hidden = !siege;
-    set('navInstall', shown($i('btnInstall')));
+    set('navInstall', wanted($i('btnInstall')));
     ['navPersonal:btnSwitchPersonal', 'navGuild:btnSwitchCD8', 'navMeta:btnMeta', 'navCounters:tabNormal', 'navSecret:tabSecret'].forEach(p => mark(...p.split(':')));
     if ($i('navMeta').classList.contains('on')) { $i('navCounters').classList.remove('on'); $i('navSecret').classList.remove('on'); } // no Meta não há aba selecionada
     $i('navLang').querySelector('.sn-label').textContent = (($i('btnLang') || {}).textContent || 'Idioma').replace(/\s+/g, ' ').trim() || 'Idioma';
