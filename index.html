@@ -1515,6 +1515,13 @@ html.compact .q-add,html.compact .empty small{display:none}
 .def-tile .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:56px}
 .def-tile .mini-wrap .mini{width:100%;height:auto;aspect-ratio:1}
 .def-tile .ticks-badges-v{display:none}
+/* meta offenses: só mostra o time, não abre nada */
+#btnMeta.active .ps-label::after,#navMeta.on .sn-label::after{content:' ▾'}
+.lh-off{display:none}
+html.meta-off .lh-def{display:none !important}
+html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:#f39a72}
+.def-tile.off-tile{cursor:default}
+.off-tile .def-info{flex-wrap:wrap;justify-content:center}
 /* a defesa aberta não mostra os ticks (T6/T5) */
 .def-hero .ticks-badges-v{display:none}
 /* no editor do counter os ticks dentro das fotos não são necessários */
@@ -1766,7 +1773,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
             <span>🏰</span>
             <span class="ps-label" id="labelSwitchCD8">Guilda</span>
           </button>
-          <button class="profile-switch-btn" id="btnMeta" type="button" hidden title="As 20 defesas mais atacadas">
+          <button class="profile-switch-btn" id="btnMeta" type="button" hidden title="Meta counters e meta offenses">
             <span>🔥</span>
             <span class="ps-label">Meta</span>
           </button>
@@ -1813,6 +1820,7 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       <span class="lh-atk">⚔️ ATAQUE</span>
       <span class="lh-count" id="listCountCompact" title="Counters mostrados"></span>
       <span class="lh-def">🛡️ DEFESA</span>
+      <span class="lh-off">⚔️ ATAQUE</span>
     </div>
   </div>
 </header>
@@ -4540,7 +4548,7 @@ function cardEl(e, opts){
 /* a lista mostra só as defesas, em duas colunas; um toque abre os ataques contra ela.
    Aparece aos poucos, para não pesar no celular */
 const LIST_PAGE = 24; // par, para fechar as duas colunas
-var listLimit = LIST_PAGE, listView = '', openDef = '', autoOpenDef = false, metaView = false;
+var listLimit = LIST_PAGE, listView = '', openDef = '', autoOpenDef = false, metaView = false, metaMode = 'counters';
 
 /* mesma defesa = mesmo líder e os mesmos outros dois, em qualquer ordem */
 function defenseKey(e){
@@ -4652,6 +4660,7 @@ function appendDefenses(host, groups, from){
 
 function renderList(){
   document.documentElement.classList.toggle('guild-tab', inGuildTab());
+  document.documentElement.classList.toggle('meta-off', metaView && metaMode === 'offenses');
   updateTopSiegeBtn();
   // Meta: o furland e quem só consulta veem o de todas as guildas; os demais, o da própria guilda
   $('#btnMeta').hidden = !(canPickAnyGuild() || (getActiveGuildSlug() && isGuildUnlocked(getActiveGuildSlug())));
@@ -4701,7 +4710,7 @@ function renderList(){
   const host = $('#list');
   if (host){
     // outro filtro, sala ou aba volta ao começo; uma atualização mantém o que já foi aberto
-    const view = `${roomPath()}|${inSecretTab()}|${q}|${picked}|${metaView}`;
+    const view = `${roomPath()}|${inSecretTab()}|${q}|${picked}|${metaView}|${metaMode}`;
     if (view !== listView){
       listView = view;
       autoOpenDef = true; // busca nova: se sobrar uma defesa só, ela abre sozinha
@@ -4709,6 +4718,23 @@ function renderList(){
       openDef = '';
     }
     host.innerHTML = '';
+    if (metaView && metaMode === 'offenses'){
+      openDef = '';
+      document.documentElement.classList.remove('def-open');
+      if (history.state?.siegeDef) history.replaceState(null, '');
+      // aqui a busca vale para o time de ataque, não para a defesa
+      const teams = loadingB ? [] : metaOffenses(visibleEntries().filter(e => {
+        const atk = (e.atk || []).map(canonMonId);
+        return picked.every(id => atk.includes(id)) && (!q || (e.atk || []).some(id => BY_ID.get(id)?._normTerms.some(t => t.includes(q))));
+      }));
+      teams.forEach((t, i) => host.appendChild(offenseTileEl(t, i)));
+      if (emptyEl){
+        emptyEl.style.display = teams.length ? 'none' : 'block';
+        const p = emptyEl.querySelector('p');
+        if (p && !loadingB && !teams.length) p.textContent = picked.length || q ? 'Nenhum ataque bate com esse filtro.' : 'Nenhuma partida registrada ainda.';
+      }
+      return;
+    }
     let groups = loadingB ? [] : groupByDefense(shown);
     if (metaView) groups = metaTop(groups); // Meta: só as 20 mais atacadas, da mais atacada para a menos
     else if (inGuildTab() || isAllGuildsView()) groups = groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) })).sort((a, b) => b.n - a.n).map(r => r.group); // aba da guilda: mesma ordem do Meta, com todas as defesas
@@ -7773,6 +7799,62 @@ function metaTop(groups){
   return groups.map(group => ({ group, n: group.items.reduce((sum, e) => sum + battleScore(e.id).total, 0) }))
     .filter(r => r.n).sort((a, b) => b.n - a.n).slice(0, META_TOP).map(r => r.group);
 }
+/* meta offenses: os 20 times de ataque com mais vitórias, somando todas as defesas; empate: aproveitamento */
+function metaOffenses(list){
+  const teams = new Map();
+  for (const e of list){
+    const s = battleScore(e.id);
+    if (!s.total) continue;
+    const [lead, ...rest] = (e.atk || []).map(canonMonId);
+    const key = [lead, ...rest.sort((a, b) => a - b)].join('-');
+    if (!teams.has(key)) teams.set(key, { atk: e.atk, w: 0, l: 0 });
+    const t = teams.get(key);
+    t.w += s.w;
+    t.l += s.l;
+  }
+  return [...teams.values()].sort((a, b) => b.w - a.w || b.w / (b.w + b.l) - a.w / (a.w + a.l)).slice(0, META_TOP);
+}
+function offenseTileEl(t, i){
+  const tile = document.createElement('div');
+  tile.className = 'def-tile off-tile';
+  const n = t.w + t.l;
+  tile.innerHTML = `
+    <div class="card-team">${(t.atk || []).map(miniHTML).join('')}</div>
+    <div class="def-info">
+      <span>#${i + 1} · ${n === 1 ? '1 ataque' : `${n} ataques`}</span>
+      <span class="def-score"><span class="score-duo"><span class="score score-w" title="Vitórias">W ${t.w}</span><span class="score score-l" title="Derrotas">L ${t.l}</span>${winRateHTML(t.w, t.l)}</span></span>
+    </div>`;
+  return tile;
+}
+/* lista do botão Meta, igual à de troca de guilda */
+function openMetaPicker(){
+  document.querySelectorAll('.kind-menu').forEach(m => m.remove());
+  const menu = document.createElement('div');
+  menu.className = 'kind-menu';
+  menu.innerHTML = [['counters', '🛡️ Meta counters'], ['offenses', '⚔️ Meta offenses']]
+    .map(([k, label]) => `<button type="button" data-m="${k}"${metaView && metaMode === k ? ' class="on"' : ''}>${label}</button>`).join('');
+  document.body.appendChild(menu);
+  const btn = $('#btnMeta');
+  const anchor = btn.getClientRects().length ? btn : ($('#navMeta') || btn);
+  const r = anchor.getBoundingClientRect();
+  menu.style.position = 'fixed';
+  menu.style.top = (r.bottom + 4) + 'px';
+  menu.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
+  menu.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    menu.remove();
+    metaMode = b.dataset.m;
+    if (!metaView) return setMetaView(true);
+    updateSwitcherState();
+    renderList();
+    window.scrollTo(0, 0);
+  });
+  setTimeout(() => document.addEventListener('click', function close(ev){
+    if (!menu.contains(ev.target)) menu.remove();
+    document.removeEventListener('click', close);
+  }), 0);
+}
 async function setMetaView(on){
   // liga o Meta antes de trocar de perfil: a tela não passa pela lista do perfil pessoal
   metaView = on;
@@ -7795,7 +7877,7 @@ async function setMetaView(on){
   window.scrollTo(0, 0);
 }
 function leaveMeta(){ if (metaView) setMetaView(false); }
-$('#btnMeta').addEventListener('click', () => setMetaView(!metaView));
+$('#btnMeta').addEventListener('click', openMetaPicker);
 
 /* ---------- painel do administrador: desempenho da siege ---------- */
 /* placar das 3 guildas de cada partida (o plugin grava em _siege_ranking); estas são as anteriores ao plugin novo */
@@ -9266,7 +9348,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Bloquear o modo administrador neste dispositivo','Lock admin mode on this device'],
     ['🏰 Guildas ({n})','🏰 Guilds ({0})'],
     ['Variação de pontos da temporada','Season points change'],
-    ['As 20 defesas mais atacadas','The 20 most attacked defenses'],
+    ['Meta counters e meta offenses','Meta counters and meta offenses'],
+    ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
+    ['Nenhuma partida registrada ainda.','No battles recorded yet.'],
     ['🔒 Secret (só quem é da guilda vê)','🔒 Secret (only guild members see it)'],
     ['🛡️ Safe (counter confiável, só quem é da guilda vê)','🛡️ Safe (reliable counter, only guild members see it)'],
     ['Guildas com membros, e players','Guilds with members, and players'],
@@ -9520,8 +9604,9 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     // título da página: perfil ativo › aba
     const prof = ['navMeta', 'navGuild', 'navPersonal'].find(n => $i(n).classList.contains('on') && !$i(n).hidden);
     const tab = tabsOn && prof !== 'navMeta' ? ['navSecret', 'navCounters'].find(n => $i(n).classList.contains('on')) : null;
+    const sub = prof === 'navMeta' ? (metaMode === 'offenses' ? 'Offenses' : 'Counters') : tab ? $i(tab).querySelector('.sn-label').textContent : '';
     const parts = [prof ? $i(prof).querySelector('.sn-label').textContent.replace(/\s*▾\s*$/, '') : 'Counters'];
-    const html = `<span>${parts[0].replace(/[<>&]/g, '')}</span>` + (tab ? `<span class="tc-sep">›</span><span class="tc-sub">${$i(tab).querySelector('.sn-label').textContent.replace(/[<>&]/g, '')}</span>` : '');
+    const html = `<span>${parts[0].replace(/[<>&]/g, '')}</span>` + (sub ? `<span class="tc-sep">›</span><span class="tc-sub">${sub.replace(/[<>&]/g, '')}</span>` : '');
     if (crumb.dataset.h !== html) { crumb.dataset.h = html; crumb.innerHTML = html; }
   }
   let queued = false;
