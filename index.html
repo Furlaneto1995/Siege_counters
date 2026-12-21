@@ -3694,9 +3694,17 @@ async function cloudJson(url){
 (() => {
   const box = document.getElementById('towerAlert'), next = document.getElementById('towerNext'), list = document.getElementById('towerList');
   if (!box) return;
-  let towers = [];
+  let towers = [], colors = {}; // colors: nome da guilda -> posição (1 azul, 2 amarela, 3 vermelha)
+  /* O jogo numera as bases por dentro de 1 a 39: 13 por lado, a primeira de cada lado é o castelo.
+     A tabela leva a posição no lado ao número que aparece na torre do mapa. */
+  const SHOWN = [0, 3, 9, 1, 4, 5, 6, 8, 7, 2, 10, 12, 11];
+  const COLOR = ['', 'azul', 'amarela', 'vermelha'];
+  function name(t){
+    const side = Math.floor((t.n - 1) / 13) + 1, own = colors[t.g] || side;
+    return `Torre ${SHOWN[(t.n - 1) % 13]} ${COLOR[own]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][side] : ''}`;
+  }
   const wait = s => s < 3600 ? Math.ceil(s / 60) + ' min' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'min';
-  const line = (t, now) => t.at > now ? `⏳ Torre ${t.n} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ Torre ${t.n} (${t.g}) · disponível agora`;
+  const line = (t, now) => t.at > now ? `⏳ ${name(t)} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ ${name(t)} (${t.g}) · disponível agora`;
   function draw(){
     const now = Date.now() / 1000;
     // uma torre pronta continua avisada por 5 minutos
@@ -3715,6 +3723,10 @@ async function cloudJson(url){
       // só a partida em andamento interessa
       const live = Object.values(matches || {}).filter(m => m && m.start && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
       towers = Object.values(live?.towers || {});
+      if (towers.length){
+        const ranking = await cloudJson(`${dbUrl()}/rooms/_siege_ranking/${encodeURIComponent(live.matchId)}.json`).catch(() => null);
+        colors = Object.fromEntries(Object.values(ranking?.guilds || {}).map(g => [g.name, g.pos]));
+      }
     } catch { /* sem conexão: mantém o que já tinha */ }
     draw();
   }
@@ -9443,12 +9455,24 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Meta counters e meta offenses','Meta counters and meta offenses'],
     ['Nenhum ataque bate com esse filtro.','No attack matches this filter.'],
     ['🛡️ DEFESAS VENCIDAS','🛡️ DEFENSES BEATEN'],
-    ['⏳ Torre {n} ({x}) · disponível em {x}','⏳ Tower {0} ({1}) · available in {2}'],
-    ['⏳ Torre {n} ({x}) · disponível em {x} ▾','⏳ Tower {0} ({1}) · available in {2} ▾'],
-    ['⏳ Torre {n} ({x}) · disponível em {x} ▴','⏳ Tower {0} ({1}) · available in {2} ▴'],
-    ['✅ Torre {n} ({x}) · disponível agora','✅ Tower {0} ({1}) · available now'],
-    ['✅ Torre {n} ({x}) · disponível agora ▾','✅ Tower {0} ({1}) · available now ▾'],
-    ['✅ Torre {n} ({x}) · disponível agora ▴','✅ Tower {0} ({1}) · available now ▴'],
+    ['azul','blue'],
+    ['azul, lado azul','blue, blue side'],
+    ['azul, lado amarelo','blue, yellow side'],
+    ['azul, lado vermelho','blue, red side'],
+    ['amarela','yellow'],
+    ['amarela, lado azul','yellow, blue side'],
+    ['amarela, lado amarelo','yellow, yellow side'],
+    ['amarela, lado vermelho','yellow, red side'],
+    ['vermelha','red'],
+    ['vermelha, lado azul','red, blue side'],
+    ['vermelha, lado amarelo','red, yellow side'],
+    ['vermelha, lado vermelho','red, red side'],
+    ['⏳ Torre {n} {t} ({x}) · disponível em {x}','⏳ Tower {0} {1} ({2}) · available in {3}'],
+    ['⏳ Torre {n} {t} ({x}) · disponível em {x} ▾','⏳ Tower {0} {1} ({2}) · available in {3} ▾'],
+    ['⏳ Torre {n} {t} ({x}) · disponível em {x} ▴','⏳ Tower {0} {1} ({2}) · available in {3} ▴'],
+    ['✅ Torre {n} {t} ({x}) · disponível agora','✅ Tower {0} {1} ({2}) · available now'],
+    ['✅ Torre {n} {t} ({x}) · disponível agora ▾','✅ Tower {0} {1} ({2}) · available now ▾'],
+    ['✅ Torre {n} {t} ({x}) · disponível agora ▴','✅ Tower {0} {1} ({2}) · available now ▴'],
     ['Info de Batalha · {x}','Battle Info · {0}'],
     ['Filtro','Filter'],
     ['Monstros restantes','Monsters left'],
