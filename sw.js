@@ -1,14 +1,14 @@
-/* Siege Counters â€” service worker
+/* Siege Counters — service worker
    App shell em cache-first; retratos do CDN em cache-first permanente. */
 'use strict';
 
 const VERSION    = 'v154';
 const SHELL      = `siege-shell-${VERSION}`;
-const PORTRAITS  = 'siege-portraits'; // sem versÃ£o: atualizar o app nÃ£o apaga os retratos
+const PORTRAITS  = 'siege-portraits'; // sem versão: atualizar o app não apaga os retratos
 const CDN        = 'https://raw.githubusercontent.com/swarfarm/swarfarm/';
 
-/* Arquivos do app. O HTML jÃ¡ traz CSS, JS e os Ã­cones de elemento embutidos,
-   entÃ£o o shell Ã© pequeno e funciona 100% offline depois da 1Âª visita. */
+/* Arquivos do app. O HTML já traz CSS, JS e os ícones de elemento embutidos,
+   então o shell é pequeno e funciona 100% offline depois da 1ª visita. */
 const SHELL_FILES = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ const SHELL_FILES = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL);
-    // addAll falha inteiro se um arquivo faltar; tolera ausÃªncias individuais
+    // addAll falha inteiro se um arquivo faltar; tolera ausências individuais
     await Promise.all(SHELL_FILES.map(f =>
       cache.add(new Request(f, { cache: 'reload' })).catch(() => {})
     ));
@@ -57,7 +57,7 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  /* 1. NavegaÃ§Ã£o: rede primeiro (pega atualizaÃ§Ãµes), cai pro cache offline */
+  /* 1. Navegação: rede primeiro (pega atualizações), cai pro cache offline */
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       try {
@@ -77,7 +77,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  /* 2. Retratos dos monstros (CDN): baixa uma vez sÃ³.
+  /* 2. Retratos dos monstros (CDN): baixa uma vez só.
      Pede com CORS para saber se deu certo: um erro nunca fica guardado. */
   if (req.url.startsWith(CDN)) {
     event.respondWith((async () => {
