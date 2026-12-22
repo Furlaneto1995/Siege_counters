@@ -3890,6 +3890,14 @@ async function cloudJson(url){
   /* com o painel da torre aberto neste navegador, a torre aberta aparece só nele */
   const BEAT = 'siege_tower_panel';
   const besidePanel = () => !PANEL && Date.now() - Number(localStorage.getItem(BEAT)) < 70000;
+  let mapSource = null, mapSeen = 0;
+  function openLiveSiege(){
+    const button = document.getElementById('btnTopSiege');
+    // não interrompe quem está digitando nem redesenha a siege que já está na tela
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+    const showing = ['adminTabSiegeContent', 'siegeModal'].some(id => document.getElementById(id)?.getClientRects().length);
+    if (button && !button.hidden && !typing && !showing) button.click();
+  }
   function watch(){
     const slug = document.hidden ? '' : getActiveGuildSlug() || '';
     if (slug === sourceSlug) return;
@@ -3906,8 +3914,23 @@ async function cloudJson(url){
     }
     source?.close();
     source = null;
+    mapSource?.close();
+    mapSource = null;
     sourceSlug = slug;
     if (!slug || !window.EventSource) return;
+    // app ancorado no jogo: ao abrir o mapa da siege, ele vai para a siege em andamento
+    let docked = false;
+    try { docked = !PANEL && sessionStorage.getItem('siege_docked') === '1' || new URLSearchParams(location.search).get('painel') === 'app'; } catch {}
+    if (docked){
+      mapSource = new EventSource(`${dbUrl()}/rooms/_siege_map/${slug}.json`);
+      mapSource.addEventListener('put', event => {
+        let map;
+        try { map = JSON.parse(event.data).data; } catch { return; }
+        if (!map || map.at === mapSeen || Date.now() - map.at > 60000) return;
+        mapSeen = map.at;
+        openLiveSiege();
+      });
+    }
     source = new EventSource(`${dbUrl()}/rooms/_siege_opened/${slug}.json`);
     source.addEventListener('put', event => {
       let tower;
