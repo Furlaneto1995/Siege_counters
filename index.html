@@ -3898,8 +3898,21 @@ async function cloudJson(url){
     const button = document.getElementById('btnTopSiege');
     // não interrompe quem está digitando nem redesenha a siege que já está na tela
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
-    const showing = ['adminTabSiegeContent', 'siegeModal'].some(id => document.getElementById(id)?.getClientRects().length);
-    if (button && !button.hidden && !typing && !showing) button.click();
+    const showing = document.getElementById('adminTabSiegeContent')?.getClientRects().length;
+    if (!button || button.hidden || typing) return;
+    // fora da siege, abre a tela; já nela, recarrega: nos dois casos vai para a partida em andamento
+    if (showing){
+      siegeView.guild = getActiveGuildSlug();
+      siegeView.goLive = true;
+      loadSiegeAdmin();
+    } else button.click();
+    // na primeira abertura de uma siege, os dados podem chegar à nuvem depois deste aviso
+    setTimeout(() => {
+      if (siegeView.openedLive || document.hidden) return;
+      siegeView.goLive = true;
+      loadSiegeAdmin(true).finally(() => { siegeView.goLive = false; });
+    }, 8000);
+    siegeView.openedLive = false;
   }
   function watch(){
     const slug = document.hidden ? '' : getActiveGuildSlug() || '';
@@ -8484,7 +8497,9 @@ async function loadSiegeAdmin(silent = false){
       siegeView.goLive = false;
       const now = Date.now() / 1000;
       const live = Object.values(matches || {}).filter(m => m && m.start && m.start <= now && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
-      if (live) openRkInfo(String(live.matchId));
+      // se a partida já está na tela, fica como está (aba e posição escolhidas)
+      if (live && document.getElementById('rkOverlay')?.dataset.m !== String(live.matchId)) openRkInfo(String(live.matchId));
+      siegeView.openedLive = Boolean(live && document.getElementById('rkOverlay')?.dataset.m === String(live.matchId));
     }
     if (silent) scroller.scrollTop = top;
   } catch (err){
