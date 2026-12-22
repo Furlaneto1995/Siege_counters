@@ -3801,6 +3801,8 @@ async function cloudJson(url){
   let source = null, sourceSlug = '', seen = 0;
   /* ?painel=torre: janela só com a torre aberta, para ficar ao lado do jogo no computador */
   const PANEL = new URLSearchParams(location.search).get('painel') === 'torre';
+  /* ?painel=app: o app ao lado do jogo; a torre aberta fica só na outra janela */
+  const APP_ONLY = new URLSearchParams(location.search).get('painel') === 'app';
   const sheet = document.getElementById('openTower'), body = document.getElementById('otBody');
   const make = (tag, cls, html) => { const el = document.createElement(tag); el.className = cls; if (html != null) el.innerHTML = html; return el; };
   const team = ids => `<div class="card-team">${ids.map(miniHTML).join('')}</div>`;
@@ -3896,7 +3898,7 @@ async function cloudJson(url){
       let tower;
       try { tower = JSON.parse(event.data).data; } catch { return; }
       // só vale o que acabou de ser aberto
-      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000) return;
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000 || APP_ONLY) return;
       seen = tower.at;
       showTower(tower);
     });
@@ -8562,8 +8564,11 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const m = { id, ...(siegeView.rankings?.[id] || {}) };
   if (!m.guilds) return;
   const mine = norm(siegeView.name || '');
-  /* como no jogo: a guilda do usuário primeiro, depois as outras pela posição */
-  const sorted = [...m.guilds].sort((x, y) => y.score - x.score);
+  /* como no jogo: a cor vem do lado no mapa (1 azul, 2 amarelo, 3 vermelho); a guilda do usuário
+     primeiro, depois azul, vermelha e amarela. Sem o lado (siege antiga), vale a pontuação. */
+  const flagOf = x => ({ 1: 'blue', 2: 'gold', 3: 'red' })[x.pos];
+  const order = x => ({ blue: 0, red: 1, gold: 2 })[flagOf(x)] ?? 3;
+  const sorted = [...m.guilds].sort((x, y) => order(x) - order(y) || y.score - x.score);
   const guilds = [...sorted.filter(g => norm(g.name) === mine), ...sorted.filter(g => norm(g.name) !== mine)];
   const g = guilds[gi] || guilds[0], sm = siegeView.summary?.[id]?.[g.id];
   const date = m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '', stars = SIEGE_LEAGUES[m.rating];
@@ -8622,7 +8627,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   box.dataset.m = id; box.dataset.g = String(gi);
   box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Info de Batalha · ${date}</h3></div>
     <div class="rk-overlay-body">
-      <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
+      <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${flagOf(x) || ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(flagOf(x) || ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="bi-panel">
         <div class="bi-bar"><select id="biFilter" aria-label="Filtro">${[['all', 'Todos'], ['atk', 'Ataque'], ['def', 'Defesa'], ['left', 'Monstros restantes']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
         <div class="bi-list">${rows}</div>
