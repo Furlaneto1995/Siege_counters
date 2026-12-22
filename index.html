@@ -1380,6 +1380,7 @@ html.guild-tab #btnNew,html.guild-tab #btnEmptyNew{display:none !important}
 .bi-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bi-bar select{padding:7px 10px;border-radius:7px;background:#120c07;color:#f1dcae;border:1px solid #8a6a30;font-weight:800;min-width:130px}
 .bi-top{display:flex;gap:14px;flex-wrap:wrap;color:#f6e6bf;font-size:13px}.bi-top small{color:#a89070}
+.bi-bar .bi-top{width:100%;justify-content:center;align-items:center;font-weight:800;gap:4px 9px;font-size:12px;white-space:nowrap}.bi-bar .bi-top small{font-size:10.5px}.bi-bar .bi-top .bi-hint{white-space:normal}.bi-top .bi-hint{width:100%;text-align:center;font-weight:600}
 .bi-list{display:flex;flex-direction:column;gap:8px}
 .bi-item{display:flex;flex-direction:column;gap:4px}
 .bi-card.open{outline:2px solid #e0b85a}
@@ -8627,7 +8628,7 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const g = guilds[gi] || guilds[0], sm = siegeView.summary?.[id]?.[g.id];
   const date = m.start ? new Date(m.start * 1000).toLocaleDateString(DATE_LOCALE) : '', stars = SIEGE_LEAGUES[m.rating];
   const ban = ['blue', 'red', 'gold'];
-  const pct = (w, n) => '(' + sgPct(w, n) + ')';
+  const pct = (w, n) => '(' + (n ? Math.round(w / n * 100) : 0) + '%)'; // inteiro, como no jogo
   const sorts = { all: (x, y) => y[3] - x[3] || y[5] - x[5], atk: (x, y) => y[3] - x[3] || x[4] - y[4], def: (x, y) => y[5] - x[5] || x[6] - y[6], left: (x, y) => (30 - x[2]) - (30 - y[2]) || y[3] - x[3] };
   const own = norm(g.name) === mine;
   let fightsOf = () => null;
@@ -8674,7 +8675,10 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
     cards = biIcons(cards);
   }
   const rows = cards ? cards : sm && (sm.pl || []).length ? [...sm.pl].sort(sorts[filter] || sorts.all).map(p => `<div class="bi-item"><div class="bi-row${openName === p[0] ? ' open' : ''}" role="button" tabindex="0" data-pl="${esc(p[0])}"><div class="bi-av">${esc(String(p[0]).slice(0, 1).toUpperCase())}</div><div class="bi-who"><span>Lv.${p[1]}</span><b>${esc(p[0])}</b></div><div class="bi-left"><span>🐾</span><b>x${Math.max(0, 30 - p[2])}</b></div><div class="bi-res"><span>⚔ Ataque <b>${p[3]}W ${p[4]}L</b></span><span>🛡 Defesa <b>${p[5]}W ${p[6]}L</b></span></div></div>${openName === p[0] ? detail(p[0]) : ''}</div>`).join('') : '<div class="sg-empty">Abra a Info de Batalha desta partida no jogo (com o plugin do SWEX ligado) para ver os detalhes.</div>';
-  const top = sm ? `<span>${BI_ICON.atk} ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>${BI_ICON.def} ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>${BI_ICON.mon} ${sm.uu} / ${sm.max} <small>${pct(sm.uu, sm.max)}</small></span>` : '';
+  // o jogo conta 30 monstros por jogador da lista, não por vaga da partida
+  const smMax = sm && (sm.pl || []).length ? sm.pl.length * 30 : sm?.max;
+  const top = sm ? `<span>${BI_ICON.atk} ${sm.aw} / ${sm.an} <small>${pct(sm.aw, sm.an)}</small></span><span>${BI_ICON.def} ${sm.dw} / ${sm.dn} <small>${pct(sm.dw, sm.dn)}</small></span><span>${BI_ICON.mon} ${sm.uu} / ${smMax} <small>${pct(sm.uu, smMax)}</small></span>`
+    : g.attacks ? `<span>${BI_ICON.atk} ${g.attacks} <small>ataques</small></span><span>${BI_ICON.mon} ${g.units} / ${g.members * 30} <small>${pct(g.units, g.members * 30)}</small></span><small class="bi-hint">Abra a Info de Batalha no jogo para ver vitórias e defesas.</small>` : '';
   let box = document.getElementById('rkOverlay');
   const keepTop = box && box.dataset.m === id && box.dataset.g === String(gi) ? box.scrollTop : 0;
   if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
@@ -9735,6 +9739,8 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Info de Batalha · {x}','Battle Info · {0}'],
     ['Filtro','Filter'],
     ['Monstros restantes','Monsters left'],
+    ['ataques','attacks'],
+    ['Abra a Info de Batalha no jogo para ver vitórias e defesas.','Open Battle Info in the game to see wins and defenses.'],
     ['{n} ataque{s}','{0} attack{1}'],
     ['#{n} · {n} ataque{s}','#{0} · {1} attack{2}'],
     ['pontos','points'],
