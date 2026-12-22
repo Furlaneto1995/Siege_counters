@@ -1555,6 +1555,12 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 html.only-tower body > *:not(#openTower){display:none !important}
 html.only-tower .open-tower{position:static;transform:none;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
 html.only-tower #otClose{display:none}
+/* na janela ao lado do jogo, os três monstros da defesa ocupam a largura toda */
+html.only-tower .ot-open .card-team{gap:6px}
+html.only-tower .ot-open .mini-wrap{flex:1 1 0;width:auto;min-width:0;max-width:none}
+html.only-tower .ot-open .mini-wrap .mini{width:100%;height:auto;aspect-ratio:6/5}
+html.only-tower .ot-open .mini-label{font-size:12px;padding:3px 2px}
+html.only-tower .ot-open .mini .mini-el{width:24px;height:24px}
 /* counter que usa monstro já gasto: vai para o fim e fica apagado */
 .ot-atk.spent{order:1;opacity:.45}
 .ot-atk .mini-wrap.gone .mini{filter:grayscale(1);outline:2px solid #e8776a;outline-offset:-2px}
@@ -8447,6 +8453,13 @@ async function loadSiegeAdmin(silent = false){
     if (!choices.includes(siegeView.scope)) siegeView.scope = choices[0] || 'season:0';
     fillSiegeScope();
     renderSiegeAdmin();
+    // na janela ancorada no jogo, o botão Siege já abre a partida em andamento; Voltar mostra todas
+    if (siegeView.goLive){
+      siegeView.goLive = false;
+      const now = Date.now() / 1000;
+      const live = Object.values(matches || {}).filter(m => m && m.start && m.start <= now && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
+      if (live) openRkInfo(String(live.matchId));
+    }
     if (silent) scroller.scrollTop = top;
   } catch (err){
     console.warn('Erro ao carregar a siege:', err);
@@ -8481,6 +8494,7 @@ function openSiege(){
 $('#btnTopSiege').addEventListener('click', () => {
   const g = getActiveGuildSlug();
   if (g) siegeView.guild = g;
+  siegeView.goLive = Boolean(window.siegeDocked);
   openSiege();
 });
 $('#siegeClose').addEventListener('click', closeMemberSiege);
@@ -9897,6 +9911,7 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     choice = JSON.parse(localStorage.getItem('siege_dock')) || {};
   } catch {}
   if (!docked) return;
+  window.siegeDocked = true;
   const options = { dockBar: 'bar', dockLeft: 'left', dockRight: 'right' };
   const base = document.title;
   const mark = () => {
