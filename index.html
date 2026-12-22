@@ -2035,6 +2035,14 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
     </div>
 
     <div class="modal-body">
+      <!-- só na janela aberta pelo programa do PC -->
+      <div class="guild-section-box" id="dockBox" hidden>
+        <div class="guild-section-header"><span style="font-size:13px; font-weight:800; color:var(--gold);">Ancorar no jogo (este PC)</span></div>
+        <label style="display:flex; align-items:center; gap:8px; padding:6px 0; cursor:pointer;"><input type="checkbox" id="dockBar" style="width:18px; height:18px;"><span>Tempo restante, em cima do jogo</span></label>
+        <label style="display:flex; align-items:center; gap:8px; padding:6px 0; cursor:pointer;"><input type="checkbox" id="dockLeft" style="width:18px; height:18px;"><span>Torre aberta, à esquerda do jogo</span></label>
+        <label style="display:flex; align-items:center; gap:8px; padding:6px 0; cursor:pointer;"><input type="checkbox" id="dockRight" style="width:18px; height:18px;"><span>App colado à direita do jogo</span></label>
+      </div>
+
       <!-- Perfil ativo -->
       <label class="field">
         <span>Perfil ativo</span>
@@ -3801,8 +3809,6 @@ async function cloudJson(url){
   let source = null, sourceSlug = '', seen = 0;
   /* ?painel=torre: janela só com a torre aberta, para ficar ao lado do jogo no computador */
   const PANEL = new URLSearchParams(location.search).get('painel') === 'torre';
-  /* ?painel=app: o app ao lado do jogo; a torre aberta fica só na outra janela */
-  const APP_ONLY = new URLSearchParams(location.search).get('painel') === 'app';
   const sheet = document.getElementById('openTower'), body = document.getElementById('otBody');
   const make = (tag, cls, html) => { const el = document.createElement(tag); el.className = cls; if (html != null) el.innerHTML = html; return el; };
   const team = ids => `<div class="card-team">${ids.map(miniHTML).join('')}</div>`;
@@ -3901,7 +3907,7 @@ async function cloudJson(url){
       let tower;
       try { tower = JSON.parse(event.data).data; } catch { return; }
       // só vale o que acabou de ser aberto
-      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000 || APP_ONLY || besidePanel()) return;
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000 || besidePanel()) return;
       seen = tower.at;
       showTower(tower);
     });
@@ -9661,6 +9667,10 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     ['Sem conexão com a nuvem.','No connection to the cloud.'],
     ['Sem counter registrado','No counter recorded'],
     ['Torre aberta','Open tower'],
+    ['Ancorar no jogo (este PC)','Dock to the game (this PC)'],
+    ['Tempo restante, em cima do jogo','Time left, above the game'],
+    ['Torre aberta, à esquerda do jogo','Open tower, left of the game'],
+    ['App colado à direita do jogo','App docked right of the game'],
     ['Abra uma torre no mapa da siege para ver os counters.','Open a tower on the siege map to see the counters.'],
     ['Defesa {n}','Defense {0}'],
     ['{n} counter{s} ▾','{0} counter{1} ▾'],
@@ -9872,6 +9882,38 @@ console.log(`Siege Counters · ${MONS.length} monstros carregados`);
     window[name] = (message, ...rest) => original(translate(message), ...rest);
   }
   window.siegeTranslate = translate;
+})();
+</script>
+<script id="dockJs">
+/* opções das janelas ancoradas no jogo. O programa do PC lê a escolha no título desta janela,
+   em caracteres invisíveis: barra, torre, app colado e idioma inglês. */
+(() => {
+  const painel = new URLSearchParams(location.search).get('painel');
+  try { if (painel === 'app') sessionStorage.setItem('siege_docked', '1'); } catch {}
+  let docked = false, english = false, choice = {};
+  try {
+    docked = painel !== 'torre' && sessionStorage.getItem('siege_docked') === '1';
+    english = localStorage.getItem('siege_lang') === 'en';
+    choice = JSON.parse(localStorage.getItem('siege_dock')) || {};
+  } catch {}
+  if (!docked) return;
+  const options = { dockBar: 'bar', dockLeft: 'left', dockRight: 'right' };
+  const base = document.title;
+  const mark = () => {
+    const bits = [...Object.values(options).map(k => choice[k] !== false), english];
+    document.title = base + '\u2063' + bits.map(on => on ? '\u200C' : '\u200B').join('');
+  };
+  for (const [id, key] of Object.entries(options)){
+    const box = document.getElementById(id);
+    box.checked = choice[key] !== false;
+    box.addEventListener('change', () => {
+      choice[key] = box.checked;
+      try { localStorage.setItem('siege_dock', JSON.stringify(choice)); } catch {}
+      mark();
+    });
+  }
+  document.getElementById('dockBox').hidden = false;
+  mark();
 })();
 </script>
 <script id="sideNavJs">
