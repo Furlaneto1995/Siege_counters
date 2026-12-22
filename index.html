@@ -3875,6 +3875,9 @@ async function cloudJson(url){
     }
     markUsed();
   }
+  /* com o painel da torre aberto neste navegador, a torre aberta aparece só nele */
+  const BEAT = 'siege_tower_panel';
+  const besidePanel = () => !PANEL && Date.now() - Number(localStorage.getItem(BEAT)) < 70000;
   function watch(){
     const slug = document.hidden ? '' : getActiveGuildSlug() || '';
     if (slug === sourceSlug) return;
@@ -3898,19 +3901,25 @@ async function cloudJson(url){
       let tower;
       try { tower = JSON.parse(event.data).data; } catch { return; }
       // só vale o que acabou de ser aberto
-      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000 || APP_ONLY) return;
+      if (!tower || !tower.defs || tower.at === seen || Date.now() - tower.at > 180000 || APP_ONLY || besidePanel()) return;
       seen = tower.at;
       showTower(tower);
     });
   }
   document.getElementById('otClose').addEventListener('click', () => { sheet.hidden = true; });
   if (PANEL){
-    document.title = 'Torre aberta — Siege Counters';
+    let english = false;
+    try { english = localStorage.getItem('siege_lang') === 'en'; } catch {}
+    // o título da janela segue o idioma do app; a barra dos tempos lê o idioma dele
+    document.title = (english ? 'Open tower' : 'Torre aberta') + ' — Siege Counters';
+    window.addEventListener('storage', event => { if (event.key === 'siege_lang') location.reload(); });
+    window.addEventListener('pagehide', () => localStorage.removeItem(BEAT));
     // sem guilda conectada, o app aparece normal para o primeiro acesso
     const apply = () => {
       const only = Boolean(getActiveGuildSlug());
       document.documentElement.classList.toggle('only-tower', only);
       if (!only) return;
+      localStorage.setItem(BEAT, Date.now());
       sheet.hidden = false;
       // dez minutos depois, a torre aberta já não interessa: volta ao aviso
       if (seen && Date.now() - seen > 600000){ seen = 0; body.replaceChildren(); }
