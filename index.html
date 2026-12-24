@@ -3775,6 +3775,25 @@ async function cloudJson(url){
     const mine = colors[Object.keys(colors).find(g => g.trim().toLowerCase().replace(/[.#$[\]/\s]+/g, '-') === slug)];
     return mine ? (pos - mine + 3) % 3 + 1 : pos;
   }
+  /* ligações entre as bases (o jogo não envia; o desenho do mapa é sempre o mesmo) */
+  const LINKS = {"BHQ":["B1","B2","B3"],"B1":["BHQ","B2","B4","B6"],"B2":["BHQ","B1","B3","B4","B5"],"B3":["BHQ","B2","B5","B12"],"B4":["B1","B2","B5","B7","B8","B9"],"B5":["B2","B3","B4","B9","B10","B11"],"B6":["B1","B7","R12"],"B7":["B4","B6","B8","R11"],"B8":["B4","B7","B9","R10"],"B9":["B4","B5","B8","B10","R9","Y9"],"B10":["B5","B9","B11","Y8"],"B11":["B5","B10","B12","Y7"],"B12":["B3","B11","Y6"],"RHQ":["R1","R2","R3"],"R1":["RHQ","R2","R4","R6"],"R2":["RHQ","R1","R3","R4","R5"],"R3":["RHQ","R2","R5","R12"],"R4":["R1","R2","R5","R7","R8","R9"],"R5":["R2","R3","R4","R9","R10","R11"],"R6":["R1","R7","Y12"],"R7":["R4","R6","R8","Y11"],"R8":["R4","R7","R9","Y10"],"R9":["R4","R5","R8","R10","B9","Y9"],"R10":["R5","R9","R11","B8"],"R11":["R5","R10","R12","B7"],"R12":["R3","R11","B6"],"YHQ":["Y1","Y2","Y3"],"Y1":["YHQ","Y2","Y5","Y12"],"Y2":["YHQ","Y1","Y3","Y4","Y5"],"Y3":["YHQ","Y2","Y4","Y6"],"Y4":["Y2","Y3","Y5","Y7","Y8","Y9"],"Y5":["Y1","Y2","Y4","Y9","Y10","Y11"],"Y6":["Y3","Y7","B12"],"Y7":["Y4","Y6","Y8","B11"],"Y8":["Y4","Y7","Y9","B10"],"Y9":["Y4","Y5","Y8","Y10","B9","R9"],"Y10":["Y5","Y9","Y11","R8"],"Y11":["Y5","Y10","Y12","R7"],"Y12":["Y1","Y11","R6"]};
+  let bases = []; // as 39 bases da partida: n, guilda dona e hora em que fica pronta
+  const point = n => {
+    const side = Math.floor((n - 1) / 13) + 1;
+    return 'BYR'[side - 1] + ((side === 2 ? SHOWN_YELLOW : SHOWN)[(n - 1) % 13] || 'HQ');
+  };
+  /* torres inimigas e a hora em que dá para atacar; sem o mapa completo, as que estão em construção */
+  function targets(){
+    const slug = getActiveGuildSlug();
+    const mine = colors[Object.keys(colors).find(g => g.trim().toLowerCase().replace(/[.#$[\]/\s]+/g, '-') === slug)];
+    if (!mine || !bases.length) return towers;
+    const map = new Map(bases.map(b => [point(b.n), b]));
+    return [...map].flatMap(([key, b]) => {
+      if (!colors[b.g] || colors[b.g] === mine || !((b.n - 1) % 13)) return [];
+      const ready = (LINKS[key] || []).map(p => map.get(p)).filter(p => p && colors[p.g] === mine).map(p => p.at);
+      return ready.length ? [{ n: b.n, g: b.g, at: Math.max(b.at, Math.min(...ready)) }] : [];
+    });
+  }
   function name(t){
     const side = Math.floor((t.n - 1) / 13) + 1, own = colors[t.g] || side;
     return `Torre ${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[hue(own)]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][hue(side)] : ''}`;
@@ -3792,7 +3811,7 @@ async function cloudJson(url){
   function draw(){
     const now = Date.now() / 1000, end = halfEnd(now);
     // uma torre pronta continua avisada por 5 minutos
-    const shown = towers.filter(t => t && t.at > now - 300 && t.at < end).sort((a, b) => a.at - b.at);
+    const shown = targets().filter(t => t && t.at > now - 300 && t.at < end).sort((a, b) => a.at - b.at);
     box.hidden = !shown.length;
     if (!shown.length) return;
     next.textContent = line(shown[0], now) + (shown.length > 1 ? (list.hidden ? '  ▾' : '  ▴') : '');
@@ -3800,7 +3819,7 @@ async function cloudJson(url){
   }
   async function load(){
     const slug = getActiveGuildSlug();
-    if (!slug){ match = null; towers = []; return draw(); }
+    if (!slug){ match = null; towers = []; bases = []; return draw(); }
     try {
       const matches = await cloudJson(`${dbUrl()}/rooms/_siege_matches/${slug}.json`);
       const now = Date.now() / 1000;
@@ -3808,7 +3827,8 @@ async function cloudJson(url){
       const live = Object.values(matches || {}).filter(m => m && m.start && (!m.finish || m.finish > now)).sort((a, b) => b.start - a.start)[0];
       match = live || null;
       towers = Object.values(live?.towers || {});
-      if (towers.length){
+      bases = Object.values(live?.map || {}).filter(Boolean);
+      if (towers.length || bases.length){
         const ranking = await cloudJson(`${dbUrl()}/rooms/_siege_ranking/${encodeURIComponent(live.matchId)}.json`).catch(() => null);
         colors = Object.fromEntries(Object.values(ranking?.guilds || {}).map(g => [g.name, g.pos]));
       }
@@ -3957,7 +3977,6 @@ async function cloudJson(url){
     mapSource = null;
     sourceSlug = slug;
     if (!slug || !window.EventSource) return;
-    refreshRoom(roomPath(slug));
     // app ancorado no jogo: ao abrir o mapa da siege, ele vai para a siege em andamento
     let docked = false;
     try { docked = !PANEL && sessionStorage.getItem('siege_docked') === '1' || new URLSearchParams(location.search).get('painel') === 'app'; } catch {}
@@ -3971,6 +3990,8 @@ async function cloudJson(url){
         openLiveSiege();
       });
     }
+    // a torre aberta no jogo aparece só no programinha do PC, não no site nem no celular
+    if (!PANEL && !docked) return;
     source = new EventSource(`${dbUrl()}/rooms/_siege_opened/${slug}.json`);
     source.addEventListener('put', event => {
       let tower;
@@ -3980,6 +4001,7 @@ async function cloudJson(url){
       seen = tower.at;
       showTower(tower);
     });
+    refreshRoom(roomPath(slug));
   }
   document.getElementById('otClose').addEventListener('click', () => { sheet.hidden = true; });
   if (PANEL){
