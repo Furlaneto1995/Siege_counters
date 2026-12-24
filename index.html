@@ -1531,9 +1531,13 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .off-beat .score-duo{flex:0 0 auto}
 .tower-alert{padding:3px 8px;text-align:center;font-size:12px;border-bottom:1px solid var(--gold)}
 .tower-alert[hidden],.tower-alert [hidden]{display:none}
-.tower-alert button{width:100%;padding:3px;border:0;background:none;color:var(--gold);font:inherit;font-weight:700;cursor:pointer}
-.tower-alert #towerList{max-height:40vh;overflow:auto}
-.tower-alert .tw-row{padding:3px 0;opacity:.9}
+.tower-alert #towerNext{color:var(--gold);font-weight:700;padding:2px}
+.tower-alert #towerList{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;font-weight:700;white-space:pre-wrap}
+.tower-alert .tw-chip{padding:2px 6px;border-radius:4px}
+.tower-alert .tw-chip.mine{background:#5a3e1e}
+.tower-alert .tw-c1{color:#6eb4ff}
+.tower-alert .tw-c2{color:#ffd24a}
+.tower-alert .tw-c3{color:#ff7a69}
 .open-tower{position:fixed;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;z-index:60;padding:0 8px 8px;background:#1b120c;border-top:2px solid var(--gold);border-radius:12px 12px 0 0;box-shadow:0 0 0 100vmax #0009}
 .open-tower[hidden]{display:none}
 .ot-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;background:#1b120c;color:var(--gold)}
@@ -1855,8 +1859,8 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
 
   <!-- AVISO DAS TORRES: quando cada torre inimiga fica disponível para atacar -->
   <div class="tower-alert" id="towerAlert" hidden>
-    <button type="button" id="towerNext" aria-expanded="false"></button>
-    <div id="towerList" hidden></div>
+    <div id="towerNext"></div>
+    <div id="towerList"></div>
   </div>
 
   <!-- BUSCA POR DEFESA & FILTRO INTEGRADOS NO CABEÇALHO -->
@@ -3799,8 +3803,6 @@ async function cloudJson(url){
     const side = Math.floor((t.n - 1) / 13) + 1, own = colors[t.g] || side;
     return `Torre ${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[hue(own)]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][hue(side)] : ''}`;
   }
-  const wait = s => s < 3600 ? Math.ceil(s / 60) + ' min' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'min';
-  const line = (t, now) => t.at > now ? `⏳ ${name(t)} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ ${name(t)} (${t.g}) · disponível agora`;
   /* a siege vai 12 horas por dia a partir da hora em que começou, por dois dias. O aviso só aparece
      nesse período e na hora anterior, com as torres que ficam prontas até o fim dele. */
   function halfEnd(now){
@@ -3809,18 +3811,68 @@ async function cloudJson(url){
     const begin = match.start + day * 86400, end = begin + 43200;
     return day >= 0 && now < end ? end : 0;
   }
+  /* o mesmo timer da barra do PC: minhas reservas primeiro, depois as torres marcadas pela guilda */
+  let mine = null;
+  const english = (() => { try { return localStorage.getItem('siege_lang') === 'en'; } catch { return false; } })();
+  const TXT = english
+    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', memo: 'memo' }
+    : { title: 'Tempo restante', now: 'AGORA', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], memo: 'memo' };
+  const current = data => data && match && (!data.matchId || String(data.matchId) === String(match.matchId)) ? data : null;
+  function rows(now, end){
+    const list = targets(), saved = current(mine), bar = saved?.mapa;
+    const slug = getActiveGuildSlug();
+    const myPos = colors[Object.keys(colors).find(g => g.trim().toLowerCase().replace(/[.#$[\]/\s]+/g, '-') === slug)];
+    const reserved = [];
+    for (const r of Object.values(saved?.reservas || {})){
+      const base = bases.find(x => x.n === r.n), owner = base && colors[base.g];
+      // a torre caiu ou foi reconstruída depois da reserva: as defesas são outras
+      if (!base || !owner || owner === myPos || base.at > r.desde) continue;
+      const t = list.find(x => x.n === r.n);
+      reserved.push({ n: r.n, g: base.g, at: t ? t.at : 0, qtd: r.qtd, defs: Object.values(r.defs || {}), noLink: !t });
+    }
+    reserved.sort((x, y) => x.noLink - y.noLink || x.at - y.at || x.n - y.n);
+    let others = list.filter(t => t && t.at > now - 300 && !reserved.some(r => r.n === t.n));
+    if (bar) others = others.flatMap(t => {
+      const sign = [], order = Object.values(bar.full || {}).indexOf(t.n);
+      if (order >= 0) sign.push(order + 1);
+      if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('X');
+      if (Object.values(bar.memo || {}).includes(t.n)) sign.push(TXT.memo);
+      return sign.length ? [{ ...t, sign: sign.join(' ') }] : [];
+    });
+    others.sort((x, y) => x.at - y.at || x.n - y.n);
+    return reserved.concat(others).filter(t => t.at < end).slice(0, 8);
+  }
+  function chip(t, now){
+    const side = Math.floor((t.n - 1) / 13) + 1, owner = colors[t.g] || side, shown = hue(owner);
+    let label = `${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${TXT.colors[shown]}`;
+    if (owner !== side) label += ` (${TXT.side(TXT.colors[hue(side)])})`;
+    const left = Math.floor(t.at - now);
+    let time = left <= 0 ? TXT.now : left < 3600 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `${Math.floor(left / 3600)}h${String(Math.floor(left % 3600 / 60)).padStart(2, '0')}`;
+    if (t.qtd){
+      label = '★ ' + label;
+      if (t.defs.length === t.qtd) label += ` · def. ${t.defs.join(', ')}`;
+      else if (t.qtd > 1) label += ` ×${t.qtd}`;
+      if (t.noLink) time = TXT.nolink;
+      else if (left > 0) time += ` (${new Date(t.at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
+    }
+    if (t.sign) label += ` [${t.sign}]`;
+    const el = document.createElement('span');
+    el.className = 'tw-chip tw-c' + shown + (t.qtd ? ' mine' : '');
+    el.textContent = label + '  ' + time;
+    return el;
+  }
   function draw(){
     const now = Date.now() / 1000, end = halfEnd(now);
-    // uma torre pronta continua avisada por 5 minutos
-    const shown = targets().filter(t => t && t.at > now - 300 && t.at < end).sort((a, b) => a.at - b.at);
-    box.hidden = !shown.length;
-    if (!shown.length) return;
-    next.textContent = line(shown[0], now) + (shown.length > 1 ? (list.hidden ? '  ▾' : '  ▴') : '');
-    list.replaceChildren(...shown.slice(1).map(t => Object.assign(document.createElement('div'), { className: 'tw-row', textContent: line(t, now) })));
+    box.hidden = !end || !(bases.length || towers.length);
+    if (box.hidden) return;
+    const shown = rows(now, end);
+    next.textContent = TXT.title;
+    list.replaceChildren(...(shown.length ? shown.map(t => chip(t, now))
+      : [Object.assign(document.createElement('span'), { className: 'tw-chip', textContent: current(mine)?.mapa ? TXT.nomark : TXT.none })]));
   }
   async function load(){
     const slug = getActiveGuildSlug();
-    if (!slug){ match = null; towers = []; bases = []; return draw(); }
+    if (!slug){ match = null; towers = []; bases = []; mine = null; return draw(); }
     try {
       const matches = await cloudJson(`${dbUrl()}/rooms/_siege_matches/${slug}.json`);
       const now = Date.now() / 1000;
@@ -3832,15 +3884,14 @@ async function cloudJson(url){
       if (towers.length || bases.length){
         const ranking = await cloudJson(`${dbUrl()}/rooms/_siege_ranking/${encodeURIComponent(live.matchId)}.json`).catch(() => null);
         colors = Object.fromEntries(Object.values(ranking?.guilds || {}).map(g => [g.name, g.pos]));
+        // marcações e reservas ficam só no nick de quem tem o plugin
+        const nick = userNick();
+        if (nick) mine = await cloudJson(`${dbUrl()}/rooms/_siege_bar_mine/${slug}/${memberKey(gameNickOf(nick) || nick)}.json`).catch(() => mine);
+        else mine = null;
       }
     } catch { /* sem conexão: mantém o que já tinha */ }
     draw();
   }
-  next.addEventListener('click', () => {
-    list.hidden = !list.hidden;
-    next.setAttribute('aria-expanded', String(!list.hidden));
-    draw();
-  });
   /* torre aberta no jogo: os counters da guilda para cada defesa dela, assim que o plugin envia */
   let source = null, sourceSlug = '', seen = 0;
   /* ?painel=torre: janela só com a torre aberta, para ficar ao lado do jogo no computador */
@@ -4036,7 +4087,7 @@ async function cloudJson(url){
   if (PANEL) setInterval(() => { if (sourceSlug) refreshRoom(roomPath(sourceSlug)); }, 30000);
   document.addEventListener('visibilitychange', watch);
   setTimeout(watch, 1500);
-  setInterval(() => { if (!document.hidden) draw(); }, 15000);
+  setInterval(() => { if (!document.hidden) draw(); }, 1000);
   setInterval(() => { if (!document.hidden) load(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   setTimeout(load, 1500);
