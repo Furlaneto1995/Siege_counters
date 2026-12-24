@@ -3821,7 +3821,7 @@ async function cloudJson(url){
   let mine = null;
   const english = (() => { try { return localStorage.getItem('siege_lang') === 'en'; } catch { return false; } })();
   const TXT = english
-    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', tag: 'NEEDS TAG' }
+    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', tag: 'tag' }
     : { title: 'Tempo restante', now: 'AGORA', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], tag: 'DAR TAG' };
   const current = data => data && match && (!data.matchId || String(data.matchId) === String(match.matchId)) ? data : null;
   function rows(now, end){
@@ -3847,16 +3847,16 @@ async function cloudJson(url){
     others = others.filter(t => !done(t.n));
     if (bar) others = others.flatMap(t => {
       const sign = [], order = Object.values(bar.full || {}).indexOf(t.n);
-      if (order >= 0) sign.push(order + 1);
-      if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('X');
+      if (order >= 0) sign.push('[take]');
+      if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('[X] - bleed');
       // memo = dar tag; some depois do primeiro ataque da guilda desde que a torre foi construída
       let needsTag = false;
       // memo que não pede tag aparece só como memo
-      if (Object.values(bar.memo || {}).includes(t.n) && !Object.values(bar.tag || {}).includes(t.n)) sign.push('memo');
+      if (Object.values(bar.memo || {}).includes(t.n) && !Object.values(bar.tag || {}).includes(t.n)) sign.push('[memo]');
       if (Object.values(bar.tag || {}).includes(t.n)){
         const tag = saved?.tags?.[t.n], base = bases.find(x => x.n === t.n);
         needsTag = !(tag && base && tag >= base.at);
-        sign.push(needsTag ? TXT.tag : 'TAG OK');
+        sign.push(`[${needsTag ? TXT.tag : 'TAG OK'}]`);
       }
       // com tag e marcada com número ou X: pode atacar mesmo sem ligação, fica no timer
       const tagged = saved?.tags?.[t.n], built = bases.find(x => x.n === t.n);
@@ -3881,7 +3881,7 @@ async function cloudJson(url){
       if (t.noLink) time = TXT.nolink;
       else if (left > 0) time += ` (${new Date(t.at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
     }
-    if (t.sign) label += ` [${t.sign}]`;
+    if (t.sign) label += ` ${t.sign}`;
     const el = document.createElement('span');
     el.className = 'tw-chip tw-c' + shown + (t.qtd ? ' mine' : '');
     el.textContent = label + '  ' + time;
