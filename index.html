@@ -3749,12 +3749,26 @@ const etagKey = url => 'sw_etag:' + url.replace(dbUrl(), '');
 function cloudCached(url){
   try { const c = JSON.parse(localStorage.getItem(etagKey(url)) || 'null'); return c ? c.d : undefined; } catch { return undefined; }
 }
+/* a nuvem fala HTTP/1.1: o navegador dá 6 conexões para ela, somando todas as janelas do programinha.
+   Cada escuta em tempo real segura uma para sempre, então o que pode esperar uns segundos é consultado de tempos em tempos */
+function pollCloud(url, ms, onData){
+  let alive = true, last, timer = 0;
+  const run = async () => {
+    try {
+      const data = await cloudJson(url), json = JSON.stringify(data);
+      if (alive && json !== last){ last = json; onData(data); }
+    } catch { /* sem rede: tenta de novo na próxima volta */ }
+    if (alive) timer = setTimeout(run, ms);
+  };
+  run();
+  return { close(){ alive = false; clearTimeout(timer); } };
+}
 async function cloudJson(url){
   let c = null;
   try { c = JSON.parse(localStorage.getItem(etagKey(url)) || 'null'); } catch {}
   const headers = { 'X-Firebase-ETag': 'true' };
   if (c && c.e) headers['if-none-match'] = c.e;
-  const res = await fetch(url, { headers, cache: 'no-store' });
+  const res = await fetch(url, { headers, cache: 'no-store', signal: AbortSignal.timeout?.(30000) });
   if (res.status === 304 && c) return c.d;
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const d = await res.json();
@@ -4044,12 +4058,8 @@ async function cloudJson(url){
     usedSource = null;
     used = null;
     const nick = userNick();
-    if (slug && nick && window.EventSource){
-      usedSource = new EventSource(`${dbUrl()}/rooms/_siege_used/${slug}/${memberKey(gameNickOf(nick) || nick)}.json`);
-      usedSource.addEventListener('put', event => {
-        try { used = JSON.parse(event.data).data; } catch { return; }
-        markUsed();
-      });
+    if (slug && nick){
+      usedSource = pollCloud(`${dbUrl()}/rooms/_siege_used/${slug}/${memberKey(gameNickOf(nick) || nick)}.json`, 5000, data => { used = data; markUsed(); });
     }
     source?.close();
     source = null;
@@ -4061,10 +4071,7 @@ async function cloudJson(url){
     let docked = false;
     try { docked = !PANEL && sessionStorage.getItem('siege_docked') === '1' || new URLSearchParams(location.search).get('painel') === 'app'; } catch {}
     if (docked){
-      mapSource = new EventSource(`${dbUrl()}/rooms/_siege_map/${slug}.json`);
-      mapSource.addEventListener('put', event => {
-        let map;
-        try { map = JSON.parse(event.data).data; } catch { return; }
+      mapSource = pollCloud(`${dbUrl()}/rooms/_siege_map/${slug}.json`, 3000, map => {
         if (!map || map.at === mapSeen || Date.now() - map.at > 60000) return;
         mapSeen = map.at;
         openLiveSiege();
@@ -8561,8 +8568,10 @@ async function pendingAttacks(queued, room){
 }
 
 /* silent: busca de novo em segundo plano e só redesenha se algo mudou */
+var siegeLoading = 0; // hora em que o carregamento em andamento começou
 async function loadSiegeAdmin(silent = false){
   const ticket = ++siegeView.load;
+  siegeLoading = Date.now();
   const view = $('#sgView');
   if (!silent){
     view.innerHTML = '<div class="sg-empty">Carregando partidas...</div>';
@@ -8634,7 +8643,10 @@ async function loadSiegeAdmin(silent = false){
   } catch (err){
     console.warn('Erro ao carregar a siege:', err);
     // em segundo plano, uma falha de rede não apaga o que está na tela
-    if (!silent && ticket === siegeView.load) view.innerHTML = '<div class="sg-empty">Não foi possível carregar as partidas.</div>';
+    // sem nada desenhado ainda, mostra o erro mesmo que a busca seja a automática
+    if (!siegeView.signature && ticket === siegeView.load) view.innerHTML = '<div class="sg-empty">Não foi possível carregar as partidas.</div>';
+  } finally {
+    if (ticket === siegeView.load) siegeLoading = 0;
   }
 }
 
@@ -8678,6 +8690,7 @@ function siegeBusy(){
 function refreshSiegeAdmin(){
   // sem retângulos na tela: não está aparecendo em nenhuma das duas janelas
   if (document.visibilityState !== 'visible' || !$('#adminTabSiegeContent').getClientRects().length || siegeBusy()) return;
+  if (Date.now() - siegeLoading < 60000) return;
   loadSiegeAdmin(true);
 }
 setInterval(refreshSiegeAdmin, 20000);
@@ -8854,11 +8867,8 @@ let rkSource = null, rkSourceId = '', rkTimer = 0;
 function watchRkSummary(id){
   if (id === rkSourceId) return;
   rkSource?.close(); rkSource = null; rkSourceId = id;
-  if (!id || !window.EventSource) return;
-  rkSource = new EventSource(`${dbUrl()}/rooms/_siege_summary/${encodeURIComponent(id)}.json`);
-  const changed = () => { clearTimeout(rkTimer); rkTimer = setTimeout(refreshSiegeAdmin, 500); };
-  rkSource.addEventListener('put', changed);
-  rkSource.addEventListener('patch', changed);
+  if (!id) return;
+  rkSource = pollCloud(`${dbUrl()}/rooms/_siege_summary/${encodeURIComponent(id)}.json`, 5000, () => { clearTimeout(rkTimer); rkTimer = setTimeout(refreshSiegeAdmin, 500); });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rkOverlay')){ closeRkInfo(); e.stopPropagation(); } }, true);
 
