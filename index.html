@@ -3851,7 +3851,9 @@ async function cloudJson(url){
       if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('X');
       // memo = dar tag; some depois do primeiro ataque da guilda desde que a torre foi construída
       let needsTag = false;
-      if (Object.values(bar.memo || {}).includes(t.n)){
+      // memo que não pede tag aparece só como memo
+      if (Object.values(bar.memo || {}).includes(t.n) && !Object.values(bar.tag || {}).includes(t.n)) sign.push('memo');
+      if (Object.values(bar.tag || {}).includes(t.n)){
         const tag = saved?.tags?.[t.n], base = bases.find(x => x.n === t.n);
         needsTag = !(tag && base && tag >= base.at);
         sign.push(needsTag ? TXT.tag : 'TAG OK');
