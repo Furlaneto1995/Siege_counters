@@ -3821,8 +3821,8 @@ async function cloudJson(url){
   let mine = null;
   const english = (() => { try { return localStorage.getItem('siege_lang') === 'en'; } catch { return false; } })();
   const TXT = english
-    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', tag: 'tag' }
-    : { title: 'Tempo restante', now: 'AGORA', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], tag: 'DAR TAG' };
+    ? { title: 'Time left', now: 'available', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', tag: 'tag' }
+    : { title: 'Tempo restante', now: 'disponível', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], tag: 'DAR TAG' };
   const current = data => data && match && (!data.matchId || String(data.matchId) === String(match.matchId)) ? data : null;
   function rows(now, end){
     const list = targets(), saved = current(mine), bar = saved?.mapa;
