@@ -1553,6 +1553,7 @@ html.meta-off .lh-off{display:inline;grid-column:1/-1;justify-self:center;color:
 .ot-score{font-size:12px;white-space:nowrap}
 .ot-score .w{color:#7ed67e}
 .ot-score .l{color:#e8776a}
+.ot-score .wr{color:#f2c969;margin-left:4px}
 html.only-tower body > *:not(#openTower){display:none !important}
 html.only-tower .open-tower{position:static;transform:none;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
 html.only-tower #otClose{display:none}
@@ -3922,14 +3923,16 @@ async function cloudJson(url){
     } else if (!saved || JSON.stringify(room) !== JSON.stringify(saved)) fillTower(rows, room);
   }
   function fillTower(rows, room){
+    const order = c => c.rate === null ? 0.001 : c.rate || 0;
     for (const { def, list, count } of rows){
       const found = room.list.filter(e => defenseKey(e) === defenseKey({ def })).map(e => {
         const records = Object.values(room.history[battleKey(e.id)] || {});
         const w = records.filter(r => r.result === 'W').length;
-        return { e, w, l: records.length - w };
-      }).sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.w - a.w);
+        // sem partidas não há taxa: fica depois de quem já venceu e antes de quem só perdeu
+        return { e, w, l: records.length - w, rate: records.length ? w / records.length : null };
+      }).sort((a, b) => order(b) - order(a) || b.w - a.w || a.l - b.l);
       count.textContent = found.length ? `${found.length} counter${found.length > 1 ? 's' : ''} ▾` : 'Sem counter registrado';
-      list.innerHTML = found.map(c => `<div class="ot-atk" data-atk="${(c.e.atk || []).join(',')}">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b></span></div>`).join('');
+      list.innerHTML = found.map(c => `<div class="ot-atk" data-atk="${(c.e.atk || []).join(',')}">${team(c.e.atk || [])}<span class="ot-score"><b class="w">W ${c.w}</b> <b class="l">L ${c.l}</b> <b class="wr">${c.rate === null ? '—' : Math.round(c.rate * 100) + '%'}</b></span></div>`).join('');
     }
     markUsed();
   }
