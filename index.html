@@ -3769,9 +3769,15 @@ async function cloudJson(url){
   const SHOWN = [0, 1, 9, 3, 4, 5, 6, 8, 7, 2, 10, 12, 11];
   const SHOWN_YELLOW = [0, 3, 9, 1, 4, 5, 6, 8, 7, 2, 10, 12, 11];
   const COLOR = ['', 'azul', 'amarela', 'vermelha'];
+  /* como no jogo: a guilda aberta no app é sempre azul; a seguinte na ordem, amarela; a outra, vermelha */
+  function hue(pos){
+    const slug = getActiveGuildSlug();
+    const mine = colors[Object.keys(colors).find(g => g.trim().toLowerCase().replace(/[.#$[\]/\s]+/g, '-') === slug)];
+    return mine ? (pos - mine + 3) % 3 + 1 : pos;
+  }
   function name(t){
     const side = Math.floor((t.n - 1) / 13) + 1, own = colors[t.g] || side;
-    return `Torre ${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[own]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][side] : ''}`;
+    return `Torre ${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[hue(own)]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][hue(side)] : ''}`;
   }
   const wait = s => s < 3600 ? Math.ceil(s / 60) + ' min' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + 'min';
   const line = (t, now) => t.at > now ? `⏳ ${name(t)} (${t.g}) · disponível em ${wait(t.at - now)}` : `✅ ${name(t)} (${t.g}) · disponível agora`;
@@ -8634,9 +8640,10 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   const m = { id, ...(siegeView.rankings?.[id] || {}) };
   if (!m.guilds) return;
   const mine = norm(siegeView.name || '');
-  /* como no jogo: a cor vem do lado no mapa (1 azul, 2 amarelo, 3 vermelho); a guilda do usuário
-     primeiro, depois azul, vermelha e amarela. Sem o lado (siege antiga), vale a pontuação. */
-  const flagOf = x => ({ 1: 'blue', 2: 'gold', 3: 'red' })[x.pos];
+  /* como no jogo: a guilda do usuário é sempre azul, a seguinte na ordem do mapa amarela e a outra
+     vermelha; na tela vêm azul, vermelha e amarela. Sem a posição (siege antiga), vale a pontuação. */
+  const myPos = m.guilds.find(x => norm(x.name) === mine)?.pos;
+  const flagOf = x => x.pos ? ['blue', 'gold', 'red'][myPos ? (x.pos - myPos + 3) % 3 : x.pos - 1] : undefined;
   const order = x => ({ blue: 0, red: 1, gold: 2 })[flagOf(x)] ?? 3;
   const sorted = [...m.guilds].sort((x, y) => order(x) - order(y) || y.score - x.score);
   const guilds = [...sorted.filter(g => norm(g.name) === mine), ...sorted.filter(g => norm(g.name) !== mine)];
