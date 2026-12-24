@@ -3863,8 +3863,8 @@ async function cloudJson(url){
       const keep = Boolean(tagged && built && tagged >= built.at && (order >= 0 || Object.values(bar.bleed || {}).includes(t.n)));
       return sign.length ? [{ ...t, sign: sign.join(' '), needsTag, keep }] : [];
     });
-    // a torre para dar tag fica até alguém atacar; as outras saem 5 minutos depois de liberadas
-    others = others.filter(t => t.at > now - 300 || t.needsTag || t.keep);
+    // as marcadas ficam enquanto puderem ser atacadas; sem as marcações, saem 5 minutos depois de liberadas
+    others = others.filter(t => bar || t.at > now - 300);
     others.sort((x, y) => x.at - y.at || x.n - y.n);
     return reserved.concat(others).filter(t => t.at < end).slice(0, 8);
   }
