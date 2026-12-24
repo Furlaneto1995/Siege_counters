@@ -3769,8 +3769,8 @@ async function cloudJson(url){
   let match = null; // partida em andamento
   let towers = [], colors = {}; // colors: nome da guilda -> posição (1 azul, 2 amarela, 3 vermelha)
   /* O jogo numera as bases por dentro de 1 a 39: 13 por lado, a primeira de cada lado é o castelo.
-     A tabela leva a posição no lado ao número que aparece na torre do mapa. No lado amarelo
-     a 1 e a 3 ficam trocadas em relação ao azul e ao vermelho. */
+     A tabela leva a posição no lado ao número que aparece na torre do mapa. No lado que aparece
+     amarelo na tela a 1 e a 3 ficam trocadas. O nome do ponto (LINKS) é interno e não muda. */
   const SHOWN = [0, 1, 9, 3, 4, 5, 6, 8, 7, 2, 10, 12, 11];
   const SHOWN_YELLOW = [0, 3, 9, 1, 4, 5, 6, 8, 7, 2, 10, 12, 11];
   const COLOR = ['', 'azul', 'amarela', 'vermelha'];
@@ -3804,7 +3804,7 @@ async function cloudJson(url){
   }
   function name(t){
     const side = Math.floor((t.n - 1) / 13) + 1, own = colors[t.g] || side;
-    return `Torre ${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[hue(own)]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][hue(side)] : ''}`;
+    return `Torre ${(hue(side) === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${COLOR[hue(own)]}${own !== side ? ', lado ' + ['', 'azul', 'amarelo', 'vermelho'][hue(side)] : ''}`;
   }
   /* a siege vai 12 horas por dia a partir da hora em que começou, por dois dias. O aviso só aparece
      nesse período e na hora anterior, com as torres que ficam prontas até o fim dele. */
@@ -3865,7 +3865,7 @@ async function cloudJson(url){
   }
   function chip(t, now){
     const side = Math.floor((t.n - 1) / 13) + 1, owner = colors[t.g] || side, shown = hue(owner);
-    let label = `${(side === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${TXT.colors[shown]}`;
+    let label = `${(hue(side) === 2 ? SHOWN_YELLOW : SHOWN)[(t.n - 1) % 13]} ${TXT.colors[shown]}`;
     if (owner !== side) label += ` (${TXT.side(TXT.colors[hue(side)])})`;
     const left = Math.floor(t.at - now);
     let time = left <= 0 ? TXT.now : left < 3600 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `${Math.floor(left / 3600)}h${String(Math.floor(left % 3600 / 60)).padStart(2, '0')}`;
