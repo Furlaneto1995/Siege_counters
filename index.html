@@ -8615,6 +8615,7 @@ async function loadSiegeAdmin(silent = false){
     if (!choices.includes(siegeView.scope)) siegeView.scope = choices[0] || 'season:0';
     fillSiegeScope();
     renderSiegeAdmin();
+    if (silent) refreshRkOverlay();
     // na janela ancorada no jogo, o botão Siege já abre a partida em andamento; Voltar mostra todas
     if (siegeView.goLive){
       siegeView.goLive = false;
@@ -8667,7 +8668,7 @@ $('#siegeModal').addEventListener('click', e => { if (e.target.id === 'siegeModa
 /* não redesenha com uma lista aberta nem durante a geração da imagem */
 function siegeBusy(){
   const active = document.activeElement;
-  return (active?.tagName === 'SELECT' && $('#adminTabSiegeContent').contains(active)) || $('#sgExport').dataset.busy === '1';
+  return (active?.tagName === 'SELECT' && ($('#adminTabSiegeContent').contains(active) || Boolean(active.closest('#rkOverlay')))) || $('#sgExport').dataset.busy === '1';
 }
 function refreshSiegeAdmin(){
   // sem retângulos na tela: não está aparecendo em nenhuma das duas janelas
@@ -8821,7 +8822,8 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   let box = document.getElementById('rkOverlay');
   const keepTop = box && box.dataset.m === id && box.dataset.g === String(gi) ? box.scrollTop : 0;
   if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
-  box.dataset.m = id; box.dataset.g = String(gi);
+  delete box.dataset.si; Object.assign(box.dataset, { m: id, g: String(gi), filter, open: openName });
+  watchRkSummary(id);
   box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>Info de Batalha · ${date}</h3></div>
     <div class="rk-overlay-body">
       <div class="bi-tabs">${guilds.map((x, i) => `<button type="button" class="bi-tab ${flagOf(x) || ban[i] || 'gold'}${i === gi ? ' on' : ''}" data-gi="${i}">${biFlag(flagOf(x) || ban[i] || 'gold', i)}<b>${esc(x.name)}</b></button>`).join('')}</div>
@@ -8835,7 +8837,24 @@ function openRkInfo(id, gi = 0, filter = 'all', openName = ''){
   box.querySelector('#biFilter').addEventListener('change', ev => openRkInfo(id, gi, ev.target.value));
   box.querySelectorAll('[data-pl]').forEach(r => { const go = () => { const keep = document.getElementById('rkOverlay').scrollTop; openRkInfo(id, gi, filter, openName === r.dataset.pl ? '' : r.dataset.pl); document.getElementById('rkOverlay').scrollTop = keep; }; r.addEventListener('click', go); r.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } }); });
 }
-function closeRkInfo(){ document.getElementById('rkOverlay')?.remove(); }
+function closeRkInfo(){ document.getElementById('rkOverlay')?.remove(); watchRkSummary(''); }
+/* a Info de Batalha aberta se atualiza sozinha: os dados novos da busca redesenham a tela, no mesmo lugar */
+function refreshRkOverlay(){
+  const d = document.getElementById('rkOverlay')?.dataset;
+  if (d?.m) openRkInfo(d.m, +d.g, d.filter, d.open);
+  else if (d?.si) openSeasonInfo(d.filter, d.open);
+}
+/* e, quando o SWEX envia a Info de Batalha da partida aberta, a nuvem avisa na hora */
+let rkSource = null, rkSourceId = '', rkTimer = 0;
+function watchRkSummary(id){
+  if (id === rkSourceId) return;
+  rkSource?.close(); rkSource = null; rkSourceId = id;
+  if (!id || !window.EventSource) return;
+  rkSource = new EventSource(`${dbUrl()}/rooms/_siege_summary/${encodeURIComponent(id)}.json`);
+  const changed = () => { clearTimeout(rkTimer); rkTimer = setTimeout(refreshSiegeAdmin, 500); };
+  rkSource.addEventListener('put', changed);
+  rkSource.addEventListener('patch', changed);
+}
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rkOverlay')){ closeRkInfo(); e.stopPropagation(); } }, true);
 
 /* informações da temporada (ou da siege): todos os membros e o desempenho de cada um; quem saiu fica riscado */
@@ -8857,7 +8876,7 @@ function openSeasonInfo(filter = 'all', openKey = ''){
   let box = document.getElementById('rkOverlay');
   const keepTop = box && box.dataset.si === '1' ? box.scrollTop : 0;
   if (!box){ box = document.createElement('div'); box.className = 'rk-overlay'; box.id = 'rkOverlay'; document.body.appendChild(box); }
-  box.dataset.si = '1'; delete box.dataset.m;
+  delete box.dataset.m; Object.assign(box.dataset, { si: '1', filter, open: openKey });
   box.innerHTML = `<div class="rk-overlay-head"><button class="rk-back" type="button">← Voltar</button><h3>${isSeasonScope() ? 'Info da temporada' : 'Info da siege'} · ${esc(scopeLabel())}</h3><button class="rk-info" id="siDl" type="button" style="margin-left:auto" title="Baixar esta tela como imagem (PNG)">⬇ Imagem</button></div>
     <div class="rk-overlay-body"><div class="bi-panel">
       <div class="bi-bar"><select id="biFilter" aria-label="Ordenar por">${[['all', 'Ataques vencidos'], ['def', 'Defesas vencidas'], ['left', 'Monstros usados'], ['points', 'Contribuição']].map(([v, n]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${n}</option>`).join('')}</select><div class="bi-top">${top}</div></div>
