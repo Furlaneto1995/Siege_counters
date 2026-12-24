@@ -3855,6 +3855,17 @@ async function cloudJson(url){
       }
     }
   }
+  /* counters e placar ficam já baixados: a torre aberta mostra os times na hora, e o que mudou chega depois */
+  let ready = null, loading = null;
+  function refreshRoom(path){
+    if (loading?.path === path) return loading.promise;
+    const promise = fetchRoomFresh(path)
+      .then(room => { ready = { path, room }; return room; })
+      .catch(() => null)
+      .finally(() => { if (loading?.promise === promise) loading = null; });
+    loading = { path, promise };
+    return promise;
+  }
   async function showTower(tower){
     const slug = sourceSlug;
     document.getElementById('otTitle').textContent = name(tower) + ' (' + tower.g + ')';
@@ -3881,11 +3892,17 @@ async function cloudJson(url){
     body.replaceChildren(...rows.map(r => r.row));
     sheet.hidden = false;
     sheet.scrollTop = 0;
-    let room;
-    try { room = await fetchRoomFresh(roomPath(slug)); } catch { room = null; }
+    const path = roomPath(slug);
+    const saved = ready?.path === path ? ready.room : null;
+    if (saved) fillTower(rows, saved);
+    const room = await refreshRoom(path);
     if (seen !== tower.at) return;
+    if (!room){
+      if (!saved) rows.forEach(r => { r.count.textContent = 'Sem conexão com a nuvem.'; });
+    } else if (!saved || JSON.stringify(room) !== JSON.stringify(saved)) fillTower(rows, room);
+  }
+  function fillTower(rows, room){
     for (const { def, list, count } of rows){
-      if (!room){ count.textContent = 'Sem conexão com a nuvem.'; continue; }
       const found = room.list.filter(e => defenseKey(e) === defenseKey({ def })).map(e => {
         const records = Object.values(room.history[battleKey(e.id)] || {});
         const w = records.filter(r => r.result === 'W').length;
@@ -3940,6 +3957,7 @@ async function cloudJson(url){
     mapSource = null;
     sourceSlug = slug;
     if (!slug || !window.EventSource) return;
+    refreshRoom(roomPath(slug));
     // app ancorado no jogo: ao abrir o mapa da siege, ele vai para a siege em andamento
     let docked = false;
     try { docked = !PANEL && sessionStorage.getItem('siege_docked') === '1' || new URLSearchParams(location.search).get('painel') === 'app'; } catch {}
@@ -3989,6 +4007,8 @@ async function cloudJson(url){
     setTimeout(apply, 500);
   }
   setInterval(watch, 5000);
+  // a janela da torre ao lado do jogo confere a cada 30 s (sem mudança, a nuvem não manda nada de novo)
+  if (PANEL) setInterval(() => { if (sourceSlug) refreshRoom(roomPath(sourceSlug)); }, 30000);
   document.addEventListener('visibilitychange', watch);
   setTimeout(watch, 1500);
   setInterval(() => { if (!document.hidden) draw(); }, 15000);
