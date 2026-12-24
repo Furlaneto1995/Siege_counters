@@ -3847,7 +3847,7 @@ async function cloudJson(url){
     others = others.filter(t => !done(t.n));
     if (bar) others = others.flatMap(t => {
       const sign = [], order = Object.values(bar.full || {}).indexOf(t.n);
-      if (order >= 0) sign.push('[take]');
+      if (order >= 0) sign.push(english ? '[take]' : '[derrubar]');
       if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('[X] - bleed');
       // memo = dar tag; some depois do primeiro ataque da guilda desde que a torre foi construída
       let needsTag = false;
