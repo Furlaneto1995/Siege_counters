@@ -3795,6 +3795,9 @@ async function cloudJson(url){
     const map = new Map(bases.map(b => [point(b.n), b]));
     return [...map].flatMap(([key, b]) => {
       if (!colors[b.g] || colors[b.g] === mine || !((b.n - 1) % 13)) return [];
+      // com tag (a guilda já atacou desde que foi construída) não precisa de ligação
+      const tag = current(mine)?.tags?.[b.n];
+      if (tag && tag >= b.at) return [{ n: b.n, g: b.g, at: b.at }];
       const ready = (LINKS[key] || []).map(p => map.get(p)).filter(p => p && colors[p.g] === mine).map(p => p.at);
       return ready.length ? [{ n: b.n, g: b.g, at: Math.max(b.at, Math.min(...ready)) }] : [];
     });
@@ -3815,8 +3818,8 @@ async function cloudJson(url){
   let mine = null;
   const english = (() => { try { return localStorage.getItem('siege_lang') === 'en'; } catch { return false; } })();
   const TXT = english
-    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', memo: 'memo' }
-    : { title: 'Tempo restante', now: 'AGORA', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], memo: 'memo' };
+    ? { title: 'Time left', now: 'NOW', nolink: 'not linked', nomark: 'No marked tower', none: 'No tower under construction', colors: ['', 'blue', 'yellow', 'red'], side: c => c + ' side', tag: 'NEEDS TAG' }
+    : { title: 'Tempo restante', now: 'AGORA', nolink: 'sem ligação', nomark: 'Nenhuma torre marcada', none: 'Nenhuma torre em construção', colors: ['', 'azul', 'amarela', 'vermelha'], side: c => 'lado ' + ['', 'azul', 'amarelo', 'vermelho'][['', 'azul', 'amarela', 'vermelha'].indexOf(c)], tag: 'DAR TAG' };
   const current = data => data && match && (!data.matchId || String(data.matchId) === String(match.matchId)) ? data : null;
   function rows(now, end){
     const list = targets(), saved = current(mine), bar = saved?.mapa;
@@ -3831,14 +3834,25 @@ async function cloudJson(url){
       reserved.push({ n: r.n, g: base.g, at: t ? t.at : 0, qtd: r.qtd, defs: Object.values(r.defs || {}), noLink: !t });
     }
     reserved.sort((x, y) => x.noLink - y.noLink || x.at - y.at || x.n - y.n);
-    let others = list.filter(t => t && t.at > now - 300 && !reserved.some(r => r.n === t.n));
+    let others = list.filter(t => t && !reserved.some(r => r.n === t.n));
     if (bar) others = others.flatMap(t => {
       const sign = [], order = Object.values(bar.full || {}).indexOf(t.n);
       if (order >= 0) sign.push(order + 1);
       if (Object.values(bar.bleed || {}).includes(t.n)) sign.push('X');
-      if (Object.values(bar.memo || {}).includes(t.n)) sign.push(TXT.memo);
-      return sign.length ? [{ ...t, sign: sign.join(' ') }] : [];
+      // memo = dar tag; some depois do primeiro ataque da guilda desde que a torre foi construída
+      let needsTag = false;
+      if (Object.values(bar.memo || {}).includes(t.n)){
+        const tag = saved?.tags?.[t.n], base = bases.find(x => x.n === t.n);
+        needsTag = !(tag && base && tag >= base.at);
+        sign.push(needsTag ? TXT.tag : 'TAG OK');
+      }
+      // com tag e marcada com número ou X: pode atacar mesmo sem ligação, fica no timer
+      const tagged = saved?.tags?.[t.n], built = bases.find(x => x.n === t.n);
+      const keep = Boolean(tagged && built && tagged >= built.at && (order >= 0 || Object.values(bar.bleed || {}).includes(t.n)));
+      return sign.length ? [{ ...t, sign: sign.join(' '), needsTag, keep }] : [];
     });
+    // a torre para dar tag fica até alguém atacar; as outras saem 5 minutos depois de liberadas
+    others = others.filter(t => t.at > now - 300 || t.needsTag || t.keep);
     others.sort((x, y) => x.at - y.at || x.n - y.n);
     return reserved.concat(others).filter(t => t.at < end).slice(0, 8);
   }
