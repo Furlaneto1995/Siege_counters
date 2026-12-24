@@ -3835,6 +3835,13 @@ async function cloudJson(url){
     }
     reserved.sort((x, y) => x.noLink - y.noLink || x.at - y.at || x.n - y.n);
     let others = list.filter(t => t && !reserved.some(r => r.n === t.n));
+    // com X e 4 defesas derrotadas desde que foi construída: concluída, sai do timer
+    const done = n => {
+      const base = bases.find(x => x.n === n);
+      return Boolean(base && Object.values(bar?.bleed || {}).includes(n)
+        && Object.values(saved?.vencidas || {}).filter(v => v[0] === n && v[1] >= base.at).length >= 4);
+    };
+    others = others.filter(t => !done(t.n));
     if (bar) others = others.flatMap(t => {
       const sign = [], order = Object.values(bar.full || {}).indexOf(t.n);
       if (order >= 0) sign.push(order + 1);
