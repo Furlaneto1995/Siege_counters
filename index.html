@@ -2281,15 +2281,11 @@ html.compact .app-header-fixed .list-head.defs .lh-count{grid-column:3;justify-s
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <button class="btn btn-ghost btn-sm" id="btnAdminLogout" type="button" title="Bloquear modo administrador neste navegador" style="display:none;font-size:10.5px; padding:3px 8px; color:#ff9d9d; border-color:rgba(255,120,120,.35);">🔒 Sair do ADM</button>
-        <button class="modal-close" id="btnBotSiege" type="button" hidden title="Atualizar a Siege" aria-label="Atualizar a Siege"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
         <button class="modal-close" id="adminClose" type="button">✕</button>
       </div>
     </div>
 
     <div class="modal-body" style="gap:11px;">
-      <!-- andamento do bot do PC (botão de recarregar) -->
-      <div id="botStatus" hidden style="text-align:center;font-size:12px;font-weight:700;color:#f0d090;"></div>
-
       <!-- Abas de navegação do Administrador -->
       <div class="admin-tab-nav" style="display:none; gap:6px; border-bottom:1px solid rgba(140,105,50,.35); padding-bottom:8px;">
         <button type="button" class="btn btn-ghost btn-sm admin-tab-btn active" id="btnAdminTabMembers" style="flex:1; justify-content:center; font-weight:800;">
@@ -8224,101 +8220,6 @@ if (inpFirstNick){
     }
   });
 }
-
-/* ---------- botão de recarregar (só no usuário do dono): o SWAuto do PC atualiza a Siege ----------
-   O pedido vai assinado com o código mostrado no SWAuto, porque o banco é de leitura pública. */
-const BOT_CODE_KEY = 'siege_bot_code';
-const botCode = () => localStorage.getItem(BOT_CODE_KEY) || '';
-const botHex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
-const botBytes = text => new TextEncoder().encode(text);
-const botBase = async code => `${dbUrl()}/rooms/_bot/${botHex(await crypto.subtle.digest('SHA-256', botBytes(code))).slice(0, 20)}`;
-let botTimer = 0;
-
-function botSay(text, hideAfter){
-  const box = $('#botStatus');
-  box.textContent = text;
-  box.hidden = !text;
-  clearTimeout(botSay.timer);
-  if (hideAfter) botSay.timer = setTimeout(() => botSay(''), hideAfter);
-}
-const BOT_OWNER = 'furland';
-const botShow = () => {
-  const mine = (userNick() || '').toLowerCase().trim() === BOT_OWNER;
-  $('#btnBotSiege').hidden = !mine || $('#adminTabSiegeContent').style.display === 'none';
-};
-setInterval(botShow, 500);
-
-async function botState(base){
-  const res = await fetch(`${base}/estado.json`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(res.status);
-  return res.json();
-}
-
-async function botAsk(){
-  let code = botCode();
-  if (!code){
-    code = (prompt('Código do SWAuto (tela Siege, no PC):') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!code) return;
-  }
-  clearInterval(botTimer);
-  botSay('Chamando o PC...');
-  try {
-    const base = await botBase(code);
-    const state = await botState(base);
-    if (!state){
-      localStorage.removeItem(BOT_CODE_KEY);
-      botSay('Código errado, ou o SWAuto nunca foi aberto. Toque de novo.', 12000);
-      return;
-    }
-    localStorage.setItem(BOT_CODE_KEY, code);
-    if (Math.abs(Date.now() - state.visto) > 120000){
-      botSay('O SWAuto não está respondendo: veja se o PC está ligado com ele aberto.', 15000);
-      return;
-    }
-    const at = Date.now();
-    const key = await crypto.subtle.importKey('raw', botBytes(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = botHex(await crypto.subtle.sign('HMAC', key, botBytes(`siege:${at}`)));
-    const sent = await fetch(`${base}/pedido.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at, sig }) });
-    if (!sent.ok) throw new Error(sent.status);
-    botSay('Pedido enviado...');
-    botTimer = setInterval(async () => {
-      let now = null;
-      try { now = await botState(base); } catch {}
-      if (now && now.pedido === at){
-        botSay(now.texto, now.rodando ? 0 : 15000);
-        if (!now.rodando) clearInterval(botTimer);
-      } else if (Date.now() - at > 90000){
-        clearInterval(botTimer);
-        botSay('O PC não respondeu ao pedido.', 15000);
-      }
-      if (Date.now() - at > 600000){ clearInterval(botTimer); botSay('Sem notícia do PC há 10 minutos.', 15000); }
-    }, 3000);
-  } catch {
-    botSay('Sem conexão com a nuvem. Tente de novo.', 10000);
-  }
-}
-$('#btnBotSiege').addEventListener('click', botAsk);
-
-/* o app segue a guilda da conta aberta no jogo (o PC publica a que o SWEX viu por último) */
-const BOT_GUILD_KEY = 'siege_bot_guild';
-async function botFollowGuild(){
-  if (!botCode() || document.hidden || (userNick() || '').toLowerCase().trim() !== BOT_OWNER) return;
-  try {
-    const guild = (await botState(await botBase(botCode())))?.guilda;
-    if (!guild?.slug || guild.slug === localStorage.getItem(BOT_GUILD_KEY) || !canPickAnyGuild()) return;
-    localStorage.setItem(BOT_GUILD_KEY, guild.slug);
-    unlockGuild(guild.slug, '', guild.nome, true);
-    await switchRoom(guild.slug, true);
-    updateSwitcherState();
-    if ($('#adminTabSiegeContent').getClientRects().length){
-      Object.assign(siegeView, { guild: guild.slug, scope: '', open: '', player: '', signature: '' });
-      loadSiegeAdmin();
-    }
-  } catch {}
-}
-setInterval(botFollowGuild, 30000);
-setTimeout(botFollowGuild, 4000);
-document.addEventListener('visibilitychange', botFollowGuild);
 
 /* ---------- PWA ---------- */
 if ('serviceWorker' in navigator){
